@@ -1,0 +1,21 @@
+{
+    "name": "PixelSoul.App",
+    "rootNamespace": "PixelSoul.App",
+    "references": [
+        "PixelSoul.Core",
+        "PixelSoul.Data",
+        "PixelSoul.Gameplay",
+        "PixelSoul.Presentation",
+        "PixelSoul.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

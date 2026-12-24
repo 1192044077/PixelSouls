@@ -1,0 +1,44 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace PixelSoul.Gameplay.Input
+{
+    public sealed class UnityInputSource : MonoBehaviour, IPlayerInputSource
+    {
+        private readonly SoulslikeInputResolver _resolver = new();
+        public bool DebugResetPressed { get; private set; }
+        public bool DebugCycleLoadPressed { get; private set; }
+
+        public PlayerInputSnapshot ReadFrameSnapshot()
+        {
+            var keys = Keyboard.current;
+            var mouse = Mouse.current;
+            var pad = Gamepad.current;
+            DebugResetPressed = keys?.f1Key.wasPressedThisFrame == true;
+            DebugCycleLoadPressed = keys?.f2Key.wasPressedThisFrame == true;
+
+            float x = (keys?.dKey.isPressed == true ? 1f : 0f) - (keys?.aKey.isPressed == true ? 1f : 0f);
+            if (x == 0f && pad != null)
+            {
+                x = pad.dpad.ReadValue().x;
+                if (x == 0f) x = pad.leftStick.ReadUnprocessedValue().x;
+            }
+
+            return _resolver.Resolve(new RawCombatInputState(
+                moveX: x,
+                shiftHeld: keys?.leftShiftKey.isPressed == true || keys?.rightShiftKey.isPressed == true,
+                mouseLeftPressed: mouse?.leftButton.wasPressedThisFrame == true,
+                mouseRightHeld: mouse?.rightButton.isPressed == true,
+                spacePressed: keys?.spaceKey.wasPressedThisFrame == true,
+                rPressed: keys?.rKey.wasPressedThisFrame == true,
+                qPressed: keys?.qKey.wasPressedThisFrame == true,
+                gamepadRBPressed: pad?.rightShoulder.wasPressedThisFrame == true,
+                gamepadRT: pad?.rightTrigger.ReadValue() ?? 0f,
+                gamepadLBHeld: pad?.leftShoulder.isPressed == true,
+                gamepadBPressed: pad?.buttonEast.wasPressedThisFrame == true,
+                gamepadXPressed: pad?.buttonWest.wasPressedThisFrame == true,
+                gamepadYPressed: pad?.buttonNorth.wasPressedThisFrame == true,
+                gamepadDPadRightPressed: pad?.dpad.right.wasPressedThisFrame == true));
+        }
+    }
+}

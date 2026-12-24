@@ -1,0 +1,16 @@
+{
+    "name": "PixelSoul.Data",
+    "rootNamespace": "PixelSoul.Data",
+    "references": [
+        "PixelSoul.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

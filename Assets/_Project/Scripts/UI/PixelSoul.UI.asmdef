@@ -1,0 +1,19 @@
+{
+    "name": "PixelSoul.UI",
+    "rootNamespace": "PixelSoul.UI",
+    "references": [
+        "PixelSoul.Core",
+        "PixelSoul.Data",
+        "PixelSoul.Gameplay",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
