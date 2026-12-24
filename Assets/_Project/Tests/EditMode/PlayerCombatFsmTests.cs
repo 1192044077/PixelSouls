@@ -1,0 +1,350 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using PixelSoul.Core.Combat;
+using PixelSoul.Data.Combat;
+using PixelSoul.Gameplay.Combat;
+using PixelSoul.Gameplay.Combat.States;
+using PixelSoul.Gameplay.Input;
+using UnityEngine;
+using static PixelSoul.Gameplay.Combat.CombatStateId;
+
+namespace PixelSoul.Tests.EditMode
+{
+    [TestFixture]
+    public sealed class PlayerCombatFsmTests : IHitboxScanner, IRollPassThroughHandler
+    {
+        private const float Frame = 1f / 12f;
+        private PlayerCombatBrain _brain;
+        private WeaponSpec _sword, _great;
+        private bool _pass, _overlap;
+        private int _swings, _scans;
+        private DamagePayload _payload;
+        private IDamageable _target;
+        private DamageResult _result;
+        private double _time;
+
+        [SetUp]
+        public void Setup()
+        {
+            _sword = new WeaponSpec("weapon.straight_sword", "Sword", WeaponArchetype.StraightSword,
+                22, 18, 6, .85f, new[]
+                {
+                    new AttackStepSpec("L1", 3, 2, 4, 5, 6, 1, 16, .045f, 3.2f, knockbackImpulse: 2.4f, slashVfxId: "arc"),
+                    new AttackStepSpec("L2", 3, 2, 4, 5, 6, 1.05f, 16),
+                    new AttackStepSpec("L3", 4, 2, 6, 12, 8, 1.25f, 20)
+                }, new AttackStepSpec("H", 6, 3, 7, 16, 11, 1.65f, 30, .085f, 4.8f, 1.8f));
+            _great = new WeaponSpec("weapon.greatsword", "Great", WeaponArchetype.Greatsword, 42, 40, 16, .9f,
+                new[] { new AttackStepSpec("G", 6, 3, 7, 10, 12, 1, 28, .095f, 3, 1, 4, 9) }, null);
+            _brain = new PlayerCombatBrain(CombatActorSpec.Default, new PlayerEquipmentModel(_sword), this, this);
+            _time = _swings = _scans = 0;
+            _pass = _overlap = false;
+            _target = null;
+            _result = default;
+        }
+
+        public void BeginSwing() => _swings++;
+        public int ScanAndApplyDamage(Vector2 offset, Vector2 size, int facing, in DamagePayload payload, List<DamageResult> results)
+        {
+            _scans++;
+            _payload = payload;
+            results.Add(_target?.ApplyDamage(in payload) ?? _result);
+            return 1;
+        }
+        public void SetPassThrough(bool enabled) => _pass = enabled;
+        public bool IsOverlappingEnemy() => _overlap;
+        public int ResolveExitPushDirection(int preferredFacingSign) => -preferredFacingSign;
+
+        private void Tick(int frames = 1, float x = 0, bool light = false, bool heavy = false,
+            bool roll = false, bool guard = false, bool heal = false, bool swap = false)
+        {
+            _time += frames * Frame;
+            _brain.CaptureInput(new PlayerInputSnapshot(new Vector2(x, 0), guard, false, light, heavy,
+                roll, false, heal, false, false, swap), _time);
+            _brain.StepFixed(frames * Frame);
+        }
+        private DamageResult Hit(float hp = 20, float poise = 0, int dir = -1, bool parry = true, float stop = 0)
+            => _brain.ApplyDamage(new DamagePayload(hp, poise, 4, dir, stop, parry));
+        private void State(CombatStateId id) => Assert.AreEqual(id, _brain.CurrentStateId);
+
+        [Test] public void MovementAndLatestInput()
+        {
+            var names = new List<string>();
+            _brain.OnActionStarted += (name, _) => names.Add(name);
+            Tick(x: -1); Tick(x: -1);
+            Assert.AreEqual(-4.2f, _brain.Motion.CurrentVelocityX);
+            Assert.AreEqual(-1, _brain.FacingSign);
+            Tick();
+            _brain.CaptureInput(new PlayerInputSnapshot(default, false, false, true, false, false, false, false, false, false), _time);
+            Tick(heal: true);
+            CollectionAssert.AreEqual(new[] { "Run", "Idle", "Heal" }, names);
+        }
+
+        [Test] public void CommittedUntilExactRollWindow()
+        {
+            Tick(light: true); Tick(roll: true); Tick(2);
+            Assert.AreEqual(3.2f, _brain.Motion.OverrideVelocityX);
+            Tick(2);
+            State(Attack);
+            Assert.IsFalse(_brain.Motion.HasOverrideVelocity);
+            Tick(roll: true);
+            State(Roll);
+        }
+
+        [Test] public void ActiveWindowAcrossLongTickAndComboRestarts()
+        {
+            var actions = new List<string>();
+            _brain.OnActionStarted += (name, force) => { if (force) actions.Add(name); };
+            Tick(light: true); Tick(5, x: -1, light: true);
+            Assert.AreEqual(0, _brain.CurrentStateFrame);
+            Assert.AreEqual(-1, _brain.FacingSign);
+            Assert.AreEqual(2, _scans);
+            Tick(5, light: true);
+            Assert.AreEqual(2, ((AttackState)_brain.CurrentState).ComboIndex);
+            Assert.AreEqual(48, _brain.Stamina.CurrentStamina);
+            Tick(12);
+            State(Locomotion);
+            Assert.AreEqual(3, _swings);
+            CollectionAssert.AreEqual(new[] { "L1", "L2", "L3", "Idle" }, actions);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void HeavyCommitsAndScalesPayload(bool chain)
+        {
+            if (chain) Tick(light: true);
+            Tick(chain ? 5 : 1, heavy: true);
+            Assert.IsTrue(((AttackState)_brain.CurrentState).IsHeavy);
+            Assert.AreEqual(chain ? 54 : 70, _brain.Stamina.CurrentStamina);
+            Tick(6);
+            Assert.AreEqual(36.3f, _payload.HealthDamage, .001f);
+            Assert.AreEqual(32.4f, _payload.PoiseDamage, .001f);
+            Assert.AreSame(_brain, _payload.Source);
+            Tick(4, roll: true); State(Attack);
+            Tick(); State(Roll);
+        }
+
+        [Test] public void OverdrawLocksComboAttackAndRoll()
+        {
+            _brain.Stamina.TryConsumeAction(99);
+            Tick(light: true); Tick(5, light: true);
+            Assert.AreEqual(-15, _brain.Stamina.CurrentStamina);
+            Tick(4); Tick(heavy: true); Tick(roll: true);
+            State(Locomotion);
+        }
+
+        [TestCase(3, 30, true), TestCase(4, 30, false)]
+        [TestCase(8, 60, true), TestCase(9, 30, true)]
+        public void ArmorBounds(int frame, float poise, bool breaks)
+        {
+            _brain.Equipment.SetLoadout(_great, null, 40);
+            Tick(light: true); Tick(frame);
+            var result = Hit(20, poise);
+            Assert.AreEqual(frame >= 4 && frame < 9 ? poise / 2 : poise, result.AppliedPoiseDamage);
+            Assert.AreEqual(breaks, result.TriggeredStagger);
+            State(breaks ? Stagger : Attack);
+        }
+
+        [TestCase(.04f, Roll), TestCase(Frame, Attack)]
+        public void ImpactStopsOnlyOnceAndKeepsBufferedInput(float finalDt, CombatStateId expected)
+        {
+            int stops = 0, arcs = 0;
+            _brain.OnHitstopStarted += _ => stops++;
+            _brain.OnSlashVfxTriggered += (id, sign) => { Assert.AreEqual("arc", id); arcs++; };
+            _result = DamageResult.Guarded(1, 1, .045f);
+            Tick(light: true); Tick(3);
+            Assert.IsTrue(_brain.Motion.IsFrozenByHitstop);
+            Assert.AreEqual(0, _brain.StepFixed(.045f));
+            Assert.AreEqual(3, _brain.CurrentStateFrame);
+            Tick(); Tick();
+            Assert.AreEqual(1, stops);
+            Assert.AreEqual(1, arcs);
+            Hit(1, 1, stop: .12f);
+            Tick(roll: true);
+            Assert.AreEqual(5, _brain.CurrentStateFrame);
+            Assert.AreEqual(3, _brain.Poise.RegenDelayRemaining);
+            Tick(); State(Attack);
+            _brain.StepFixed(finalDt); // Input age is now 0.123s or 0.167s.
+            State(expected);
+        }
+
+        [TestCase(0, 0, 7, 20), TestCase(10, 1, 9, 24), TestCase(30, 2, 12, 32)]
+        public void LockedRollAndSafeExit(float bag, int start, int total, int cost)
+        {
+            _brain.Equipment.SetExtraBagWeight(bag);
+            Tick(x: -1, roll: true);
+            _brain.Equipment.SetExtraBagWeight(0);
+            Assert.AreEqual(100 - cost, _brain.Stamina.CurrentStamina);
+            _overlap = true;
+            for (int i = 0; i < total; i++)
+            {
+                Assert.IsTrue(_pass);
+                Assert.AreEqual(i >= start && i < 5 ? DamageOutcome.Invulnerable : DamageOutcome.Hit, Hit(0).Outcome);
+                Tick(x: 1);
+            }
+            State(Roll);
+            Assert.Greater(_brain.Motion.OverrideVelocityX, 0);
+            Assert.AreEqual(DamageOutcome.Hit, Hit().Outcome);
+            if (bag == 0) _overlap = false;
+            Tick(bag == 0 ? 1 : 3);
+            State(Locomotion);
+            Assert.IsFalse(_pass);
+            Assert.IsFalse(_brain.Motion.HasOverrideVelocity);
+        }
+
+        [Test] public void BothSlotsAlwaysCountAndSwapOnlyAtRecovery()
+        {
+            var e = _brain.Equipment;
+            Assert.IsFalse(e.TrySwapSlot());
+            int loads = 0, swaps = 0;
+            _brain.OnLoadChanged += (_, _) => loads++;
+            _brain.OnWeaponEquipped += _ => swaps++;
+            e.SetLoadout(_sword, _great, 40);
+            Tick(light: true); Tick(5, swap: true); State(Attack);
+            Tick(); State(Locomotion);
+            Assert.AreSame(_great, e.ActiveWeapon);
+            Assert.AreEqual(22, e.TotalLoadWeight);
+            Assert.AreEqual(LoadTier.Medium, e.CurrentLoadTier);
+            e.SetExtraBagWeight(10);
+            Assert.AreEqual(LoadTier.Heavy, e.CurrentLoadTier);
+            Tick(swap: true);
+            Assert.AreEqual(32, e.TotalLoadWeight);
+            e.SetExtraBagWeight(float.NaN);
+            Assert.AreEqual(22, e.TotalLoadWeight);
+            Assert.AreEqual(3, loads);
+            Assert.AreEqual(2, swaps);
+        }
+
+        [TestCase(0), TestCase(3)]
+        public void LiveParryStaggersAttackerOnce(int windup)
+        {
+            var step = new AttackStepSpec("Test", windup, 1, 2, 6, 6);
+            _brain.Equipment.SetLoadout(new WeaponSpec("test", "Test", WeaponArchetype.StraightSword,
+                22, 18, 6, .85f, new[] { step }, null), null, 40);
+            var defender = new PlayerCombatBrain(null, new PlayerEquipmentModel(_sword));
+            _target = defender;
+            int reactions = 0, stops = 0;
+            _brain.OnHitstopStarted += _ => stops++;
+            _brain.OnActionStarted += (name, _) => { if (name == "Stagger") reactions++; };
+            defender.ResetForSandbox(-1);
+            defender.CaptureInput(new PlayerInputSnapshot(default, true, false, false, false, false, false, false, false, false), 0);
+            defender.StepFixed(Frame);
+            Tick(light: true); if (windup > 0) Tick(windup);
+            Assert.AreEqual(1, stops);
+            Assert.AreEqual(100, defender.Health.CurrentHealth);
+            Assert.AreEqual(100, defender.Stamina.CurrentStamina);
+            Assert.AreEqual(0, defender.StepFixed(.12f));
+            Assert.AreEqual(0, _brain.StepFixed(.12f));
+            Assert.AreEqual(1, reactions);
+            Assert.AreEqual(StaggerReason.Parried, ((StaggerState)_brain.CurrentState).Reason);
+        }
+
+        [Test] public void TapWindowAndCooldown()
+        {
+            Tick(guard: true); Tick();
+            Assert.AreEqual(DamageOutcome.Parried, Hit().Outcome);
+            _brain.StepFixed(.12f);
+            Tick(); State(Locomotion);
+            Assert.AreEqual(.25f, _brain.ParryCooldownRemaining);
+            Tick(guard: true);
+            Assert.AreEqual(DamageOutcome.Guarded, Hit().Outcome);
+            Tick(); Tick(3); Tick(guard: true); Assert.IsTrue(_brain.CurrentState.IsParryWindowActive);
+            Tick(2, roll: true, guard: true); Tick(7, guard: true); Tick(guard: true); Assert.IsFalse(_brain.CurrentState.IsParryWindowActive);
+        }
+
+        [TestCase(Attack), TestCase(Roll), TestCase(Heal), TestCase(Locomotion)]
+        public void GuardCancelsAfterWindow(CombatStateId next)
+        {
+            _brain.Equipment.SetLoadout(_sword, _great, 40);
+            Tick(guard: true);
+            Tick(guard: true, heavy: next == Attack, roll: next == Roll, heal: next == Heal, swap: next == Locomotion);
+            State(GuardParry);
+            Tick(guard: true); State(next);
+            if (next == Locomotion) Assert.AreSame(_great, _brain.Equipment.ActiveWeapon);
+        }
+
+        [Test] public void GuardDrainBreakAndRestagger()
+        {
+            Tick(guard: true);
+            Assert.AreEqual(DamageOutcome.Guarded, Hit(20, 20, parry: false).Outcome);
+            Assert.AreEqual(97, _brain.Health.CurrentHealth, .001f);
+            Assert.AreEqual(83, _brain.Stamina.CurrentStamina);
+            Assert.AreEqual(-2, _brain.Motion.KnockbackVelocityX);
+            Tick(2, guard: true);
+            Assert.IsTrue(Hit(20, 100).TriggeredGuardBreak);
+            Assert.AreEqual(StaggerReason.GuardBreak, ((StaggerState)_brain.CurrentState).Reason);
+            Tick(12); Hit(1, 30); Tick(2);
+            State(Stagger); Tick(6); State(Locomotion);
+        }
+
+        [TestCase(0), TestCase(2)]
+        public void BackstabBypassesDefense(int frames)
+        {
+            Tick(guard: true);
+            if (frames > 0) Tick(frames, guard: true);
+            Assert.AreEqual(DamageOutcome.Hit, Hit(20, 10, 1).Outcome);
+            Assert.AreEqual(80, _brain.Health.CurrentHealth);
+            Assert.AreEqual(20, _brain.Poise.CurrentPoise);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void HealCommit(bool interrupt)
+        {
+            Hit(70); Tick(heal: true); Tick(5, roll: true);
+            Assert.AreEqual(30, _brain.Health.CurrentHealth);
+            if (interrupt) Hit(0, 30);
+            Tick();
+            Assert.AreEqual(interrupt ? 3 : 2, _brain.RemainingFlasks);
+            Assert.AreEqual(interrupt ? 30 : 75, _brain.Health.CurrentHealth);
+            State(interrupt ? Stagger : Heal);
+            if (interrupt) return;
+            Tick(4); State(Locomotion);
+            for (int i = 0; i < 2; i++) { Tick(heal: true); Tick(10); }
+            Tick(heal: true); State(Locomotion);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void DeathAndReset(bool guard)
+        {
+            if (guard) Tick(guard: true);
+            Assert.IsTrue(Hit(1000, 20, parry: false, stop: .1f).TriggeredDeath);
+            Tick(10, light: true); State(Dead);
+            Assert.AreEqual(DamageOutcome.None, Hit().Outcome);
+            _brain.ResetForSandbox(-1); Tick(); State(Locomotion);
+            Assert.AreEqual(-1, _brain.FacingSign);
+            Assert.AreEqual(100, _brain.Health.CurrentHealth);
+            Assert.AreEqual(100, _brain.Stamina.CurrentStamina);
+            Assert.AreEqual(30, _brain.Poise.CurrentPoise);
+            Assert.AreEqual(3, _brain.RemainingFlasks);
+            Assert.AreEqual(0, _brain.ParryCooldownRemaining);
+        }
+    }
+
+    [TestFixture]
+    public sealed class PlayerCombatSpecAssetTests
+    {
+        [Test] public void SnapshotAssets()
+        {
+            var step = ScriptableObject.CreateInstance<AttackStepSO>();
+            var weapon = ScriptableObject.CreateInstance<WeaponDataSO>();
+            var actor = ScriptableObject.CreateInstance<CombatActorConfigSO>();
+            var tiers = ScriptableObject.CreateInstance<LoadTierConfigSO>();
+            try
+            {
+                var attack = AttackStepSpec.FromAsset(step);
+                Assert.AreEqual(step.TotalFrames, attack.TotalFrames);
+                Assert.AreEqual(step.HitboxSize, attack.HitboxSize);
+                var spec = WeaponSpec.FromAsset(weapon);
+                Assert.AreSame(weapon, spec.SourceAsset);
+                Assert.AreEqual(weapon.GuardDamageReduction, spec.GuardDamageReduction);
+                Assert.AreEqual(actor.ParryWindowFrames, CombatActorSpec.FromAsset(actor).ParryWindowFrames);
+                Assert.AreEqual(tiers.GetSpec(LoadTier.Medium), RollTierTable.FromAsset(tiers).Medium);
+            }
+            finally
+            {
+                Object.DestroyImmediate(step);
+                Object.DestroyImmediate(weapon);
+                Object.DestroyImmediate(actor);
+                Object.DestroyImmediate(tiers);
+            }
+        }
+    }
+}

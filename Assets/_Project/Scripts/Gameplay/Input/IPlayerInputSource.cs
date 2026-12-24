@@ -66,7 +66,6 @@ namespace PixelSoul.Gameplay.Input
         public readonly bool GamepadBPressed;
         public readonly bool GamepadXPressed;
         public readonly bool GamepadYPressed;
-        public readonly bool GamepadDPadRightPressed;
 
         public RawCombatInputState(
             float moveX = 0f,
@@ -81,8 +80,7 @@ namespace PixelSoul.Gameplay.Input
             bool gamepadLBHeld = false,
             bool gamepadBPressed = false,
             bool gamepadXPressed = false,
-            bool gamepadYPressed = false,
-            bool gamepadDPadRightPressed = false)
+            bool gamepadYPressed = false)
         {
             MoveX = moveX;
             ShiftHeld = shiftHeld;
@@ -97,7 +95,6 @@ namespace PixelSoul.Gameplay.Input
             GamepadBPressed = gamepadBPressed;
             GamepadXPressed = gamepadXPressed;
             GamepadYPressed = gamepadYPressed;
-            GamepadDPadRightPressed = gamepadDPadRightPressed;
         }
     }
 
@@ -127,7 +124,7 @@ namespace PixelSoul.Gameplay.Input
                 healPressed: raw.RPressed || raw.GamepadXPressed,
                 interactPressed: false,
                 quickDropPressed: false,
-                swapWeaponPressed: raw.QPressed || raw.GamepadYPressed || raw.GamepadDPadRightPressed);
+                swapWeaponPressed: raw.QPressed || raw.GamepadYPressed);
         }
     }
 

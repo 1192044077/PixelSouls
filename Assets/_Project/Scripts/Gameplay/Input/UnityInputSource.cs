@@ -37,8 +37,7 @@ namespace PixelSoul.Gameplay.Input
                 gamepadLBHeld: pad?.leftShoulder.isPressed == true,
                 gamepadBPressed: pad?.buttonEast.wasPressedThisFrame == true,
                 gamepadXPressed: pad?.buttonWest.wasPressedThisFrame == true,
-                gamepadYPressed: pad?.buttonNorth.wasPressedThisFrame == true,
-                gamepadDPadRightPressed: pad?.dpad.right.wasPressedThisFrame == true));
+                gamepadYPressed: pad?.buttonNorth.wasPressedThisFrame == true));
         }
     }
 }

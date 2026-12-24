@@ -50,15 +50,15 @@ namespace PixelSoul.Tests.EditMode
             Assert.IsTrue(Fire(.5f));
         }
 
-        [TestCase(true, false, false)]
-        [TestCase(false, true, false)]
-        [TestCase(false, false, true)]
-        [TestCase(false, false, false)]
-        public void SwapBindings(bool q, bool y, bool right)
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(false, false)]
+        public void SwapBindings(bool q, bool y)
         {
             var frame = new SoulslikeInputResolver().Resolve(new RawCombatInputState(
-                qPressed: q, gamepadYPressed: y, gamepadDPadRightPressed: right));
-            Assert.AreEqual(q || y || right, frame.SwapWeaponPressed);
+                moveX: 1f, qPressed: q, gamepadYPressed: y));
+            Assert.AreEqual(q || y, frame.SwapWeaponPressed);
+            Assert.AreEqual(1f, frame.Move.x);
         }
 
         [TestCase(true)]
