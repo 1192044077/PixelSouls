@@ -8,11 +8,11 @@ namespace PixelSoul.Core
     /// </summary>
     public static class PixelConstants
     {
-        public const int VirtualWidth = 640;
-        public const int VirtualHeight = 360;
-        public const int PixelsPerUnit = 32;
+        public const int VirtualWidth = 960;
+        public const int VirtualHeight = 540;
+        public const int PixelsPerUnit = 64;
 
-        public const int RigRenderTextureSize = 128;
+        public const int RigRenderTextureSize = 256;
         public const float RigOrthoSize = 2.0f;
         public const float QuadProjectionScale = 4.0f;
         public const float CombatTargetFps = 12f;

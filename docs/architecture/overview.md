@@ -70,7 +70,7 @@ flowchart TD
 | **`PixelSoul.Presentation`** | `PixelSoul.Presentation` | `RigStudioPool`、`PixelAnimatorStepper`、`WeaponVisualEquiper`、2D Aseprite 刀光播放、受击闪白与描边参数驱动、Pixel-Perfect 相机跟随与震屏、2D 光照/迷雾视觉、音频播放 | 修改血量/精力/背包等任何玩法状态 |
 | **`PixelSoul.UI`** | `PixelSoul.UI` | 血精条、负重档位指示、6~8 格遗物栏与应急丢弃操作、撤离进度条、营地强化、黑市三阶段界面 | 在按钮回调里直接改底层数据（必须调用 `Gameplay`/`App` 服务命令） |
 | **`PixelSoul.App`** | `PixelSoul.App` | `GameBootstrapper`、`SceneFlowController`、`GameSession`（组合永久层与局内层）、`SaveManager`、任意场景开发自启动钩子 | 承载具体战斗或房间玩法逻辑 |
-| **`PixelSoul.Editor`** | `PixelSoul.Editor` | `AssetPostprocessor`（自动锁定 PPU=32/Point/NoCompression）、SO ID 唯一性检查、帧数据/判定框 Scene Gizmo、快捷菜单 | 编入运行时包体 |
+| **`PixelSoul.Editor`** | `PixelSoul.Editor` | `AssetPostprocessor`（自动锁定 PPU=64/Point/NoCompression）、SO ID 唯一性检查、帧数据/判定框 Scene Gizmo、快捷菜单 | 编入运行时包体 |
 | **`PixelSoul.Tests.*`** | `PixelSoul.Tests` | `EditMode` 纯逻辑毫秒级回归测试 + `PlayMode` 场景流冒烟测试 | — |
 
 ---
@@ -177,7 +177,7 @@ flowchart LR
 ## 6. 长期迭代的工程护栏
 
 1. **自动化导入守护（`PixelAssetPostprocessor`）**：
-   * 对 `Assets/_Project/Art/2D/` 与 `Assets/Art/Palettes/` 下的贴图/Aseprite 资产自动校验或强制设置 `PPU = 32`、`FilterMode.Point`、`TextureCompression.Uncompressed`、`mipmapEnabled = false`，从源头杜绝像素发虚。
+   * 对 `Assets/_Project/Art/2D/`、`Assets/_Project/Art/Textures/` 与 `Assets/Art/Palettes/` 下的贴图/Aseprite 资产自动校验或强制设置 `PPU = 64`、`FilterMode.Point`、`TextureCompression.Uncompressed`、`mipmapEnabled = false`，从源头杜绝像素发虚。
 2. **输入系统统一（已确认引入 `com.unity.inputsystem`）**：
    * 抽象 `IPlayerInputSource`，基于 Unity New Input System 统一支持键盘鼠标与主流手柄（类魂动作刚需），并提供测试用 `FakeInputSource` 方便自动化重放连招与 `0.15s` 输入缓冲测试。
 3. **测试金字塔（高性价比回归网）**：

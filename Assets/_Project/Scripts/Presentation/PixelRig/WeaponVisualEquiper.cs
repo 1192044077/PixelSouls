@@ -10,6 +10,9 @@ namespace PixelSoul.Presentation.PixelRig
     public sealed class WeaponVisualEquiper : MonoBehaviour
     {
         [SerializeField] private Transform weaponSocket;
+        [SerializeField] private Transform offhandSocket;
+        private GameObject _currentOffhandObj;
+        private bool _offhandSuppressed;
         [SerializeField] private Animator rigAnimator;
         [SerializeField] private PixelAnimatorStepper stepper;
         [SerializeField] private string rigLayerName = PixelConstants.LayerPixelRig;
@@ -36,6 +39,49 @@ namespace PixelSoul.Presentation.PixelRig
             rigAnimator = animator;
             stepper = animatorStepper;
             rigLayerName = layerName;
+        }
+
+        public GameObject CurrentOffhandObject => _currentOffhandObj;
+        public bool HasOffhandEquipped => _currentOffhandObj != null;
+        public bool IsOffhandVisible => HasOffhandEquipped && !_offhandSuppressed && _currentOffhandObj.activeSelf;
+
+        public void ConfigureOffhand(Transform socket) => offhandSocket = socket;
+        public void ClearOffhand() => EquipOffhand(null);
+
+        public void SetOffhandSuppressed(bool suppressed)
+        {
+            _offhandSuppressed = suppressed;
+            if (!HasOffhandEquipped) return;
+            _currentOffhandObj.SetActive(!suppressed);
+            stepper?.ForceRefresh(0f);
+        }
+
+        public void EquipOffhand(GameObject offhandPrefab)
+        {
+            if (offhandPrefab != null && offhandSocket == null)
+            {
+                Debug.LogWarning("Missing offhand socket.", this);
+                return;
+            }
+            if (HasOffhandEquipped)
+            {
+                _currentOffhandObj.SetActive(false);
+                if (Application.isPlaying) Destroy(_currentOffhandObj);
+                else DestroyImmediate(_currentOffhandObj);
+                _currentOffhandObj = null;
+            }
+            if (offhandPrefab != null)
+            {
+                _currentOffhandObj = Instantiate(offhandPrefab, offhandSocket);
+                Transform t = _currentOffhandObj.transform;
+                t.localPosition = Vector3.zero;
+                t.localRotation = Quaternion.identity;
+                t.localScale = Vector3.one;
+                int layer = LayerMask.NameToLayer(rigLayerName);
+                if (layer >= 0) SetLayerRecursively(_currentOffhandObj, layer);
+                _currentOffhandObj.SetActive(!_offhandSuppressed);
+            }
+            stepper?.ForceRefresh(0f);
         }
 
         public void Equip(GameObject weaponPrefab, AnimatorOverrideController overrideController)

@@ -21,12 +21,12 @@ flowchart LR
 
 ## M0 · 工程骨架与 3D→2D 像素管线底座
 
-* **目标**：搭起长期可迭代的 `asmdef` 分层工程，并跑通 `640×360 / PPU=32` 的 URP 双渲染器与离屏 `128×128` 像素投影闭环。
+* **目标**：搭起长期可迭代的 `asmdef` 分层工程，并跑通 `960×540 / PPU=64` 的 URP 双渲染器与离屏 `256×256` 像素投影闭环。
 * **核心交付**：
   * 安装 `com.unity.inputsystem`（键盘 + 手柄输入基底）。
   * 创建 `Assets/_Project/` 完整目录与 9 个 `.asmdef`（`Core / Data / Gameplay / Presentation / UI / App / Editor / Tests.EditMode / Tests.PlayMode`）。
-  * 实现 `PixelAssetPostprocessor`（自动锁定 `PPU=32` / `Point` / `Compression=None` / 无 MipMap）并验证 `waldgeist.png` 导入参数。
-  * 配置 `PixelRig` 图层、`URP_3D_RigRenderer`、双渲染器 `UniversalRP.asset` 与 `RT_PlayerPixel`（`128×128`）。
+  * 实现 `PixelAssetPostprocessor`（自动锁定 `PPU=64` / `Point` / `Compression=None` / 无 MipMap）并验证 `waldgeist.png` 导入参数。
+  * 配置 `PixelRig` 图层、`URP_3D_RigRenderer`、双渲染器 `UniversalRP.asset` 与 `RT_PlayerPixel`（`256×256`）。
   * 落地 `PixelAnimatorStepper`、`WeaponVisualEquiper`、1px 外描边材质（`#0B1016`）与受击闪白参数（`#E3DDD1`），用占位 3D 角色在白盒场景验通 12 FPS 抽帧、翻转与换装。
 * **验收标准**：
   * 控制台 0 Error / 0 Warning，EditMode 基础单测全绿。

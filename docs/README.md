@@ -16,7 +16,7 @@
 | **五大子系统设计** | [`docs/architecture/subsystems.md`](architecture/subsystems.md) | 类魂 2D 战斗引擎、离屏 3D→2D 对象池、迷雾搜打撤、黑市三阶段零重构架构、双层状态与存档 |
 | **核心数据契约** | [`docs/architecture/data_schemas.md`](architecture/data_schemas.md) | ScriptableObject 配置蓝本、运行时状态模型、跨层接口与全局事件通道清单 |
 | **Phase 1A 战斗与美术接入规格** | [`docs/specs/phase1a_combat.md`](specs/phase1a_combat.md) | 纯平地类魂键位、12 FPS 招式与翻滚帧表、精力/韧性/弹反规则、三批次契约与首批 Blender/Mixamo/Aseprite 资产清单 |
-| **技术与资产管线规格书** | [`docs/specs/pixel_pipeline.md`](specs/pixel_pipeline.md) | `640×360` / `PPU=32` 全局硬约束、Blender/Mixamo/Aseprite 资产准备、URP 双渲染器、离屏 3D 转 2D 像素管线与核心驱动脚本 |
+| **技术与资产管线规格书** | [`docs/specs/pixel_pipeline.md`](specs/pixel_pipeline.md) | `960×540` / `PPU=64` 全局硬约束、Blender/Mixamo/Aseprite 资产准备、URP 双渲染器、离屏 3D 转 2D 像素管线与核心驱动脚本 |
 | **Waldgeist 调色板规范** | [`docs/specs/palette_waldgeist.md`](specs/palette_waldgeist.md) | 基准色板三种格式（`.png` / `.gpl` / `.hex`）的用途与导入规范、39 色精确色号表及 70/20/10 功能色域分配 |
 
 ---

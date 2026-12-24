@@ -12,10 +12,10 @@ namespace PixelSoul.Tests.EditMode
             float expectedOrthoSize = PixelConstants.RigRenderTextureSize / (2f * PixelConstants.PixelsPerUnit);
             float expectedQuadScale = expectedOrthoSize * 2f;
 
-            Assert.AreEqual(640, PixelConstants.VirtualWidth);
-            Assert.AreEqual(360, PixelConstants.VirtualHeight);
-            Assert.AreEqual(32, PixelConstants.PixelsPerUnit);
-            Assert.AreEqual(128, PixelConstants.RigRenderTextureSize);
+            Assert.AreEqual(960, PixelConstants.VirtualWidth);
+            Assert.AreEqual(540, PixelConstants.VirtualHeight);
+            Assert.AreEqual(64, PixelConstants.PixelsPerUnit);
+            Assert.AreEqual(256, PixelConstants.RigRenderTextureSize);
             Assert.AreEqual(expectedOrthoSize, PixelConstants.RigOrthoSize, 0.0001f);
             Assert.AreEqual(expectedQuadScale, PixelConstants.QuadProjectionScale, 0.0001f);
             Assert.AreEqual(12f, PixelConstants.CombatTargetFps, 0.0001f);

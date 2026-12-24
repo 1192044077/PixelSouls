@@ -7,17 +7,17 @@
 ## 1. 项目与视觉规格基准（全局硬约束）
 
 * **画面风格**：《渎神》路线（低饱和暗黑复古风化石材、铁锈棕、干血红、暗古金、近纯黑剪影前景与迷雾）。
-* **像素密度**：对标《死亡细胞》黄金甜点区（支持 720p/1080p/1440p/4K 完美整数缩放）。
+* **像素密度**：高清晰暗黑像素密度（`960×540 / PPU = 64`，支持 1080p 精确 2× 与 4K 精确 4× 整数缩放，兼顾细腻铠甲/面部剪影与硬核像素颗粒感）。
 * **核心渲染架构**：逻辑层为纯 2D 物理（`Collider2D` / `Rigidbody2D`），角色表现层采用**离屏 3D 摄影棚（Off-screen Photo Booth）+ RenderTexture 实时降采样投影**。
 
 | 参数项 | 强制设定值 | 说明与约束 |
 | :--- | :--- | :--- |
-| **虚拟分辨率** | `640 × 360` | 挂载 `Pixel Perfect Camera` 锁定全局像素网格 |
-| **全局 PPU** | `32` | 1 Unity 单位 = 32 像素 |
-| **2D 地砖尺寸** | `16 × 16` 或 `32 × 32` | 屏幕宽度约 20 块 32px 大砖 |
-| **主角 3D 身高** | 约 `1.6` 单位（米） | 渲染后约 `51` 像素高 |
-| **离屏 RenderTexture** | `128 × 128` | 预留双手大剑、长枪大范围挥砍空间，防止剑尖裁切 |
-| **离屏正交相机 Size** | `2.0` | 公式：$\text{Size} = \frac{\text{RT 高度}}{2 \times \text{PPU}} = \frac{128}{2 \times 32} = 2.0$ |
+| **虚拟分辨率** | `960 × 540` | 挂载 `Pixel Perfect Camera` 锁定全局像素网格（1080p = 2×、4K = 4×） |
+| **全局 PPU** | `64` | 1 Unity 单位 = 64 像素 |
+| **2D 地砖尺寸** | `32 × 32` 或 `64 × 64` | 屏幕宽度约 15 块 64px 大砖 |
+| **主角 3D 身高** | 约 `1.6` 单位（米） | 渲染后约 `102` 像素高 |
+| **离屏 RenderTexture** | `256 × 256` | 预留双手大剑、长枪大范围挥砍空间，防止剑尖裁切 |
+| **离屏正交相机 Size** | `2.0` | 公式：$\text{Size} = \frac{\text{RT 高度}}{2 \times \text{PPU}} = \frac{256}{2 \times 64} = 2.0$ |
 | **2D 投影 Quad 缩放** | `(4, 4, 1)` | 严格等于 `Ortho Size × 2`，保证 3D 1 米 = 2D 1 单位 |
 
 ### 调色板与后期无痛换色规范
@@ -40,7 +40,7 @@
 
 ### 准备一：全局 PPU 与调色板资产锁定（已完成入库）
 * **任务**：下载选定的 Lospec 调色板 `waldgeist.png` / `waldgeist.gpl` / `waldgeist.hex`，放入 Unity `Assets/Art/Palettes/` 目录。
-* **验收标准**：项目内所有 2D/3D 资产均引用同一套基准色板；全局 `PPU = 32` 写入导入预设（Preset）；`waldgeist.png` 在 Unity 中关闭压缩与 MipMap 并设为 `Point`。
+* **验收标准**：项目内所有 2D/3D 资产均引用同一套基准色板；全局 `PPU = 64` 写入导入预设（Preset）；`waldgeist.png` 在 Unity 中关闭压缩与 MipMap 并设为 `Point`。
 
 ### 准备二：空手低模素体与 Mixamo 标准绑骨
 * **任务**：
@@ -59,8 +59,8 @@
 ### 准备四：Aseprite 最小 2D 资产与 Unity 导入配置
 * **任务**：
   1. 确认 Unity Package Manager 已安装官方包 **`2D Aseprite Importer`**（当前工程已包含 `com.unity.2d.aseprite@1.1.9`）。
-  2. 在 Aseprite 加载 `waldgeist.gpl`，绘制最小验证素材：1 套基础废墟剪影地砖（`16×16` 或 `32×32`）、1 组 3~5 帧骨白高对比度像素刀光弧线、若干战利品测试图标。
-  3. 直接将 `.aseprite` 源文件导入 Unity，强制设置 `Pixels Per Unit = 32`、`Filter Mode = Point (no filter)`、`Compression = None`。
+  2. 在 Aseprite 加载 `waldgeist.gpl`，绘制最小验证素材：1 套基础废墟剪影地砖（`32×32` 或 `64×64`）、1 组 3~5 帧骨白高对比度像素刀光弧线、若干战利品测试图标。
+  3. 直接将 `.aseprite` 源文件导入 Unity，强制设置 `Pixels Per Unit = 64`、`Filter Mode = Point (no filter)`、`Compression = None`。
 * **验收标准**：2D 素材在场景中边缘锐利无灰边模糊，刀光动画可直接生成 `AnimationClip` 并在 2D 逻辑层叠加。
 
 ---
@@ -89,7 +89,7 @@
 
 ### 步骤 1：创建低分辨率 RenderTexture
 在 `Assets/RenderTextures/` 下创建 `RenderTexture`，命名为 **`RT_PlayerPixel`**，严格按以下参数配置：
-* **Size**：`128 × 128`
+* **Size**：`256 × 256`
 * **Anti-Aliasing**：`None`（严禁开启抗锯齿）
 * **Filter Mode**：`Point (no filter)`
 * **Depth Buffer**：`At least 16 bits depth`
@@ -182,7 +182,7 @@ public class PixelAnimatorStepper : MonoBehaviour
 ```
 
 ### 5.2 武器挂点换装与模组切换（`WeaponVisualEquiper.cs`）
-在 3D 角色右手骨骼（如 `mixamorig:RightHand`）下建空节点 `WeaponSocket_R`。切换武器时自动挂载模型、递归修正 `PixelRig` 图层、替换 `AnimatorOverrideController` 并立刻重拍一帧。
+在 3D 角色右手骨骼（如 `hand_r`）下建空节点 `WeaponSocket_R`，左手骨骼（`hand_l`）下建独立副手空节点 `ShieldSocket_L`（与单手武器严格解耦；双手武器仅临时收起隐藏副手盾）。切换武器时自动挂载模型、递归修正 `PixelRig` 图层、替换 `AnimatorOverrideController` 并立刻重拍一帧。
 
 ```csharp
 using UnityEngine;
@@ -232,7 +232,7 @@ Agent 完成工程搭建与脚本挂载后，需逐项确认以下结果：
 1. **双渲染器生效**：离屏 `PixelRig` 层的 3D 测试体受 3D 方向光影响呈现清晰明暗；2D 主场景 `Light 2D` 正常工作，主相机看不到离屏 3D 模型。
 2. **像素无抖动对齐**：运行后 2D 画面中的 `Quad` 角色背景完全透明、边缘硬朗无灰边；左右移动和翻转（`Scale.x = -4`）时像素块稳定不闪烁。
 3. **抽帧与响应正常**：角色待机/移动呈干脆的 12 FPS 逐帧跳变；调用 `ForceRefresh()` 时画面无迟滞；Profiler 中 `RigCamera.Render` 仅按抽帧频率触发。
-4. **换装闭环验证**：调用 `WeaponVisualEquiper.Equip()` 切换直剑与大剑 Prefab 及对应 `AnimatorOverrideController`，2D 画面瞬间完成换装与动作模组切换，大剑挥砍最远端不被 `128×128` 画幅裁切。
+4. **换装闭环验证**：调用 `WeaponVisualEquiper.Equip()` 切换直剑与大剑 Prefab 及对应 `AnimatorOverrideController`，并独立调用 `EquipOffhand()` / `ClearOffhand()` 装卸副手木盾，2D 画面瞬间完成换装与动作模组切换，大剑挥砍最远端不被 `256×256` 画幅裁切。
 
 ---
 

@@ -33,12 +33,25 @@ namespace PixelSoul.Presentation.PixelRig
         public void Configure(Animator animator, Camera cameraToStep, float fps = PixelConstants.CombatTargetFps)
         {
             rigAnimator = animator;
+            ApplyRuntimeSkinningFlags();
             rigCamera = cameraToStep;
             targetFps = Mathf.Max(1f, fps);
         }
 
+        // ForceRefresh may render multiple poses during the same Unity frame.
+        private void ApplyRuntimeSkinningFlags()
+        {
+            if (rigAnimator == null) return;
+            foreach (var smr in rigAnimator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                smr.updateWhenOffscreen = true;
+                smr.forceMatrixRecalculationPerRender = true;
+            }
+        }
+
         private void Awake()
         {
+            ApplyRuntimeSkinningFlags();
             if (rigAnimator != null)
                 rigAnimator.enabled = false;
 

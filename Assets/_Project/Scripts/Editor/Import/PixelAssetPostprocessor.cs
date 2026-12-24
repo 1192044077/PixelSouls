@@ -6,7 +6,7 @@ namespace PixelSoul.Editor.Import
 {
     /// <summary>
     /// 像素资产自动导入守护：
-    /// 强制锁定调色板与 2D 像素资源的 PPU = 32、Point 过滤、无压缩与关闭 MipMaps，防止像素发虚。
+    /// 强制锁定调色板与 2D 像素资源的 PixelConstants.PixelsPerUnit = 64、Point 过滤、无压缩与关闭 MipMaps，防止像素发虚。
     /// </summary>
     public sealed class PixelAssetPostprocessor : AssetPostprocessor
     {
@@ -17,7 +17,8 @@ namespace PixelSoul.Editor.Import
                              || normalizedPath.StartsWith("Assets/_Project/Art/Palettes/");
             bool isPixel2D = normalizedPath.StartsWith("Assets/_Project/Art/2D/");
 
-            if (!isPalette && !isPixel2D)
+            bool isCharacterTexture = normalizedPath.StartsWith("Assets/_Project/Art/Textures/");
+            if (!isPalette && !isPixel2D && !isCharacterTexture)
                 return;
 
             var importer = (TextureImporter)assetImporter;
@@ -27,7 +28,7 @@ namespace PixelSoul.Editor.Import
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.wrapMode = TextureWrapMode.Clamp;
 
-            if (isPalette)
+            if (isPalette || isCharacterTexture)
             {
                 importer.textureType = TextureImporterType.Default;
                 importer.sRGBTexture = true;
@@ -38,6 +39,10 @@ namespace PixelSoul.Editor.Import
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spritePixelsPerUnit = PixelConstants.PixelsPerUnit;
                 importer.alphaIsTransparency = true;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
             }
         }
     }

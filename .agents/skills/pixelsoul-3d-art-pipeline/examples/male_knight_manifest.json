@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "characterId": "hero.male_knight",
+  "rawRoot": "D:/UnityProjects/美术素材",
+  "paletteHexPath": "Assets/Art/Palettes/waldgeist.hex",
+  "palettePngPath": "Assets/Art/Palettes/waldgeist.png",
+  "weaponMaterialPath": "Assets/_Project/Art/Materials/MAT_Weapons_Waldgeist_Toon.mat",
+  "sharedAvatarFbxSource": "Pro Sword and Shield Pack/X Bot.fbx",
+  "sharedAvatarFbxPath": "Assets/_Project/Art/Models/Player/Animations/Mixamo_XBot_Avatar.fbx",
+  "baseControllerPath": "Assets/_Project/Art/Models/Player/Animations/AC_Hero_StraightSword.controller",
+  "overrideControllerPath": "Assets/_Project/Art/Models/Player/Animations/AOC_Hero_Greatsword.overrideController",
+  "character": {
+    "heightM": 1.6,
+    "baseFbxSource": "Universal Base Characters[Standard]/Base Characters/Unity/Superhero_Male_FullBody.fbx",
+    "outfitFbxSource": "Modular Character Outfits - Fantasy[Standard]/Exports/FBX (Unity)/Outfits/Male_Ranger.fbx",
+    "excludeMeshes": [
+      "Male_Ranger_Head_Hood"
+    ],
+    "protectedBones": [
+      "neck_01",
+      "hand_l",
+      "hand_r"
+    ],
+    "bodyMesh": "SuperHero_Male",
+    "torsoMesh": "Male_Ranger_Body",
+    "skinTextureSource": "Universal Base Characters[Standard]/Base Characters/Textures/T_Superhero_Male_Ligh.png",
+    "skinTexturePath": "Assets/_Project/Art/Textures/Characters/T_Hero_Male_Base_Waldgeist.png",
+    "eyesTextureSource": "Universal Base Characters[Standard]/Base Characters/Textures/T_Eye_Brown.png",
+    "eyesTexturePath": "Assets/_Project/Art/Textures/Characters/T_Hero_Eyes_Waldgeist.png",
+    "outfitTextureDirSource": "Modular Character Outfits - Fantasy[Standard]/Textures/Ranger",
+    "outfitTexturePath": "Assets/_Project/Art/Textures/Characters/T_Knight_Outfit_Waldgeist.png",
+    "outputFbxPath": "Assets/_Project/Art/Models/Player/Hero_Male_Knight.fbx",
+    "prefabPath": "Assets/_Project/Prefabs/PF_Hero_Male_Knight.prefab",
+    "baseMaterialPath": "Assets/_Project/Art/Materials/MAT_Hero_Male_Base_Toon.mat",
+    "eyesMaterialPath": "Assets/_Project/Art/Materials/MAT_Hero_Eyes_Toon.mat",
+    "outfitMaterialPath": "Assets/_Project/Art/Materials/MAT_Hero_Knight_Toon.mat",
+    "meshMaterialRules": [
+      {
+        "match": "Eye",
+        "slot": "eyes"
+      },
+      {
+        "match": "Male_Ranger",
+        "slot": "outfit"
+      },
+      {
+        "match": "SuperHero",
+        "slot": "base"
+      }
+    ],
+    "sockets": [
+      {
+        "name": "WeaponSocket_R",
+        "bone": "hand_r",
+        "localPos": [
+          0,
+          0.08,
+          0
+        ],
+        "localEuler": [
+          90,
+          0,
+          0
+        ],
+        "defaultChildPrefab": ""
+      },
+      {
+        "name": "ShieldSocket_L",
+        "bone": "hand_l",
+        "localPos": [
+          0.035,
+          0.065,
+          0.015
+        ],
+        "localEuler": [
+          -18,
+          90,
+          0
+        ],
+        "defaultChildPrefab": ""
+      },
+      {
+        "name": "HeadSocket",
+        "bone": "Head",
+        "localPos": [
+          0,
+          0,
+          0
+        ],
+        "localEuler": [
+          0,
+          0,
+          0
+        ],
+        "defaultChildPrefab": "Assets/_Project/Prefabs/PF_Headgear_Knight_Helm.prefab"
+      }
+    ],
+    "skinSwatches": [
+      4,
+      5,
+      6,
+      8,
+      9,
+      14,
+      15,
+      21,
+      22,
+      23,
+      24,
+      30
+    ],
+    "iron": [
+      13,
+      12,
+      32,
+      18,
+      19
+    ],
+    "cloth": [
+      6,
+      5,
+      4,
+      4,
+      4
+    ],
+    "leather": [
+      9,
+      8,
+      8,
+      2,
+      1
+    ],
+    "legs": [
+      9,
+      9,
+      8,
+      32,
+      18
+    ],
+    "trim": 1
+  },
+  "props": [
+    {
+      "name": "Headgear_Knight_Helm",
+      "kind": "procedural_knight_helm",
+      "fbxPath": "Assets/_Project/Art/Models/Headgear/Headgear_Knight_Helm.fbx",
+      "prefabPath": "Assets/_Project/Prefabs/PF_Headgear_Knight_Helm.prefab",
+      "swatches": [
+        {
+          "material": "edge",
+          "swatch": 12
+        },
+        {
+          "material": "steel",
+          "swatch": 18
+        },
+        {
+          "material": "visor",
+          "swatch": 15
+        },
+        {
+          "material": "gold",
+          "swatch": 1
+        },
+        {
+          "material": "light",
+          "swatch": 19
+        }
+      ]
+    },
+    {
+      "name": "Weapon_WoodenShield",
+      "kind": "blend_shield",
+      "fbxPath": "Assets/_Project/Art/Models/Weapons/Weapon_WoodenShield.fbx",
+      "prefabPath": "Assets/_Project/Prefabs/PF_Weapon_WoodenShield.prefab",
+      "swatches": [
+        {
+          "material": "LightWood",
+          "swatch": 3
+        },
+        {
+          "material": "Steel",
+          "swatch": 18
+        },
+        {
+          "material": "DarkWood",
+          "swatch": 8
+        },
+        {
+          "material": "LightSteel",
+          "swatch": 19
+        }
+      ],
+      "source": "Weapons/Blends/Shield_Round.blend",
+      "sizeM": 0.62
+    },
+    {
+      "name": "Weapon_StraightSword",
+      "kind": "existing_or_blend",
+      "fbxPath": "Assets/_Project/Art/Models/Weapons/Weapon_StraightSword.fbx",
+      "prefabPath": "Assets/_Project/Prefabs/PF_Weapon_StraightSword.prefab",
+      "swatches": []
+    },
+    {
+      "name": "Weapon_Greatsword",
+      "kind": "existing_or_blend",
+      "fbxPath": "Assets/_Project/Art/Models/Weapons/Weapon_Greatsword.fbx",
+      "prefabPath": "Assets/_Project/Prefabs/PF_Weapon_Greatsword.prefab",
+      "swatches": []
+    }
+  ],
+  "clips": [
+    {
+      "state": "Idle",
+      "loop": true,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield idle.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Idle.fbx",
+      "overrideSource": "Great Sword Pack/great sword idle.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Idle.fbx"
+    },
+    {
+      "state": "Run",
+      "loop": true,
+      "qaKind": "run",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield run.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Run.fbx",
+      "overrideSource": "Great Sword Pack/great sword run (2).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Run.fbx"
+    },
+    {
+      "state": "Attack_Light_01",
+      "loop": false,
+      "qaKind": "grounded_attack",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield slash.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_01.fbx",
+      "overrideSource": "Great Sword Pack/great sword slash.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_01.fbx"
+    },
+    {
+      "state": "Attack_Light_02",
+      "loop": false,
+      "qaKind": "attack",
+      "overrideQaKind": "grounded_attack",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield slash (2).fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_02.fbx",
+      "overrideSource": "Great Sword Pack/great sword slash (2).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_02.fbx"
+    },
+    {
+      "state": "Attack_Light_03",
+      "loop": false,
+      "qaKind": "grounded_attack",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield slash (3).fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_03.fbx",
+      "overrideSource": "Great Sword Pack/great sword slash (3).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_03.fbx"
+    },
+    {
+      "state": "Attack_Heavy",
+      "loop": false,
+      "qaKind": "grounded_attack",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield attack (4).fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Heavy.fbx",
+      "overrideSource": "Great Sword Pack/great sword slash (4).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Heavy.fbx"
+    },
+    {
+      "state": "Roll",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield crouch.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Roll_Placeholder.fbx",
+      "overrideSource": "Great Sword Pack/great sword slide attack.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Roll_Placeholder.fbx"
+    },
+    {
+      "state": "Guard",
+      "loop": true,
+      "qaKind": "guard_hold",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Great Sword Pack/great sword blocking (2).fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Guard_Sword.fbx",
+      "overrideSource": "Great Sword Pack/great sword blocking (2).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Guard.fbx"
+    },
+    {
+      "state": "Parry",
+      "loop": false,
+      "qaKind": "parry_onset",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Great Sword Pack/great sword blocking.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Parry_Sword.fbx",
+      "overrideSource": "Great Sword Pack/great sword blocking.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Parry.fbx"
+    },
+    {
+      "state": "Guard_Shield",
+      "loop": true,
+      "qaKind": "guard_hold",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield block idle.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Guard.fbx",
+      "overrideSource": "Great Sword Pack/great sword blocking (2).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Guard.fbx"
+    },
+    {
+      "state": "Parry_Shield",
+      "loop": false,
+      "qaKind": "parry_onset",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield block.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Parry.fbx",
+      "overrideSource": "Great Sword Pack/great sword blocking.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Parry.fbx"
+    },
+    {
+      "state": "Heal",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield power up.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Heal_Placeholder.fbx",
+      "overrideSource": "Great Sword Pack/great sword power up.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Heal_Placeholder.fbx"
+    },
+    {
+      "state": "Stagger",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield impact.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Stagger.fbx",
+      "overrideSource": "Great Sword Pack/great sword impact.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Stagger.fbx"
+    },
+    {
+      "state": "Dead",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield death.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Dead.fbx",
+      "overrideSource": "Great Sword Pack/two handed sword death.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Dead.fbx"
+    }
+  ]
+}

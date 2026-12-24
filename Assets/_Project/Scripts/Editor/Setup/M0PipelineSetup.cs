@@ -13,7 +13,7 @@ namespace PixelSoul.Editor.Setup
     /// 1. 强制重导 Waldgeist 调色板；
     /// 2. 写入自定义图层与翻滚穿身碰撞矩阵；
     /// 3. 创建 URP_3D_RigRenderer 并复用已有槽位或注册至空闲的 1 号槽位；
-    /// 4. 创建 128×128 RT_PlayerPixel、描边/硬边卡通材质与占位 3D 武器 Prefab。
+    /// 4. 创建 256×256 RT_PlayerPixel、描边/硬边卡通材质与占位 3D 武器 Prefab。
     /// </summary>
     public static class M0PipelineSetup
     {
@@ -222,11 +222,18 @@ namespace PixelSoul.Editor.Setup
             }
             else
             {
+                const int size = PixelConstants.RigRenderTextureSize;
+                if (rt.width != size || rt.height != size || rt.antiAliasing != 1 || rt.useMipMap || rt.autoGenerateMips)
+                {
+                    if (rt.IsCreated()) rt.Release();
+                    rt.width = size;
+                    rt.height = size;
+                    rt.antiAliasing = 1;
+                    rt.useMipMap = false;
+                    rt.autoGenerateMips = false;
+                }
                 rt.filterMode = FilterMode.Point;
                 rt.wrapMode = TextureWrapMode.Clamp;
-                rt.antiAliasing = 1;
-                rt.useMipMap = false;
-                rt.autoGenerateMips = false;
                 EditorUtility.SetDirty(rt);
             }
             return rt;
@@ -276,13 +283,14 @@ namespace PixelSoul.Editor.Setup
         private static void CreateWeaponPrefab(string path, string rootName, float bladeLength,
             float bladeWidth, float guardWidth, Material bladeMat, Material guardMat, bool force)
         {
-            if (!force && File.Exists(path)) return;
-            var root = new GameObject(rootName);
+            bool exists = File.Exists(path);
+            if (!force && exists) return;
+            var root = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject(rootName);
             try
             {
                 void Part(string name, float y, Vector3 scale, Material material)
                 {
-                    var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    var part = root.transform.Find(name)?.gameObject ?? GameObject.CreatePrimitive(PrimitiveType.Cube);
                     part.transform.SetParent(root.transform, false);
                     part.name = name;
                     Object.DestroyImmediate(part.GetComponent<Collider>());
@@ -298,16 +306,15 @@ namespace PixelSoul.Editor.Setup
             }
             finally
             {
-                Object.DestroyImmediate(root);
+                if (exists) PrefabUtility.UnloadPrefabContents(root); else Object.DestroyImmediate(root);
             }
         }
 
         public static void CreatePlaceholderRuinTile()
         {
-            if (File.Exists(PlaceholderTilePath))
-                return;
-
             const int size = PixelConstants.PixelsPerUnit;
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(PlaceholderTilePath);
+            if (existing != null && existing.width == size && existing.height == size) return;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             try
             {
@@ -320,11 +327,10 @@ namespace PixelSoul.Editor.Setup
                 {
                     for (int x = 0; x < size; x++)
                     {
-                        bool isBorder = y == 0 || y == size - 1 || y == size / 2
-                                        || (y > size / 2 && x == 0)
-                                        || (y <= size / 2 && x == size / 2);
-                        bool edge = y == size - 2 || y == size / 2 - 1;
-                        Color stone = (x + y) % 5 == 0 ? stoneDark : stoneMid;
+                        int u = x * 32 / size, v = y * 32 / size;
+                        bool isBorder = v == 0 || v == 31 || v == 16 || u == (v > 16 ? 0 : 16);
+                        bool edge = v == 30 || v == 15;
+                        Color stone = (u + v) % 5 == 0 ? stoneDark : stoneMid;
                         tex.SetPixel(x, y, isBorder ? mortar : edge ? stoneLight : stone);
                     }
                 }

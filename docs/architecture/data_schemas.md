@@ -82,7 +82,7 @@ public sealed class RelicItemSO : ScriptableObject
 {
     public string Id;                                // 如 "relic.gilded_chalice"
     public string DisplayName;
-    public Sprite PixelIcon;                         // Aseprite 导入的 2D 图标（PPU=32）
+    public Sprite PixelIcon;                         // Aseprite 导入的 2D 图标（PPU=64）
     public RelicTag Tags;
     public float Weight;                             // 直接影响轻/中/胖滚
     public int BaseValue;                            // 基准卖价

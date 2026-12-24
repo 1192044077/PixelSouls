@@ -18,8 +18,8 @@
 
 ## 2. 视觉与像素硬约束
 
-- **全局网格**：虚拟分辨率 `640×360`，`PPU = 32`，所有像素贴图/RT 强制 `Point`、`Compression = None`、关闭 `MipMaps` 与抗锯齿。
-- **离屏 3D→2D**：RT 固定 `128×128`（`R8G8B8A8_UNORM`），`RigCamera` 正交 `Size = 2.0` 且使用 `URP_3D_RigRenderer`（仅渲染 `PixelRig` 层），主相机剔除 `PixelRig`。
+- **全局网格**：虚拟分辨率 `960×540`，`PPU = 64`（1080p 精确 2× / 4K 精确 4× 整数缩放），所有像素贴图/RT 强制 `Point`、`Compression = None`、关闭 `MipMaps` 与抗锯齿。
+- **离屏 3D→2D**：RT 固定 `256×256`（`R8G8B8A8_UNORM`），`RigCamera` 正交 `Size = 2.0` 且使用 `URP_3D_RigRenderer`（仅渲染 `PixelRig` 层），主相机剔除 `PixelRig`。
 - **2D 投影与转身**：投影 `Quad` 缩放固定 `(±4, 4, 1)`；转身只翻转 `Quad.scale.x` 与逻辑朝向，**严禁旋转离屏 3D 模型**。
 - **色板纪律**：Shader / 灯光 / 描边 / UI 仅从 `docs/specs/palette_waldgeist.md` 取色（1px 外描边与迷雾 `#0B1016`，刀光与高光 `#E3DDD1`，古金 `#A6884A`，魂火青 `#3B6D62`）。
 

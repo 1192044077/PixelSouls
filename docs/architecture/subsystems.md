@@ -76,13 +76,13 @@ stateDiagram-v2
 
 ### 2.1 `IActorVisual` 统一表现抽象（完全单向事件驱动）
 `Gameplay` 不持有表现层引用，仅触发实体级 C# 事件（如 `OnFacingChanged`、`OnActionStarted`、`OnHitstopStarted`、`OnDamaged`、`OnWeaponEquipped`），保证纯逻辑可在无渲染环境下直接单测。`Presentation` 通过 `ActorVisualBridge` 订阅这些事件并分发给 `IActorVisual` 实现：
-* **`Rig3DPixelPresenter`**：用于主角与需要换装/复杂动作的人形精英（驱动 `PixelAnimatorStepper` + `WeaponVisualEquiper`）。
-* **`Sprite2DPixelPresenter`**：用于纯 Aseprite 绘制的异形小怪或机关，直接同步动画与受击闪白。
+* **`Rig3DPixelPresenter`**：用于主角与需要换装/复杂动作的人形精英（驱动 `PixelAnimatorStepper` + `WeaponVisualEquiper`，支持主手武器 `WeaponSocket_R` 与独立副手盾 `ShieldSocket_L` 解耦装卸）。
+* **`Sprite2DPixelPresenter`**：用于纯 Aseprite 绘制的异形小怪、机关，以及需要清晰面部表情与立绘的营地/黑市 NPC（与 3D→2D 主角共用 `PPU=64` 与 Waldgeist 色板）。
 
 ### 2.2 离屏摄影棚多槽位池（`RigStudioPool`）
 解决从“仅主角 1 个 `RigStudio`（M0）”平滑扩展到“主角 + 多人形敌人同屏（M2+）”的架构演进问题：
 * 在远离关卡区域（如 `y = -500`）按固定间隔（如 X 轴每 `10` 单位一个槽位）管理 `RigSlot` 对象池，避免相邻模型互相穿帮入镜。
-* 每个活跃 3D 角色租用 1 个 `RigSlot`（含专属 `128×128` `RenderTexture`，8 个同屏槽位总显存仅约 `512 KB`）。
+* 每个活跃 3D 角色租用 1 个 `RigSlot`（含专属 `256×256` `RenderTexture`，8 个同屏槽位总显存仅约 `2 MB`）。
 * **交错抽帧渲染（Staggered 12 FPS）**：非主角槽位按帧索引错峰触发 `RigCamera.Render()`，保证每帧最多只做 1~2 次离屏小分辨率渲染，CPU/GPU 开销极低。
 * **即时切招响应**：主角状态机在进入 `Attack / Roll / Hurt / Equip` 首帧立即调用 `PixelAnimatorStepper.ForceRefresh()`，彻底消除 12 FPS 抽帧带来的视觉延迟。
 
