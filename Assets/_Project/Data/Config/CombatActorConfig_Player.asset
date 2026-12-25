@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b3afad75a9743c43bbdc9965458c2c2, type: 3}
+  m_Name: CombatActorConfig_Player
+  m_EditorClassIdentifier: 
+  maxHealth: 100
+  maxStamina: 100
+  staminaRegenPerSecond: 32
+  staminaRegenDelay: 0.6
+  exhaustedRegenDelay: 1
+  maxStaminaDebt: -25
+  guardStaminaRegenMultiplier: 0.25
+  guardStaminaDrainFactor: 0.85
+  maxPoise: 30
+  poiseRegenDelay: 3
+  poiseRegenPerSecond: 15
+  moveSpeed: 4.2
+  guardMoveSpeedMultiplier: 0.45
+  healMoveSpeedMultiplier: 0.25
+  knockbackDamping: 18
+  maxCarryWeight: 40
+  maxFlasks: 3
+  flaskHealAmount: 45
+  healTotalFrames: 10
+  healApplyFrame: 6
+  parryWindowFrames: 2
+  parryCooldownSeconds: 0.25
+  parryHitstopDuration: 0.12
+  staggerDuration: 0.65
+  guardBreakStaggerDuration: 1.1

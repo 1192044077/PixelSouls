@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6842f8b1314c1744dbe44daeb12f45f0, type: 3}
+  m_Name: Weapon_StraightSword
+  m_EditorClassIdentifier: 
+  id: weapon.straight_sword
+  displayName: "\u76F4\u5251"
+  archetype: 0
+  allowsOffhand: 1
+  baseDamage: 22
+  poiseDamage: 18
+  equipWeight: 6
+  guardDamageReduction: 0.85
+  lightComboSteps:
+  - {fileID: 11400000, guid: 1b9b621ee2321ac4780aad2a0b7b96e7, type: 2}
+  - {fileID: 11400000, guid: 21d4e2925633546419d03c584be9a109, type: 2}
+  - {fileID: 11400000, guid: 35d6ed0116327c540a4cdf00711a0916, type: 2}
+  heavyAttackStep: {fileID: 11400000, guid: 32563b5752d02834b804e1a499b3e20a, type: 2}
+  weapon3DPrefab: {fileID: 7204173837612967794, guid: 13cab8e4a339e004ca92587aa48ff226, type: 3}
+  rigOverrideController: {fileID: 0}

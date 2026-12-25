@@ -7,6 +7,7 @@ namespace PixelSoul.Gameplay.Input
     {
         private readonly SoulslikeInputResolver _resolver = new();
         public bool DebugResetPressed { get; private set; }
+        public bool DebugToggleShieldPressed { get; private set; }
         public bool DebugCycleLoadPressed { get; private set; }
 
         public PlayerInputSnapshot ReadFrameSnapshot()
@@ -15,6 +16,7 @@ namespace PixelSoul.Gameplay.Input
             var mouse = Mouse.current;
             var pad = Gamepad.current;
             DebugResetPressed = keys?.f1Key.wasPressedThisFrame == true;
+            DebugToggleShieldPressed = keys?.f3Key.wasPressedThisFrame == true;
             DebugCycleLoadPressed = keys?.f2Key.wasPressedThisFrame == true;
 
             float x = (keys?.dKey.isPressed == true ? 1f : 0f) - (keys?.aKey.isPressed == true ? 1f : 0f);

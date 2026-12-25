@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44f34b933119ae940a0304d364a408a6, type: 3}
+  m_Name: LoadTierConfig_Phase1A
+  m_EditorClassIdentifier: 
+  tiers:
+  - Tier: 0
+    MaxLoadRatio: 0.35
+    TotalFrames: 7
+    IFrameStartFrame: 0
+    IFrameEndFrame: 5
+    RollSpeed: 8.2
+    StaminaCost: 20
+    StaminaRegenMultiplier: 1
+  - Tier: 1
+    MaxLoadRatio: 0.7
+    TotalFrames: 9
+    IFrameStartFrame: 1
+    IFrameEndFrame: 5
+    RollSpeed: 6.6
+    StaminaCost: 24
+    StaminaRegenMultiplier: 0.9
+  - Tier: 2
+    MaxLoadRatio: 999
+    TotalFrames: 12
+    IFrameStartFrame: 2
+    IFrameEndFrame: 5
+    RollSpeed: 4.6
+    StaminaCost: 32
+    StaminaRegenMultiplier: 0.65

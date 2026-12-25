@@ -21,6 +21,8 @@ namespace PixelSoul.Data.Combat
         [SerializeField] private string displayName = "直剑";
         [SerializeField] private WeaponArchetype archetype = WeaponArchetype.StraightSword;
 
+        [SerializeField] private bool allowsOffhand = true;
+
         [Header("Base Stats")]
         [SerializeField, Min(1f)] private float baseDamage = 20f;
         [SerializeField, Min(0f)] private float poiseDamage = 15f;
@@ -40,6 +42,7 @@ namespace PixelSoul.Data.Combat
         public string Id => id;
         public string DisplayName => displayName;
         public WeaponArchetype Archetype => archetype;
+        public bool AllowsOffhand => allowsOffhand && archetype != WeaponArchetype.Greatsword;
         public float BaseDamage => baseDamage;
         public float PoiseDamage => poiseDamage;
         public float EquipWeight => equipWeight;
@@ -51,6 +54,9 @@ namespace PixelSoul.Data.Combat
 
         private void OnValidate()
         {
+            baseDamage = baseDamage >= 1f && baseDamage <= float.MaxValue ? baseDamage : 1f;
+            poiseDamage = poiseDamage >= 0f && poiseDamage <= float.MaxValue ? poiseDamage : 0f;
+            equipWeight = equipWeight >= 0f && equipWeight <= float.MaxValue ? equipWeight : 0f;
             guardDamageReduction = float.IsNaN(guardDamageReduction) ? 0f : Mathf.Clamp01(guardDamageReduction);
         }
     }

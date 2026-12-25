@@ -20,7 +20,15 @@ namespace PixelSoul.Gameplay.Combat.States
             _openedParryWindow = _parryEnabled = _fromTap && Brain.ParryCooldownRemaining <= 0f;
             _minimumHoldFrames = _openedParryWindow ? Brain.Config.ParryWindowFrames : 0;
             Move();
-            Brain.NotifyActionStarted(_parryEnabled ? "Parry" : "Guard", true);
+            RefreshAction(true);
+        }
+
+        internal void RefreshAction(bool immediate)
+        {
+            bool shield = Brain.Equipment.IsOffhandActive;
+            string action = IsParryWindowActive ? (shield ? "Parry_Shield" : "Parry")
+                : (shield ? "Guard_Shield" : "Guard");
+            Brain.NotifyActionStarted(action, immediate);
         }
 
         private void Move()
@@ -36,7 +44,7 @@ namespace PixelSoul.Gameplay.Combat.States
             if (_parryEnabled && !IsParryWindowActive)
             {
                 _parryEnabled = false;
-                if (Brain.CurrentInput.GuardHeld) Brain.NotifyActionStarted("Guard", false);
+                if (Brain.CurrentInput.GuardHeld) RefreshAction(false);
             }
             Move();
             Brain.Regenerate(effectiveDt, Brain.Equipment.CurrentRollSpec.StaminaRegenMultiplier *

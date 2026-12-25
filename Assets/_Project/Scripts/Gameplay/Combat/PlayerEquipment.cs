@@ -17,19 +17,37 @@ namespace PixelSoul.Gameplay.Combat
             ? SecondaryWeapon ?? PrimaryWeapon : PrimaryWeapon;
         public bool CanSwap => PrimaryWeapon != null && SecondaryWeapon != null;
         public float TotalEquippedWeaponWeight => (PrimaryWeapon?.EquipWeight ?? 0f) + (SecondaryWeapon?.EquipWeight ?? 0f);
-        public float TotalLoadWeight => LoadTierCalculator.ComputeTotalLoadWeight(TotalEquippedWeaponWeight, ExtraBagWeight);
+        public ShieldSpec OffhandShield { get; private set; }
+        public bool IsOffhandActive => ActiveWeapon?.AllowsOffhand == true && OffhandShield != null;
+        public float EffectiveGuardDamageReduction => IsOffhandActive
+            ? OffhandShield.GuardDamageReduction : ActiveWeapon?.GuardDamageReduction ?? .85f;
+        public float EffectiveGuardStaminaDrainMultiplier => IsOffhandActive
+            ? OffhandShield.GuardStaminaDrainMultiplier : 1f;
+        public float TotalEquippedWeight => TotalEquippedWeaponWeight + (OffhandShield?.EquipWeight ?? 0f);
+        public float TotalLoadWeight => LoadTierCalculator.ComputeTotalLoadWeight(TotalEquippedWeight, ExtraBagWeight);
         public LoadTier CurrentLoadTier => RollTierTable.EvaluateTier(TotalLoadWeight, MaxCarryWeight);
         public RollTierSpec CurrentRollSpec => RollTierTable.GetSpec(CurrentLoadTier);
 
         public event Action<WeaponSlot, WeaponSpec> OnWeaponSlotChanged;
+        public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;
         public event Action<WeaponDataSO> OnWeaponEquipped;
         public event Action<LoadTier, float> OnLoadChanged;
 
         public PlayerEquipmentModel(WeaponSpec primary, WeaponSpec secondary = null, float maxCarryWeight = 40f,
-            RollTierTable rollTierTable = null, float extraBagWeight = 0f)
+            RollTierTable rollTierTable = null, float extraBagWeight = 0f, ShieldSpec offhandShield = null)
         {
             RollTierTable = rollTierTable ?? RollTierTable.CreatePhase1ADefault();
+            OffhandShield = offhandShield;
             SetLoadout(primary, secondary, maxCarryWeight, extraBagWeight);
+        }
+
+        public void EquipOffhandShield(ShieldSpec shield)
+        {
+            if (OffhandShield == shield) return;
+            float before = TotalLoadWeight;
+            OffhandShield = shield;
+            OnOffhandShieldChanged?.Invoke(shield?.SourceAsset, IsOffhandActive);
+            if (before != TotalLoadWeight) OnLoadChanged?.Invoke(CurrentLoadTier, TotalLoadWeight);
         }
 
         public bool TrySwapSlot()
@@ -44,6 +62,7 @@ namespace PixelSoul.Gameplay.Combat
         {
             OnWeaponSlotChanged?.Invoke(ActiveSlot, ActiveWeapon);
             OnWeaponEquipped?.Invoke(ActiveWeapon?.SourceAsset);
+            if (OffhandShield != null) OnOffhandShieldChanged?.Invoke(OffhandShield.SourceAsset, IsOffhandActive);
         }
 
         public void SetExtraBagWeight(float weight)
@@ -74,10 +93,11 @@ namespace PixelSoul.Gameplay.Combat
     {
         [SerializeField] private WeaponDataSO primaryWeapon = null;
         [SerializeField] private WeaponDataSO secondaryWeapon = null;
+        [SerializeField] private ShieldDataSO offhandShield = null;
         [SerializeField] private LoadTierConfigSO loadTierConfig = null;
 
         public PlayerEquipmentModel BuildModel(float maxCarryWeight)
             => new PlayerEquipmentModel(WeaponSpec.FromAsset(primaryWeapon), WeaponSpec.FromAsset(secondaryWeapon),
-                maxCarryWeight, RollTierTable.FromAsset(loadTierConfig));
+                maxCarryWeight, RollTierTable.FromAsset(loadTierConfig), offhandShield: ShieldSpec.FromAsset(offhandShield));
     }
 }

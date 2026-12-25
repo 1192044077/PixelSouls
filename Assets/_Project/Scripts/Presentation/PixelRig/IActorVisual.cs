@@ -9,7 +9,8 @@ namespace PixelSoul.Presentation.PixelRig
     public interface IActorVisual
     {
         void SetFacing(int facingSign);
-        void PlayAction(string stateName, bool forceImmediateRefresh);
+        void PlayAction(string stateName, bool forceImmediateRefresh, float targetDurationSeconds = 0f);
+        void SetOffhandVisual(UnityEngine.GameObject offhandPrefab, bool visible);
         void TriggerHitstop(float duration);
         void TriggerHitFlash(float duration);
         void EquipWeaponVisual(WeaponDataSO weapon);

@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using PixelSoul.Core.Combat;
+using PixelSoul.Gameplay.Combat;
+using PixelSoul.Gameplay.Enemy;
+using PixelSoul.Gameplay.Input;
+using UnityEngine;
+using static PixelSoul.Gameplay.Enemy.EnemyStateId;
+
+namespace PixelSoul.Tests.EditMode
+{
+    [TestFixture]
+    public sealed class EnemyCombatTests : IHitboxScanner
+    {
+        private const float Frame = 1f / 12f;
+        private EnemyCombatBrain _enemy;
+        private int _swings, _scans;
+        private DamagePayload _payload;
+        private DamageResult _result;
+        private IDamageable _target;
+
+        [SetUp] public void Setup()
+        {
+            _enemy = new EnemyCombatBrain(null, this);
+            _swings = _scans = 0;
+            _result = default;
+            _target = null;
+        }
+
+        public void BeginSwing() => _swings++;
+        public int ScanAndApplyDamage(Vector2 offset, Vector2 size, int facing, in DamagePayload payload,
+            List<DamageResult> results)
+        {
+            _scans++;
+            _payload = payload;
+            results.Add(_target?.ApplyDamage(in payload) ?? _result);
+            return 1;
+        }
+
+        private void Tick(int frames = 1, float dx = 1f, bool alive = true)
+            => _enemy.StepFixed(frames * Frame, dx, alive);
+
+        private DamageResult Hit(float hp, float poise = 0, float stop = 0)
+            => _enemy.ApplyDamage(new DamagePayload(hp, poise, 2, -1, stop, true));
+
+        [Test] public void DetectionRequiresLiveTargetAndTracksFacing()
+        {
+            Tick(alive: false);
+            Tick(dx: 7.51f);
+            Assert.AreEqual(Idle, _enemy.CurrentStateId);
+            Tick(dx: -7.5f);
+            Assert.AreEqual(Chase, _enemy.CurrentStateId);
+            Assert.AreEqual(-1, _enemy.FacingSign);
+            Assert.AreEqual(-2.4f, _enemy.Motion.DesiredMoveVelocityX);
+            Tick(alive: false);
+            Assert.AreEqual(Idle, _enemy.CurrentStateId);
+            Assert.AreEqual(0, _enemy.Motion.DesiredMoveVelocityX);
+        }
+
+        [Test] public void CyclesFastAndSlowIncludingCrossedFrames()
+        {
+            var durations = new List<float>();
+            _enemy.OnActionStarted += (_, _) =>
+            {
+                if (_enemy.CurrentStateId == Attack) durations.Add(_enemy.CurrentActionDurationSeconds);
+            };
+            Tick(dx: -1.65f);
+            Tick(4);
+            Assert.AreEqual(0, _scans);
+            Tick();
+            Assert.AreEqual(-2.6f, _enemy.Motion.OverrideVelocityX);
+            Assert.AreSame(_enemy, _payload.Source);
+            Assert.AreEqual(-1, _payload.AttackDirection);
+            Assert.AreEqual(18, _payload.HealthDamage);
+            Assert.AreEqual(20, _payload.PoiseDamage);
+            Assert.IsTrue(_payload.CanBeParried);
+            Tick(2);
+            Assert.AreEqual(2, _scans);
+            Assert.IsFalse(_enemy.Motion.HasOverrideVelocity);
+            Tick(6);
+            Assert.AreEqual(Recover, _enemy.CurrentStateId);
+            Assert.AreEqual(0, _enemy.CurrentActionDurationSeconds);
+            Tick(5);
+            Assert.AreEqual(Recover, _enemy.CurrentStateId);
+            Tick(); Tick();
+            Tick(8);
+            Assert.AreEqual(2, _scans);
+            Tick(4);
+            Assert.AreEqual(5, _scans);
+            Assert.AreEqual(34, _payload.HealthDamage);
+            Assert.AreEqual(38, _payload.PoiseDamage);
+            Assert.AreEqual(2, _swings);
+            Tick(8); Tick(6); Tick();
+            CollectionAssert.AreEqual(new[] { 13f / 12, 20f / 12, 13f / 12 }, durations);
+        }
+
+        [Test] public void CooldownRespectsPreferredSpacing()
+        {
+            _enemy = new EnemyCombatBrain(null, this, attackCooldown: 1f);
+            Tick(); Tick(13); Tick(6); Tick(dx: 1.35f);
+            Assert.AreEqual(Chase, _enemy.CurrentStateId);
+            Assert.AreEqual(0, _enemy.Motion.DesiredMoveVelocityX);
+            Tick(dx: 1.5f);
+            Assert.AreEqual(2.4f, _enemy.Motion.DesiredMoveVelocityX);
+            Tick(5);
+            Assert.AreEqual(Attack, _enemy.CurrentStateId);
+        }
+
+        [Test] public void ContactFreezesOnlyOncePerSwing()
+        {
+            int stops = 0, arcs = 0;
+            _enemy.OnHitstopStarted += _ => stops++;
+            _enemy.OnSlashVfxTriggered += (_, _) => arcs++;
+            _result = DamageResult.Guarded(2, 3, .06f);
+            Tick(); Tick(9);
+            Assert.AreEqual(5, _enemy.CurrentStateFrame);
+            Assert.AreEqual(0, _enemy.StepFixed(.06f, 1, true));
+            Tick();
+            Assert.AreEqual(6, _enemy.CurrentStateFrame);
+            Assert.AreEqual(1, stops);
+            Assert.AreEqual(1, arcs);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void ParryInterruptsOnceAndAmplifiesOnlyDuringStagger(bool live)
+        {
+            var flags = new List<bool>();
+            int stops = 0;
+            _enemy.OnParriedStaggerChanged += flags.Add;
+            _enemy.OnHitstopStarted += _ => stops++;
+            if (live)
+            {
+                var player = new PlayerCombatBrain(null, null);
+                player.ResetForSandbox(-1);
+                player.CaptureInput(new PlayerInputSnapshot(default, true, false, false, false,
+                    false, false, false, false, false), 0);
+                player.StepFixed(Frame);
+                _target = player;
+            }
+            else _result = DamageResult.Parried(.12f);
+            Tick(); Tick(5);
+            Assert.AreEqual(1, stops);
+            Assert.AreEqual(StaggerReason.Parried, _enemy.CurrentStaggerReason);
+            Assert.IsFalse(_enemy.Motion.HasOverrideVelocity);
+            Assert.AreEqual(0, _enemy.StepFixed(.12f, 1, true));
+            Assert.AreEqual(30, Hit(20, 35).AppliedHealthDamage);
+            Tick(16);
+            Assert.IsTrue(_enemy.IsParriedStagger);
+            Tick();
+            Assert.AreEqual(20, Hit(20).AppliedHealthDamage);
+            CollectionAssert.AreEqual(new[] { true, false }, flags);
+        }
+
+        [Test] public void PoiseBreakAndDeathReset()
+        {
+            Tick(); Tick(5);
+            Assert.IsTrue(Hit(10, 35, .1f).TriggeredStagger);
+            Assert.AreEqual(StaggerReason.PoiseBreak, _enemy.CurrentStaggerReason);
+            Assert.AreEqual(0, _enemy.StepFixed(.1f, 1, true));
+            Tick(8);
+            Assert.AreEqual(Stagger, _enemy.CurrentStateId);
+            Assert.AreEqual(10, Hit(10).AppliedHealthDamage);
+            Tick();
+            Assert.AreEqual(Idle, _enemy.CurrentStateId);
+            Assert.IsTrue(Hit(100).TriggeredDeath);
+            Tick();
+            Assert.AreEqual(Dead, _enemy.CurrentStateId);
+            Assert.IsFalse(_enemy.CanReceiveDamage);
+            Assert.AreEqual(0, _enemy.Motion.CurrentVelocityX);
+            Assert.AreEqual(DamageOutcome.None, Hit(1).Outcome);
+            _enemy.ResetForSandbox(-1);
+            Assert.AreEqual(120, _enemy.Health.CurrentHealth);
+            Assert.AreEqual(35, _enemy.Poise.CurrentPoise);
+            Assert.AreEqual(-1, _enemy.FacingSign);
+            Tick();
+            Assert.AreEqual("Enemy_Slash_Fast", _enemy.ActiveAttackStep.AnimationStateName);
+        }
+    }
+}

@@ -39,11 +39,13 @@ namespace PixelSoul.Gameplay.Combat
         public int FacingSign => Motion.FacingSign;
         public PlayerCombatStateBase CurrentState => _machine.CurrentState;
         public CombatStateId CurrentStateId => CurrentState.StateId;
+        public float CurrentActionDurationSeconds => CurrentState == _attack ? _attack.CurrentStep.DurationSeconds : 0f;
         public int CurrentStateFrame => CurrentState.CurrentFrame;
         public bool CanReceiveDamage => !Health.IsDead && CurrentState != _dead && !CurrentState.IsInvulnerable;
         public IHitboxScanner HitboxScanner { get; }
         public IRollPassThroughHandler RollPassThrough { get; }
 
+        public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;
         public event Action<int> OnFacingChanged;
         public event Action<string, bool> OnActionStarted;
         public event Action<float> OnHitstopStarted;
@@ -85,6 +87,11 @@ namespace PixelSoul.Gameplay.Combat
             _dead = new DeadState(this);
             _machine.Initialize(_locomotion);
             _machine.OnStateChanged += (a, b) => OnCombatStateChanged?.Invoke(a.StateId, b.StateId);
+            Equipment.OnOffhandShieldChanged += (shield, active) =>
+            {
+                OnOffhandShieldChanged?.Invoke(shield, active);
+                if (CurrentState == _guard) _guard.RefreshAction(true);
+            };
             Equipment.OnWeaponEquipped += asset => OnWeaponEquipped?.Invoke(asset);
             Equipment.OnWeaponSlotChanged += (slot, weapon) => OnWeaponSlotChanged?.Invoke(slot, weapon);
             Equipment.OnLoadChanged += (tier, weight) => OnLoadChanged?.Invoke(tier, weight);
@@ -252,9 +259,10 @@ namespace PixelSoul.Gameplay.Combat
 
         private DamageResult ResolveHit(in DamagePayload payload, bool guarded)
         {
-            float reduction = guarded ? Equipment.ActiveWeapon?.GuardDamageReduction ?? .85f : 0f;
+            float reduction = guarded ? Equipment.EffectiveGuardDamageReduction : 0f;
             float hp = Health.ApplyDamage(payload.HealthDamage * (1f - reduction));
-            float drain = guarded && !Health.IsDead ? payload.PoiseDamage * Config.GuardStaminaDrainFactor : 0f;
+            float drain = guarded && !Health.IsDead ?
+                payload.PoiseDamage * Config.GuardStaminaDrainFactor * Equipment.EffectiveGuardStaminaDrainMultiplier : 0f;
             bool broken = guarded && Stamina.ConsumeGuardDamage(drain);
             if (!guarded || !Health.IsDead)
             {

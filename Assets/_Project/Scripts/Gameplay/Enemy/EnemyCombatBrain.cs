@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+using PixelSoul.Core;
+using PixelSoul.Core.Combat;
+using PixelSoul.Data.Combat;
+using PixelSoul.Gameplay.Combat;
+using UnityEngine;
+using static PixelSoul.Gameplay.Enemy.EnemyStateId;
+using MotionModel = PixelSoul.Gameplay.Movement.FlatGroundMotionModel;
+
+namespace PixelSoul.Gameplay.Enemy
+{
+    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead }
+
+    public interface IEnemyCombatEventSource
+    {
+        float CurrentActionDurationSeconds { get; }
+        event Action<int> OnFacingChanged;
+        event Action<string, bool> OnActionStarted;
+        event Action<float> OnHitstopStarted;
+        event Action<DamageResult> OnDamaged;
+        event Action<string, int> OnSlashVfxTriggered;
+        event Action<EnemyStateId, EnemyStateId> OnEnemyStateChanged;
+        event Action<bool> OnParriedStaggerChanged;
+    }
+
+    public sealed class EnemyCombatBrain : IDamageable, IParryReactionTarget, IEnemyCombatEventSource
+    {
+        private readonly IHitboxScanner _scanner;
+        private readonly List<DamageResult> _results = new(16);
+        private readonly List<AttackStepSpec> _patterns = new();
+        private readonly float _speed, _detect, _range, _spacing, _damage, _poiseDamage;
+        private readonly float _stagger, _parried, _multiplier, _recover, _cooldown;
+        private double _elapsed;
+        private int _nextPattern;
+        private bool _impactStopped, _swingStarted;
+
+        public HealthModel Health { get; }
+        public PoiseModel Poise { get; }
+        public MotionModel Motion { get; } = new();
+        public int FacingSign => Motion.FacingSign;
+        public bool CanReceiveDamage => !Health.IsDead;
+        public EnemyStateId CurrentStateId { get; private set; }
+        public int CurrentStateFrame { get; private set; }
+        public AttackStepSpec ActiveAttackStep { get; private set; }
+        public float CurrentActionDurationSeconds => ActiveAttackStep?.DurationSeconds ?? 0f;
+        public float AttackCooldownRemaining { get; private set; }
+        public StaggerReason? CurrentStaggerReason { get; private set; }
+        public bool IsParriedStagger => CurrentStaggerReason == StaggerReason.Parried;
+
+        public event Action<int> OnFacingChanged;
+        public event Action<string, bool> OnActionStarted;
+        public event Action<float> OnHitstopStarted;
+        public event Action<DamageResult> OnDamaged;
+        public event Action<string, int> OnSlashVfxTriggered;
+        public event Action<EnemyStateId, EnemyStateId> OnEnemyStateChanged;
+        public event Action<bool> OnParriedStaggerChanged;
+        internal event Action<bool> VulnerabilityChanged;
+        internal event Action<float> KnockbackApplied;
+
+        public EnemyCombatBrain(EnemyConfigSO config, IHitboxScanner hitboxScanner = null,
+            float recoverDuration = .45f, float attackCooldown = .45f)
+        {
+            _scanner = hitboxScanner;
+            _recover = CombatMath.Positive(recoverDuration);
+            _cooldown = CombatMath.Positive(attackCooldown);
+            Health = new HealthModel(config?.MaxHealth ?? 120f);
+            Poise = new PoiseModel(config?.MaxPoise ?? 35f, config?.PoiseRegenDelay ?? 3.5f,
+                config?.PoiseRegenPerSecond ?? 12f);
+            _speed = config?.MoveSpeed ?? 2.4f;
+            _detect = config?.DetectRange ?? 7.5f;
+            _range = config?.AttackRange ?? 1.65f;
+            _spacing = config?.PreferredSpacing ?? 1.35f;
+            _damage = config?.BaseDamage ?? 20f;
+            _poiseDamage = config?.BasePoiseDamage ?? 20f;
+            _stagger = config?.StaggerDuration ?? .7f;
+            _parried = config?.ParriedStaggerDuration ?? 1.4f;
+            _multiplier = config?.ParriedDamageMultiplier ?? 1.5f;
+            if (config != null)
+                foreach (var asset in config.AttackPatterns)
+                    if (asset != null) _patterns.Add(AttackStepSpec.FromAsset(asset));
+            if (_patterns.Count == 0)
+            {
+                _patterns.Add(SentinelStep("Enemy_Slash_Fast", 5, 2, 6, .9f, 1f, .06f, 2.6f));
+                _patterns.Add(SentinelStep("Enemy_Cleave_Slow", 9, 3, 8, 1.7f, 1.9f, .1f, 3.4f));
+            }
+        }
+
+        private static AttackStepSpec SentinelStep(string name, int windup, int active, int recovery,
+            float damage, float poise, float stop, float speed)
+            => new AttackStepSpec(name, windup, active, recovery, 0, 0, damage, 0f, stop, speed, poise,
+                knockbackImpulse: 2.5f, hitboxOffset: new Vector2(.9f, .8f), hitboxSize: new Vector2(1.6f, 1f));
+
+        private void Enter(EnemyStateId state, string action, StaggerReason? reason = null)
+        {
+            var previous = CurrentStateId;
+            bool wasParried = IsParriedStagger;
+            CurrentStateId = state;
+            CurrentStaggerReason = reason;
+            if (state != Attack) ActiveAttackStep = null;
+            _elapsed = CurrentStateFrame = 0;
+            Motion.SetDesiredMoveVelocity(0f);
+            Motion.ClearOverrideVelocity();
+            if (wasParried != IsParriedStagger) OnParriedStaggerChanged?.Invoke(IsParriedStagger);
+            if (state != previous) OnEnemyStateChanged?.Invoke(previous, state);
+            OnActionStarted?.Invoke(action, true);
+        }
+
+        public float StepFixed(float fixedDt, float targetDeltaX, bool targetAlive)
+        {
+            Motion.Step(fixedDt, out float dt);
+            if (dt <= 0f || Health.IsDead) return 0f;
+            Poise.Tick(dt);
+            AttackCooldownRemaining = Math.Max(0f, AttackCooldownRemaining - dt);
+            int before = CurrentStateFrame;
+            _elapsed += dt;
+            CurrentStateFrame = (int)Math.Floor(_elapsed * PixelConstants.CombatTargetFps + 1e-6);
+            switch (CurrentStateId)
+            {
+                case Attack:
+                    AdvanceAttack(before);
+                    break;
+                case Stagger:
+                    if (_elapsed + 1e-6 >= (IsParriedStagger ? _parried : _stagger))
+                        Enter(Idle, "Idle");
+                    break;
+                case Recover:
+                    if (_elapsed + 1e-6 >= _recover) Enter(Idle, "Idle");
+                    break;
+                default:
+                    Track(targetDeltaX, targetAlive);
+                    break;
+            }
+            return dt;
+        }
+
+        private void Track(float dx, bool alive)
+        {
+            float distance = Math.Abs(dx);
+            if (!alive || !(distance <= _detect))
+            {
+                if (CurrentStateId != Idle) Enter(Idle, "Idle");
+                return;
+            }
+            if (dx != 0f && Motion.SetFacing(dx < 0f ? -1 : 1)) OnFacingChanged?.Invoke(FacingSign);
+            if (CurrentStateId == Idle) Enter(Chase, "Run");
+            if (distance <= _range && AttackCooldownRemaining <= 0f)
+            {
+                ActiveAttackStep = _patterns[_nextPattern];
+                _nextPattern = (_nextPattern + 1) % _patterns.Count;
+                _impactStopped = _swingStarted = false;
+                Enter(Attack, ActiveAttackStep.AnimationStateName);
+                if (ActiveAttackStep?.IsActiveFrame(0) == true) Scan();
+                return;
+            }
+            Motion.SetDesiredMoveVelocity(distance > _spacing ? _speed * FacingSign : 0f);
+        }
+
+        private void AdvanceAttack(int before)
+        {
+            var step = ActiveAttackStep;
+            int end = CurrentStateFrame;
+            int first = before == end ? end : before + 1;
+            for (int frame = Math.Max(first, step.ActiveStartFrame);
+                 frame <= end && frame < step.ActiveEndFrameExclusive; frame++)
+            {
+                CurrentStateFrame = frame;
+                Scan();
+                if (CurrentStateId != Attack) return;
+                if (Motion.IsFrozenByHitstop)
+                {
+                    if (frame < end) _elapsed = (double)frame / PixelConstants.CombatTargetFps;
+                    return;
+                }
+            }
+            CurrentStateFrame = end;
+            if (!step.IsActiveFrame(end)) Motion.ClearOverrideVelocity();
+            if (end < step.TotalFrames) return;
+            AttackCooldownRemaining = _cooldown;
+            Enter(Recover, "Idle");
+        }
+
+        private void Scan()
+        {
+            var step = ActiveAttackStep;
+            if (!_swingStarted)
+            {
+                _swingStarted = true;
+                _scanner?.BeginSwing();
+                OnSlashVfxTriggered?.Invoke(step.SlashVfxId, FacingSign);
+            }
+            Motion.SetOverrideVelocity(step.ForwardLungeSpeed * FacingSign);
+            if (_scanner == null) return;
+            var payload = new DamagePayload(_damage * step.DamageMultiplier, _poiseDamage * step.PoiseDamageMultiplier,
+                step.KnockbackImpulse, FacingSign, step.HitstopDuration, step.CanBeParried, this);
+            _results.Clear();
+            _scanner.ScanAndApplyDamage(step.HitboxOffset, step.HitboxSize, FacingSign, in payload, _results);
+            // A live defender can synchronously stagger us during the scan.
+            if (CurrentStateId != Attack) return;
+            bool hit = false;
+            foreach (var result in _results)
+            {
+                if (result.TriggeredParry)
+                {
+                    OnParriedByDefender(result.HitstopDuration);
+                    return;
+                }
+                if (result.Outcome is DamageOutcome.Hit or DamageOutcome.Guarded or
+                    DamageOutcome.GuardBroken or DamageOutcome.Dead) hit = true;
+            }
+            if (hit && !_impactStopped)
+            {
+                _impactStopped = true;
+                Hitstop(step.HitstopDuration);
+            }
+        }
+
+        private void Hitstop(float duration)
+        {
+            if (CombatMath.Positive(duration) == 0f) return;
+            Motion.TriggerHitstop(duration);
+            OnHitstopStarted?.Invoke(duration);
+        }
+
+        public void OnParriedByDefender(float hitstopDuration)
+        {
+            if (Health.IsDead || IsParriedStagger) return;
+            Hitstop(hitstopDuration);
+            Enter(Stagger, "Stagger", StaggerReason.Parried);
+        }
+
+        public DamageResult ApplyDamage(in DamagePayload payload)
+        {
+            if (Health.IsDead) return DamageResult.None();
+            float hp = Health.ApplyDamage(payload.HealthDamage * (IsParriedStagger ? _multiplier : 1f));
+            float stop = payload.HitstopDuration;
+            DamageResult result;
+            if (Health.IsDead)
+            {
+                Motion.ResetMotion(FacingSign);
+                VulnerabilityChanged?.Invoke(false);
+                Enter(Dead, "Dead");
+                result = DamageResult.Dead(hp, payload.PoiseDamage, stop);
+            }
+            else
+            {
+                float impulse = payload.KnockbackImpulse * payload.AttackDirection;
+                Motion.ApplyKnockback(impulse);
+                KnockbackApplied?.Invoke(impulse);
+                bool broken = Poise.ApplyPoiseDamage(payload.PoiseDamage);
+                if (broken && !IsParriedStagger) Enter(Stagger, "Stagger", StaggerReason.PoiseBreak);
+                result = DamageResult.Hit(hp, payload.PoiseDamage, stop, broken);
+            }
+            Hitstop(stop);
+            OnDamaged?.Invoke(result);
+            return result;
+        }
+
+        public void ResetForSandbox(int facingSign = 1)
+        {
+            int previous = FacingSign;
+            Motion.ResetMotion(facingSign);
+            Health.ResetFull();
+            Poise.ResetFull();
+            AttackCooldownRemaining = 0f;
+            _nextPattern = 0;
+            Enter(Idle, "Idle");
+            VulnerabilityChanged?.Invoke(true);
+            if (previous != FacingSign) OnFacingChanged?.Invoke(FacingSign);
+        }
+    }
+}

@@ -16,6 +16,7 @@ namespace PixelSoul.Gameplay.Combat
         ICombatEventSource, IRollPassThroughHandler
     {
         [SerializeField] private CombatActorConfigSO actorConfig = null;
+        [SerializeField] private ShieldDataSO debugShield = null;
         [SerializeField] private PlayerEquipment equipment = null;
         [SerializeField] private ActorMotor2D motor = null;
         [SerializeField] private HealthComponent health = null;
@@ -31,6 +32,7 @@ namespace PixelSoul.Gameplay.Combat
         private Collider2D _overlap;
 
         public CombatStateId CurrentStateId => _brain.CurrentStateId;
+        public float CurrentActionDurationSeconds => _brain?.CurrentActionDurationSeconds ?? 0f;
         public int CurrentStateFrame => _brain.CurrentStateFrame;
         public HealthModel Health => _brain.Health;
         public StaminaModel Stamina => _brain.Stamina;
@@ -41,6 +43,7 @@ namespace PixelSoul.Gameplay.Combat
         public int FacingSign => _brain.FacingSign;
         public bool CanReceiveDamage => _brain != null && _brain.CanReceiveDamage;
 
+        public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;
         public event Action<int> OnFacingChanged;
         public event Action<string, bool> OnActionStarted;
         public event Action<float> OnHitstopStarted;
@@ -89,6 +92,7 @@ namespace PixelSoul.Gameplay.Combat
 
         private void BindEvents()
         {
+            _brain.OnOffhandShieldChanged += (shield, active) => OnOffhandShieldChanged?.Invoke(shield, active);
             _brain.ActionSpent += cost => stamina.TryConsumeAction(cost);
             _brain.StaminaTicked += stamina.Tick;
             _brain.PoiseTicked += poise.Tick;
@@ -129,6 +133,7 @@ namespace PixelSoul.Gameplay.Combat
             OnFacingChanged?.Invoke(FacingSign);
             OnWeaponSlotChanged?.Invoke(Equipment.ActiveSlot, Equipment.ActiveWeapon);
             OnWeaponEquipped?.Invoke(Equipment.ActiveWeapon?.SourceAsset);
+            OnOffhandShieldChanged?.Invoke(Equipment.OffhandShield?.SourceAsset, Equipment.IsOffhandActive);
             OnLoadChanged?.Invoke(Equipment.CurrentLoadTier, Equipment.TotalLoadWeight);
             OnFlasksChanged?.Invoke(RemainingFlasks, MaxFlasks);
             OnActionStarted?.Invoke("Idle", true);
@@ -138,6 +143,8 @@ namespace PixelSoul.Gameplay.Combat
         {
             var snapshot = _inputSource?.ReadFrameSnapshot() ?? default;
             _brain.CaptureInput(in snapshot, Time.unscaledTimeAsDouble);
+            if (debugShield && _inputSource is UnityInputSource input && input.DebugToggleShieldPressed)
+                ToggleOffhandShield(debugShield);
         }
 
         private void FixedUpdate()
@@ -187,6 +194,11 @@ namespace PixelSoul.Gameplay.Combat
             poise.ResetFull();
             _brain.ResetForSandbox(facingSign);
         }
+
+        public void EquipOffhandShield(ShieldDataSO shield) => Equipment.EquipOffhandShield(ShieldSpec.FromAsset(shield));
+
+        public void ToggleOffhandShield(ShieldDataSO shield)
+            => EquipOffhandShield(Equipment.OffhandShield == null ? shield : null);
 
         public void CycleDebugBagWeight()
         {

@@ -117,6 +117,28 @@ namespace PixelSoul.Gameplay.Combat
                 a.HitboxSize, a.SlashVfxId);
     }
 
+    public sealed class ShieldSpec
+    {
+        public string Id { get; }
+        public float EquipWeight { get; }
+        public float GuardDamageReduction { get; }
+        public float GuardStaminaDrainMultiplier { get; }
+        public ShieldDataSO SourceAsset { get; }
+
+        public ShieldSpec(string id, float equipWeight, float guardDamageReduction,
+            float guardStaminaDrainMultiplier, ShieldDataSO sourceAsset = null)
+        {
+            Id = id ?? string.Empty;
+            EquipWeight = Positive(equipWeight);
+            GuardDamageReduction = Math.Min(1f, Positive(guardDamageReduction));
+            GuardStaminaDrainMultiplier = Positive(guardStaminaDrainMultiplier);
+            SourceAsset = sourceAsset;
+        }
+
+        public static ShieldSpec FromAsset(ShieldDataSO a) => a == null ? null :
+            new ShieldSpec(a.Id, a.EquipWeight, a.GuardDamageReduction, a.GuardStaminaDrainMultiplier, a);
+    }
+
     public sealed class WeaponSpec
     {
         public string Id { get; }
@@ -128,15 +150,18 @@ namespace PixelSoul.Gameplay.Combat
         public float GuardDamageReduction { get; }
         public IReadOnlyList<AttackStepSpec> LightComboSteps { get; }
         public AttackStepSpec HeavyAttackStep { get; }
+        public bool AllowsOffhand { get; }
         public WeaponDataSO SourceAsset { get; }
 
         public WeaponSpec(string id, string displayName, WeaponArchetype archetype, float baseDamage,
             float poiseDamage, float equipWeight, float guardDamageReduction,
-            IEnumerable<AttackStepSpec> lightComboSteps, AttackStepSpec heavyAttackStep, WeaponDataSO sourceAsset = null)
+            IEnumerable<AttackStepSpec> lightComboSteps, AttackStepSpec heavyAttackStep, WeaponDataSO sourceAsset = null,
+            bool? allowsOffhand = null)
         {
             Id = id ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
             Archetype = archetype;
+            AllowsOffhand = allowsOffhand ?? (archetype == WeaponArchetype.StraightSword);
             BaseDamage = Positive(baseDamage);
             PoiseDamage = Positive(poiseDamage);
             EquipWeight = Positive(equipWeight);
@@ -159,7 +184,7 @@ namespace PixelSoul.Gameplay.Combat
             var steps = new List<AttackStepSpec>();
             foreach (var step in a.LightComboSteps) steps.Add(AttackStepSpec.FromAsset(step));
             return new WeaponSpec(a.Id, a.DisplayName, a.Archetype, a.BaseDamage, a.PoiseDamage, a.EquipWeight,
-                a.GuardDamageReduction, steps, AttackStepSpec.FromAsset(a.HeavyAttackStep), a);
+                a.GuardDamageReduction, steps, AttackStepSpec.FromAsset(a.HeavyAttackStep), a, a.AllowsOffhand);
         }
     }
 
