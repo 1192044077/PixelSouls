@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using PixelSoul.Core;
 using PixelSoul.Core.Combat;
 using PixelSoul.Data.Combat;
 using PixelSoul.Gameplay.Combat;
@@ -27,6 +29,12 @@ namespace PixelSoul.Gameplay.Enemy
         private HealthComponent _health;
         private PoiseComponent _poise;
 
+        private float _homeX;
+        private readonly List<EnemyProjectile2D> _activeProjectiles = new();
+        public string DisplayName => enemyConfig && !string.IsNullOrWhiteSpace(enemyConfig.DisplayName)
+            ? enemyConfig.DisplayName : "Ruin Sentinel";
+        public event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested;
+        public event Action<EnemyProjectile2D> OnProjectileSpawned;
         public EnemyStateId CurrentStateId => _brain.CurrentStateId;
         public int CurrentStateFrame => _brain.CurrentStateFrame;
         public HealthModel Health => _brain.Health;
@@ -51,6 +59,7 @@ namespace PixelSoul.Gameplay.Enemy
 
         private void Awake()
         {
+            _homeX = transform.position.x;
             _motor = GetComponent<ActorMotor2D>();
             _body = GetComponent<Rigidbody2D>();
             _capsule = GetComponent<CapsuleCollider2D>();
@@ -90,6 +99,7 @@ namespace PixelSoul.Gameplay.Enemy
 
         private void BindEvents()
         {
+            _brain.OnProjectileSpawnRequested += SpawnProjectile;
             _brain.KnockbackApplied += _motor.ApplyKnockback;
             _brain.VulnerabilityChanged += vulnerable =>
             {
@@ -133,7 +143,38 @@ namespace PixelSoul.Gameplay.Enemy
             else _motor.ClearOverrideVelocity();
             _motor.StepFixed(Time.fixedDeltaTime);
             float dx = target ? target.position.x - _body.position.x : 0f;
-            _poise.Tick(_brain.StepFixed(Time.fixedDeltaTime, dx, TargetAlive()));
+            float dy = target ? target.position.y - _body.position.y : 0f;
+            float homeDx = _homeX - _body.position.x;
+            _poise.Tick(_brain.StepFixed(Time.fixedDeltaTime, dx, TargetAlive(), dy, homeDx));
+        }
+
+        private void SpawnProjectile(EnemyProjectileSpawnRequest req)
+        {
+            OnProjectileSpawnRequested?.Invoke(req);
+            const float gravity = 12f;
+            var origin = _body.position + new Vector2(req.FacingSign * .45f, 1.15f);
+            float aimDx = req.TargetDeltaX - req.FacingSign * .45f;
+            if (Mathf.Abs(aimDx) < .2f || Mathf.Sign(aimDx) != req.FacingSign) aimDx = req.TargetDeltaX;
+            var velocity = EnemyProjectile2D.ComputeLaunchVelocity(aimDx, req.TargetDeltaY - .375f, req.Speed, gravity);
+            var projectile = new GameObject("SentinelStone").AddComponent<EnemyProjectile2D>();
+            projectile.Launch(origin, velocity, gravity, req.Damage, req.PoiseDamage, req.CanBeParried,
+                this, LayerMask.GetMask(PixelConstants.LayerGround), LayerMask.GetMask(PixelConstants.LayerHurtbox));
+            _activeProjectiles.RemoveAll(p => !p);
+            _activeProjectiles.Add(projectile);
+            OnProjectileSpawned?.Invoke(projectile);
+        }
+
+        private void OnDestroy() => ClearProjectiles();
+
+        private void ClearProjectiles()
+        {
+            foreach (var projectile in _activeProjectiles)
+            {
+                if (!projectile) continue;
+                projectile.gameObject.SetActive(false);
+                Destroy(projectile.gameObject);
+            }
+            _activeProjectiles.Clear();
         }
 
         public DamageResult ApplyDamage(in DamagePayload payload)
@@ -143,6 +184,8 @@ namespace PixelSoul.Gameplay.Enemy
 
         public void ResetForSandbox(Vector3 spawnPos, int facingSign)
         {
+            ClearProjectiles();
+            _homeX = spawnPos.x;
             transform.position = spawnPos;
             _body.position = spawnPos;
             _motor.ResetMotion(facingSign);

@@ -16,6 +16,106 @@ namespace PixelSoul.Gameplay.Movement
         public bool IsFrozenByHitstop => _clock.IsFrozen;
         public float CurrentVelocityX { get; private set; }
 
+        public bool IsGrounded { get; private set; } = true;
+        public bool IsOnOneWayPlatform { get; private set; }
+        public float CurrentVelocityY { get; private set; }
+        public float CoyoteTimeRemaining { get; private set; }
+        public float DropThroughRemaining { get; private set; }
+        public float PeakAirY { get; private set; }
+        public float LastLandingFallHeight { get; private set; }
+        public bool JustLanded { get; private set; }
+        public float CurrentAirHeight { get; private set; }
+        public bool HasVerticalOverride { get; private set; }
+        public float OverrideVelocityY { get; private set; }
+
+        private static float Positive(float value) => Math.Max(0f, Finite(value));
+
+        public void SetGroundedState(bool grounded, bool onOneWayPlatform, float currentY,
+            float airHeight = float.PositiveInfinity)
+        {
+            currentY = Finite(currentY);
+            if (grounded && !IsGrounded)
+            {
+                JustLanded = true;
+                LastLandingFallHeight = Positive(PeakAirY - currentY);
+            }
+            if (!grounded) JustLanded = false;
+            PeakAirY = grounded || IsGrounded ? currentY : Math.Max(PeakAirY, currentY);
+            CurrentAirHeight = grounded ? 0f : (float.IsPositiveInfinity(airHeight) ? float.PositiveInfinity : Positive(airHeight));
+            if (grounded && CurrentVelocityY < 0f) CurrentVelocityY = 0f;
+            IsOnOneWayPlatform = grounded && onOneWayPlatform;
+            IsGrounded = grounded;
+        }
+
+        public bool ConsumeJustLanded()
+        {
+            bool landed = JustLanded;
+            JustLanded = false;
+            return landed;
+        }
+
+        public void RefreshCoyote(float duration)
+        {
+            if (IsGrounded) CoyoteTimeRemaining = Positive(duration);
+        }
+
+        public void TickVerticalTimers(float dt)
+        {
+            dt = Positive(dt);
+            if (!IsGrounded) CoyoteTimeRemaining = Positive(CoyoteTimeRemaining - dt);
+            DropThroughRemaining = Positive(DropThroughRemaining - dt);
+        }
+
+        public bool TryJump(float jumpVelocity)
+        {
+            if (!IsGrounded && CoyoteTimeRemaining <= 0f) return false;
+            CurrentVelocityY = Positive(jumpVelocity);
+            IsGrounded = IsOnOneWayPlatform = JustLanded = false;
+            CoyoteTimeRemaining = 0f;
+            return true;
+        }
+
+        public bool TryStartDropThrough(float duration)
+        {
+            if (!IsGrounded || !IsOnOneWayPlatform) return false;
+            DropThroughRemaining = Positive(duration);
+            IsGrounded = IsOnOneWayPlatform = JustLanded = false;
+            CoyoteTimeRemaining = 0f;
+            CurrentVelocityY = Math.Min(CurrentVelocityY, -1.5f);
+            return true;
+        }
+
+        public void SetVerticalOverride(float vy)
+        {
+            HasVerticalOverride = true;
+            CurrentVelocityY = OverrideVelocityY = Finite(vy);
+        }
+
+        public void ClearVerticalOverride()
+        {
+            HasVerticalOverride = false;
+            OverrideVelocityY = 0f;
+        }
+
+        public float StepVertical(float effectiveDt, float gravity, float fallGravityMultiplier, float maxFallSpeed)
+        {
+            if (Positive(effectiveDt) == 0f) return 0f;
+            if (HasVerticalOverride) return CurrentVelocityY = OverrideVelocityY;
+            if (IsGrounded && CurrentVelocityY <= 0f) return CurrentVelocityY = 0f;
+            float scale = CurrentVelocityY < 0f ? Positive(fallGravityMultiplier) : 1f;
+            return CurrentVelocityY = Math.Max(-Positive(maxFallSpeed),
+                CurrentVelocityY - Positive(gravity) * scale * effectiveDt);
+        }
+
+        public float IntegrateVerticalForSimulation(float effectiveDt, float gravity, float fallGravityMultiplier,
+            float maxFallSpeed, float currentY)
+        {
+            float vy = StepVertical(effectiveDt, gravity, fallGravityMultiplier, maxFallSpeed);
+            float nextY = currentY + vy * Positive(effectiveDt);
+            PeakAirY = Math.Max(PeakAirY, Math.Max(currentY, nextY));
+            return nextY;
+        }
+
         public FlatGroundMotionModel(float knockbackDamping = 18f)
         {
             KnockbackDamping = Math.Max(0f, Finite(knockbackDamping));
@@ -72,6 +172,11 @@ namespace PixelSoul.Gameplay.Movement
         {
             SetFacing(facingSign);
             _clock.Clear();
+            ClearVerticalOverride();
+            IsGrounded = true;
+            IsOnOneWayPlatform = JustLanded = false;
+            CurrentVelocityY = CoyoteTimeRemaining = DropThroughRemaining = 0f;
+            PeakAirY = CurrentAirHeight = LastLandingFallHeight = 0f;
             ClearOverrideVelocity();
             DesiredMoveVelocityX = KnockbackVelocityX = CurrentVelocityX = 0f;
         }
@@ -84,6 +189,15 @@ namespace PixelSoul.Gameplay.Movement
         private Rigidbody2D _body;
         private FlatGroundMotionModel _model;
         private FlatGroundMotionModel Model => _model ??= new FlatGroundMotionModel(knockbackDamping);
+
+        public bool IsGrounded => Model.IsGrounded;
+        public float CurrentVelocityY => Model.CurrentVelocityY;
+        public float CurrentAirHeight => Model.CurrentAirHeight;
+        public void SetGroundedState(bool grounded, bool onOneWayPlatform, float currentY,
+            float airHeight = float.PositiveInfinity)
+            => Model.SetGroundedState(grounded, onOneWayPlatform, currentY, airHeight);
+        public bool TryJump(float jumpVelocity) => Model.TryJump(jumpVelocity);
+        public bool TryStartDropThrough(float duration) => Model.TryStartDropThrough(duration);
 
         public int FacingSign => Model.FacingSign;
         public bool IsFrozenByHitstop => Model.IsFrozenByHitstop;
@@ -124,6 +238,14 @@ namespace PixelSoul.Gameplay.Movement
             Model.TriggerHitstop(duration);
             if (_body != null) _body.velocity = Vector2.zero;
             OnHitstopTriggered?.Invoke(duration);
+        }
+
+        public float StepFixedVertical(float fixedDt, float verticalVelocity)
+        {
+            float vx = Model.Step(fixedDt, out float dt);
+            if (_body)
+                _body.velocity = dt > 0f ? new Vector2(vx, verticalVelocity) * (dt / fixedDt) : Vector2.zero;
+            return dt;
         }
 
         public float StepFixed(float fixedDt)

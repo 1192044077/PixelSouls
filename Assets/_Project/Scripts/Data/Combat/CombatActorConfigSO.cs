@@ -30,7 +30,31 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(0f)] private float parryHitstopDuration = 0.12f;
         [SerializeField, Min(0f)] private float staggerDuration = 0.65f;
         [SerializeField, Min(0f)] private float guardBreakStaggerDuration = 1.10f;
+        [SerializeField, Min(.1f)] private float jumpVelocity = 9.2f;
+        [SerializeField, Min(.1f)] private float gravity = 24f;
+        [SerializeField, Min(1f)] private float fallGravityMultiplier = 1.45f;
+        [SerializeField, Min(1f)] private float maxFallSpeed = 16f;
+        [SerializeField, Min(0f)] private float coyoteTimeSeconds = .08f;
+        [SerializeField, Min(.05f)] private float dropThroughDuration = .25f;
+        [SerializeField, Min(.5f)] private float hardLandingHeightThreshold = 3.5f;
+        [SerializeField, Min(0f)] private float hardLandingRecoveryDuration = .35f;
+        [SerializeField, Min(0f)] private float plungeMinAirHeight = .35f;
+        [SerializeField, Min(1)] private int plungeWindupFrames = 2;
+        [SerializeField, Min(1f)] private float plungeFallSpeed = 14.5f;
+        [SerializeField, Min(0f)] private float plungeStaminaCost = 20f;
 
+        public float JumpVelocity => jumpVelocity;
+        public float Gravity => gravity;
+        public float FallGravityMultiplier => fallGravityMultiplier;
+        public float MaxFallSpeed => maxFallSpeed;
+        public float CoyoteTimeSeconds => coyoteTimeSeconds;
+        public float DropThroughDuration => dropThroughDuration;
+        public float HardLandingHeightThreshold => hardLandingHeightThreshold;
+        public float HardLandingRecoveryDuration => hardLandingRecoveryDuration;
+        public float PlungeMinAirHeight => plungeMinAirHeight;
+        public int PlungeWindupFrames => plungeWindupFrames;
+        public float PlungeFallSpeed => plungeFallSpeed;
+        public float PlungeStaminaCost => plungeStaminaCost;
         public float MaxHealth => maxHealth;
         public float MaxStamina => maxStamina;
         public float StaminaRegenPerSecond => staminaRegenPerSecond;
@@ -86,6 +110,18 @@ namespace PixelSoul.Data.Combat
             parryHitstopDuration = Mathf.Max(0f, Finite(parryHitstopDuration));
             staggerDuration = Mathf.Max(0f, Finite(staggerDuration));
             guardBreakStaggerDuration = Mathf.Max(0f, Finite(guardBreakStaggerDuration));
+            jumpVelocity = Mathf.Max(.1f, Finite(jumpVelocity));
+            gravity = Mathf.Max(.1f, Finite(gravity));
+            fallGravityMultiplier = Mathf.Max(1f, Finite(fallGravityMultiplier));
+            maxFallSpeed = Mathf.Max(1f, Finite(maxFallSpeed));
+            coyoteTimeSeconds = Mathf.Max(0f, Finite(coyoteTimeSeconds));
+            dropThroughDuration = Mathf.Max(.05f, Finite(dropThroughDuration));
+            hardLandingHeightThreshold = Mathf.Max(.5f, Finite(hardLandingHeightThreshold));
+            hardLandingRecoveryDuration = Mathf.Max(0f, Finite(hardLandingRecoveryDuration));
+            plungeMinAirHeight = Mathf.Max(0f, Finite(plungeMinAirHeight));
+            plungeWindupFrames = Mathf.Max(1, plungeWindupFrames);
+            plungeFallSpeed = Mathf.Max(1f, Finite(plungeFallSpeed));
+            plungeStaminaCost = Mathf.Max(0f, Finite(plungeStaminaCost));
         }
     }
 }

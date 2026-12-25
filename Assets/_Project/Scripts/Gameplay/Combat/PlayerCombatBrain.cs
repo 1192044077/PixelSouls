@@ -14,13 +14,15 @@ namespace PixelSoul.Gameplay.Combat
         private readonly StateMachine<PlayerCombatStateBase> _machine = new();
         private readonly LocomotionState _locomotion;
         private readonly AttackState _attack;
+        private readonly PlungeAttackState _plunge;
+        private readonly IInteractionHandler _interaction;
         private readonly RollState _roll;
         private readonly GuardParryState _guard;
         private readonly HealState _heal;
         private readonly StaggerState _stagger;
         private readonly DeadState _dead;
         private readonly Command[] _commands = { Command.Roll, Command.HeavyAttack, Command.LightAttack,
-            Command.Heal, Command.SwapWeapon, Command.Parry };
+            Command.Heal, Command.SwapWeapon, Command.Jump, Command.Interact, Command.Parry };
         private bool _previousGuardHeld;
         private bool _captured;
 
@@ -39,7 +41,8 @@ namespace PixelSoul.Gameplay.Combat
         public int FacingSign => Motion.FacingSign;
         public PlayerCombatStateBase CurrentState => _machine.CurrentState;
         public CombatStateId CurrentStateId => CurrentState.StateId;
-        public float CurrentActionDurationSeconds => CurrentState == _attack ? _attack.CurrentStep.DurationSeconds : 0f;
+        public float CurrentActionDurationSeconds => CurrentState == _attack ? _attack.CurrentStep.DurationSeconds :
+            CurrentState == _plunge ? _plunge.LandingDuration : 0f;
         public int CurrentStateFrame => CurrentState.CurrentFrame;
         public bool CanReceiveDamage => !Health.IsDead && CurrentState != _dead && !CurrentState.IsInvulnerable;
         public IHitboxScanner HitboxScanner { get; }
@@ -47,6 +50,8 @@ namespace PixelSoul.Gameplay.Combat
 
         public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;
         public event Action<int> OnFacingChanged;
+        public event Action<float> OnDropThroughTriggered;
+        public event Action OnJumpStarted;
         public event Action<string, bool> OnActionStarted;
         public event Action<float> OnHitstopStarted;
         public event Action<DamageResult> OnDamaged;
@@ -66,7 +71,8 @@ namespace PixelSoul.Gameplay.Combat
         internal event Action<bool> VulnerabilityChanged;
 
         public PlayerCombatBrain(CombatActorSpec config, PlayerEquipmentModel equipment,
-            IHitboxScanner hitboxScanner = null, IRollPassThroughHandler rollPassThrough = null)
+            IHitboxScanner hitboxScanner = null, IRollPassThroughHandler rollPassThrough = null,
+            IInteractionHandler interactionHandler = null)
         {
             Config = config ?? CombatActorSpec.Default;
             Equipment = equipment ?? new PlayerEquipmentModel(null, maxCarryWeight: Config.MaxCarryWeight);
@@ -79,6 +85,8 @@ namespace PixelSoul.Gameplay.Combat
             Motion = new FlatGroundMotionModel(Config.KnockbackDamping);
             RemainingFlasks = MaxFlasks;
             _locomotion = new LocomotionState(this);
+            _interaction = interactionHandler;
+            _plunge = new PlungeAttackState(this);
             _attack = new AttackState(this);
             _roll = new RollState(this);
             _guard = new GuardParryState(this);
@@ -108,8 +116,22 @@ namespace PixelSoul.Gameplay.Combat
             if (snapshot.RollPressed) InputBuffer.Record(Command.Roll, currentTime);
             if (snapshot.HealPressed) InputBuffer.Record(Command.Heal, currentTime);
             if (snapshot.SwapWeaponPressed) InputBuffer.Record(Command.SwapWeapon, currentTime);
+            if (snapshot.JumpPressed) InputBuffer.Record(Command.Jump, currentTime);
+            if (snapshot.InteractPressed) InputBuffer.Record(Command.Interact, currentTime);
             if (snapshot.GuardHeld && !_previousGuardHeld) InputBuffer.Record(Command.Parry, currentTime);
             _previousGuardHeld = snapshot.GuardHeld;
+        }
+
+        public void UpdateGroundState(bool grounded, bool onOneWayPlatform, float currentY,
+            float airHeight = float.PositiveInfinity)
+        {
+            Motion.SetGroundedState(grounded, onOneWayPlatform, currentY, airHeight);
+            Motion.RefreshCoyote(Config.CoyoteTimeSeconds);
+            // A ground combo must not consume buffered cancels after walking off a ledge.
+            if (!grounded && (CurrentState == _guard || CurrentState == _attack)) ReturnToLocomotion();
+            if (Motion.ConsumeJustLanded() && CurrentState != _plunge && CurrentState != _dead &&
+                Motion.LastLandingFallHeight >= Config.HardLandingHeightThreshold)
+                Stagger(StaggerReason.HardLanding, Config.HardLandingRecoveryDuration);
         }
 
         public float StepFixed(float fixedDt)
@@ -119,6 +141,9 @@ namespace PixelSoul.Gameplay.Combat
             _captured = false;
             Motion.Step(fixedDt, out float dt);
             if (dt <= 0f) return 0f;
+            Motion.TickVerticalTimers(dt);
+            if (Motion.IsGrounded && CurrentState == _plunge) Motion.ClearVerticalOverride();
+            Motion.StepVertical(dt, Config.Gravity, Config.FallGravityMultiplier, Config.MaxFallSpeed);
             if (CurrentState != _guard)
                 ParryCooldownRemaining = Math.Max(0f, ParryCooldownRemaining - dt);
             if (!Health.IsDead)
@@ -129,38 +154,46 @@ namespace PixelSoul.Gameplay.Combat
             _machine.FixedTick(dt);
             return dt;
         }
-
         internal void FaceInput()
         {
             float x = CurrentInput.Move.x;
             if (x != 0f && Motion.SetFacing(x < 0f ? -1 : 1)) OnFacingChanged?.Invoke(FacingSign);
         }
-
         internal void NotifyActionStarted(string name, bool forceImmediateRefresh)
             => OnActionStarted?.Invoke(name, forceImmediateRefresh);
         internal void NotifySlashVfx(string id) => OnSlashVfxTriggered?.Invoke(id, FacingSign);
         internal void SetVulnerable(bool value) => VulnerabilityChanged?.Invoke(value);
         internal void ReturnToLocomotion() => _machine.ChangeState(_locomotion);
         internal void StartParryCooldown() => ParryCooldownRemaining = Config.ParryCooldownSeconds;
-
         internal void Regenerate(float dt, float multiplier)
         {
             Stamina.Tick(dt, multiplier);
             StaminaTicked?.Invoke(dt, multiplier);
         }
-
         internal bool SpendAction(float cost)
         {
             if (!Stamina.TryConsumeAction(cost)) return false;
             ActionSpent?.Invoke(cost);
             return true;
         }
-
         internal bool TryBufferedAction(bool allowParry)
         {
-            _commands[5] = allowParry ? Command.Parry : Command.None;
-            switch (InputBuffer.TryConsumeMostRecent(InputClockTime, _commands))
+            _commands[_commands.Length - 1] = allowParry ? Command.Parry : Command.None;
+            bool canDive = Motion.CurrentAirHeight >= Config.PlungeMinAirHeight;
+            var command = Motion.IsGrounded ? InputBuffer.TryConsumeMostRecent(InputClockTime, _commands) :
+                InputBuffer.TryConsumeMostRecent(InputClockTime, Motion.CoyoteTimeRemaining > 0f ? Command.Jump : Command.None,
+                    canDive ? Command.LightAttack : Command.None, canDive ? Command.HeavyAttack : Command.None);
+            switch (command)
             {
+                case Command.Interact: return _interaction?.TryInteract() == true;
+                case Command.Jump:
+                    if (CurrentInput.CrouchHeld && Motion.TryStartDropThrough(Config.DropThroughDuration))
+                        OnDropThroughTriggered?.Invoke(Config.DropThroughDuration);
+                    else if (Motion.TryJump(Config.JumpVelocity)) OnJumpStarted?.Invoke();
+                    else return false;
+                    if (CurrentState == _guard) ReturnToLocomotion();
+                    else _locomotion.RefreshMotion(true);
+                    return true;
                 case Command.Roll: return TryStartRoll();
                 case Command.LightAttack: return TryAttack(false);
                 case Command.HeavyAttack: return TryAttack(true);
@@ -178,18 +211,17 @@ namespace PixelSoul.Gameplay.Combat
                 default: return false;
             }
         }
-
-        internal bool TrySwapWeapon() => Equipment.TrySwapSlot();
-
+        internal bool TrySwapWeapon() => Motion.IsGrounded && Equipment.TrySwapSlot();
         internal bool TryStartRoll()
         {
-            if (!SpendAction(Equipment.CurrentRollSpec.StaminaCost)) return false;
+            if (!Motion.IsGrounded || !SpendAction(Equipment.CurrentRollSpec.StaminaCost)) return false;
             _machine.ChangeState(_roll);
             return true;
         }
 
         private bool TryAttack(bool heavy)
         {
+            if (!Motion.IsGrounded) return TryStartPlunge();
             var weapon = Equipment.ActiveWeapon;
             if (weapon == null || (!heavy && weapon.LightComboSteps.Count == 0)) return false;
             var step = heavy ? weapon.HeavyAttackStep : weapon.LightComboSteps[0];
@@ -199,19 +231,24 @@ namespace PixelSoul.Gameplay.Combat
             return true;
         }
 
+        private bool TryStartPlunge()
+        {
+            if (Motion.CurrentAirHeight < Config.PlungeMinAirHeight || !SpendAction(Config.PlungeStaminaCost)) return false;
+            _machine.ChangeState(_plunge);
+            return true;
+        }
+
         internal void EnterGuardParry(bool fromTap)
         {
             _guard.ConfigureEntry(fromTap);
             _machine.ChangeState(_guard);
         }
-
         internal void UseFlask()
         {
             RemainingFlasks--;
             Health.Heal(Config.FlaskHealAmount);
             OnFlasksChanged?.Invoke(RemainingFlasks, MaxFlasks);
         }
-
         internal void TriggerHitstop(float duration)
         {
             if (CombatMath.Positive(duration) == 0f) return;
@@ -221,12 +258,9 @@ namespace PixelSoul.Gameplay.Combat
 
         private void Stagger(StaggerReason reason, float duration)
         {
-            if (CurrentState == _stagger) _stagger.Restart(reason, duration);
-            else
-            {
-                _stagger.Configure(reason, duration);
-                _machine.ChangeState(_stagger);
-            }
+            if (CurrentState == _stagger) { _stagger.Restart(reason, duration); return; }
+            _stagger.Configure(reason, duration);
+            _machine.ChangeState(_stagger);
         }
 
         public void OnParriedByDefender(float hitstopDuration)
@@ -236,7 +270,6 @@ namespace PixelSoul.Gameplay.Combat
             TriggerHitstop(Math.Max(CombatMath.Positive(hitstopDuration), Config.ParryHitstopDuration));
             Stagger(StaggerReason.Parried, Config.GuardBreakStaggerDuration);
         }
-
         internal void OnAttackParried(float duration) => OnParriedByDefender(duration);
 
         public DamageResult ApplyDamage(in DamagePayload payload)

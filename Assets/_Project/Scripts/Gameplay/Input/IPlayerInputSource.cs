@@ -66,6 +66,12 @@ namespace PixelSoul.Gameplay.Input
         public readonly bool GamepadBPressed;
         public readonly bool GamepadXPressed;
         public readonly bool GamepadYPressed;
+        public readonly bool SHeld;
+        public readonly bool JumpKeyPressed;
+        public readonly bool EPressed;
+        public readonly bool GamepadAPressed;
+        public readonly bool GamepadDownHeld;
+        public readonly bool GamepadInteractPressed;
 
         public RawCombatInputState(
             float moveX = 0f,
@@ -80,7 +86,13 @@ namespace PixelSoul.Gameplay.Input
             bool gamepadLBHeld = false,
             bool gamepadBPressed = false,
             bool gamepadXPressed = false,
-            bool gamepadYPressed = false)
+            bool gamepadYPressed = false,
+            bool sHeld = false,
+            bool jumpKeyPressed = false,
+            bool ePressed = false,
+            bool gamepadAPressed = false,
+            bool gamepadDownHeld = false,
+            bool gamepadInteractPressed = false)
         {
             MoveX = moveX;
             ShiftHeld = shiftHeld;
@@ -95,6 +107,12 @@ namespace PixelSoul.Gameplay.Input
             GamepadBPressed = gamepadBPressed;
             GamepadXPressed = gamepadXPressed;
             GamepadYPressed = gamepadYPressed;
+            SHeld = sHeld;
+            JumpKeyPressed = jumpKeyPressed;
+            EPressed = ePressed;
+            GamepadAPressed = gamepadAPressed;
+            GamepadDownHeld = gamepadDownHeld;
+            GamepadInteractPressed = gamepadInteractPressed;
         }
     }
 
@@ -116,13 +134,13 @@ namespace PixelSoul.Gameplay.Input
             return new PlayerInputSnapshot(
                 move: new Vector2(x, 0f),
                 guardHeld: raw.MouseRightHeld || raw.GamepadLBHeld,
-                crouchHeld: false,
+                crouchHeld: raw.SHeld || raw.GamepadDownHeld,
                 lightAttackPressed: !heavy && (raw.MouseLeftPressed || raw.GamepadRBPressed),
                 heavyAttackPressed: heavy,
                 rollPressed: raw.SpacePressed || raw.GamepadBPressed,
-                jumpPressed: false,
+                jumpPressed: raw.JumpKeyPressed || raw.GamepadAPressed,
                 healPressed: raw.RPressed || raw.GamepadXPressed,
-                interactPressed: false,
+                interactPressed: raw.EPressed || raw.GamepadInteractPressed,
                 quickDropPressed: false,
                 swapWeaponPressed: raw.QPressed || raw.GamepadYPressed);
         }

@@ -5,30 +5,32 @@ namespace PixelSoul.Gameplay.Combat.States
         public LocomotionState(PlayerCombatBrain brain) : base(brain) { }
         public override CombatStateId StateId => CombatStateId.Locomotion;
 
-        private bool _running;
+        private string _action;
 
         public override void Enter()
         {
             ResetClock();
-            Move(true);
+            RefreshMotion(true);
         }
 
-        private void Move(bool entering)
+        internal void RefreshMotion(bool entering)
         {
             float x = Brain.CurrentInput.Move.x;
             Brain.FaceInput();
             Brain.Motion.SetDesiredMoveVelocity(x * Brain.Config.MoveSpeed);
-            if (!entering && _running == (x != 0f)) return;
-            _running = x != 0f;
-            Brain.NotifyActionStarted(_running ? "Run" : "Idle", entering);
+            string action = Brain.Motion.IsGrounded ? (x != 0f ? "Run" : "Idle") :
+                Brain.Motion.CurrentVelocityY < -.5f ? "Fall" : "Jump";
+            if (!entering && action == _action) return;
+            _action = action;
+            Brain.NotifyActionStarted(action, entering);
         }
 
         public override void FixedTick(float effectiveDt)
         {
             AdvanceClock(effectiveDt);
-            Move(false);
+            RefreshMotion(false);
             Brain.Regenerate(effectiveDt, Brain.Equipment.CurrentRollSpec.StaminaRegenMultiplier);
-            if (!Brain.TryBufferedAction(true) && Brain.CurrentInput.GuardHeld)
+            if (!Brain.TryBufferedAction(true) && Brain.Motion.IsGrounded && Brain.CurrentInput.GuardHeld)
                 Brain.EnterGuardParry(false);
         }
     }

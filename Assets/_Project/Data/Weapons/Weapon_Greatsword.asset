@@ -24,5 +24,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d84f671596a2a0841b6effc68ac8bad8, type: 2}
   - {fileID: 11400000, guid: 1722938a33013cd4083ab088aa20c16c, type: 2}
   heavyAttackStep: {fileID: 11400000, guid: 15cd8eacfc283444495532977fd6f5d3, type: 2}
+  plungeAttackStep: {fileID: 11400000, guid: dc35f9ae977a0294bbe5a1f90792bce0, type: 2}
   weapon3DPrefab: {fileID: 7373778452343994777, guid: 808304311688f2149947c148bf715d69, type: 3}
   rigOverrideController: {fileID: 22100000, guid: cbcbcd755f0e2704ea0e10cc1625bc11, type: 2}

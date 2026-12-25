@@ -33,6 +33,7 @@ namespace PixelSoul.Data.Combat
         [Header("Move Set")]
         [SerializeField] private AttackStepSO[] lightComboSteps = Array.Empty<AttackStepSO>();
         [SerializeField] private AttackStepSO heavyAttackStep;
+        [SerializeField] private AttackStepSO plungeAttackStep;
 
         [Header("Presentation Binding (Consumed by Presentation Only)")]
         [SerializeField] private GameObject weapon3DPrefab;
@@ -48,6 +49,7 @@ namespace PixelSoul.Data.Combat
         public float EquipWeight => equipWeight;
         public IReadOnlyList<AttackStepSO> LightComboSteps => Array.AsReadOnly(lightComboSteps ?? Array.Empty<AttackStepSO>());
         public AttackStepSO HeavyAttackStep => heavyAttackStep;
+        public AttackStepSO PlungeAttackStep => plungeAttackStep;
         public GameObject Weapon3DPrefab => weapon3DPrefab;
         public AnimatorOverrideController RigOverrideController => rigOverrideController;
         public float GuardDamageReduction => guardDamageReduction;

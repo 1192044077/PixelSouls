@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e07ed81c47221bc46809a9c18e5bfee5, type: 3}
+  m_Name: Enemy_RuinSentinel_Throw
+  m_EditorClassIdentifier: 
+  id: enemy.ruin_sentinel.throw
+  displayName: Ruin Sentinel [Throw]
+  attackPatterns:
+  - {fileID: 11400000, guid: d084bd13dcf702f418ab91a390fc1b82, type: 2}
+  - {fileID: 11400000, guid: 7c751901f8ec0c4438a541732144011e, type: 2}
+  maxHealth: 120
+  maxPoise: 35
+  poiseRegenDelay: 3.5
+  poiseRegenPerSecond: 12
+  moveSpeed: 2.4
+  detectRange: 7.5
+  attackRange: 1.65
+  preferredSpacing: 1.35
+  baseDamage: 20
+  basePoiseDamage: 20
+  staggerDuration: 0.7
+  parriedStaggerDuration: 1.4
+  parriedDamageMultiplier: 1.5
+  isBossFlatArenaOnly: 0
+  antiCheeseMode: 1
+  verticalCheeseThreshold: 1.15
+  verticalCheeseGraceSeconds: 0.65
+  throwRange: 9.5
+  throwCooldownSeconds: 2
+  throwWindupFrames: 6
+  throwRecoveryFrames: 5
+  throwProjectileSpeed: 8.5
+  throwDamage: 14
+  throwPoiseDamage: 12
+  retreatArriveTolerance: 0.25

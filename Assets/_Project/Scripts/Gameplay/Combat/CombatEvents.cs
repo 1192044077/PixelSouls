@@ -8,9 +8,20 @@ using static PixelSoul.Gameplay.Combat.CombatMath;
 
 namespace PixelSoul.Gameplay.Combat
 {
-    public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6 }
-    public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2 }
+    public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7 }
+    public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, HardLanding = 3 }
     public enum WeaponSlot { Primary = 0, Secondary = 1 }
+
+    public interface IInteractionHandler { bool TryInteract(); }
+
+    public static class CombatEvents
+    {
+        public static AttackStepSpec CreateDefaultPlungeStep()
+            => new AttackStepSpec("PlungeLand", 0, 3, 6, 9, 6, 1.8f, hitstopDuration: .11f,
+                poiseDamageMultiplier: 1.8f, knockbackImpulse: 3.2f, canBeParried: false,
+                hitboxOffset: new Vector2(.4f, .45f), hitboxSize: new Vector2(1.7f, 1.2f),
+                slashVfxId: "slash.plunge");
+    }
 
     public interface IHitboxScanner
     {
@@ -150,13 +161,14 @@ namespace PixelSoul.Gameplay.Combat
         public float GuardDamageReduction { get; }
         public IReadOnlyList<AttackStepSpec> LightComboSteps { get; }
         public AttackStepSpec HeavyAttackStep { get; }
+        public AttackStepSpec PlungeAttackStep { get; }
         public bool AllowsOffhand { get; }
         public WeaponDataSO SourceAsset { get; }
 
         public WeaponSpec(string id, string displayName, WeaponArchetype archetype, float baseDamage,
             float poiseDamage, float equipWeight, float guardDamageReduction,
             IEnumerable<AttackStepSpec> lightComboSteps, AttackStepSpec heavyAttackStep, WeaponDataSO sourceAsset = null,
-            bool? allowsOffhand = null)
+            bool? allowsOffhand = null, AttackStepSpec plungeAttackStep = null)
         {
             Id = id ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
@@ -175,6 +187,7 @@ namespace PixelSoul.Gameplay.Combat
                 }
             LightComboSteps = steps.AsReadOnly();
             HeavyAttackStep = heavyAttackStep;
+            PlungeAttackStep = plungeAttackStep;
             SourceAsset = sourceAsset;
         }
 
@@ -184,12 +197,25 @@ namespace PixelSoul.Gameplay.Combat
             var steps = new List<AttackStepSpec>();
             foreach (var step in a.LightComboSteps) steps.Add(AttackStepSpec.FromAsset(step));
             return new WeaponSpec(a.Id, a.DisplayName, a.Archetype, a.BaseDamage, a.PoiseDamage, a.EquipWeight,
-                a.GuardDamageReduction, steps, AttackStepSpec.FromAsset(a.HeavyAttackStep), a, a.AllowsOffhand);
+                a.GuardDamageReduction, steps, AttackStepSpec.FromAsset(a.HeavyAttackStep), a, a.AllowsOffhand,
+                AttackStepSpec.FromAsset(a.PlungeAttackStep));
         }
     }
 
     public sealed class CombatActorSpec
     {
+        public float JumpVelocity { get; }
+        public float Gravity { get; }
+        public float FallGravityMultiplier { get; }
+        public float MaxFallSpeed { get; }
+        public float CoyoteTimeSeconds { get; }
+        public float DropThroughDuration { get; }
+        public float HardLandingHeightThreshold { get; }
+        public float HardLandingRecoveryDuration { get; }
+        public float PlungeMinAirHeight { get; }
+        public int PlungeWindupFrames { get; }
+        public float PlungeFallSpeed { get; }
+        public float PlungeStaminaCost { get; }
         public float MaxHealth { get; }
         public float MaxStamina { get; }
         public float StaminaRegenPerSecond { get; }
@@ -222,6 +248,18 @@ namespace PixelSoul.Gameplay.Combat
 
         private CombatActorSpec(CombatActorConfigSO a = null)
         {
+            JumpVelocity = Math.Max(.1f, Positive(a?.JumpVelocity ?? 9.2f));
+            Gravity = Math.Max(.1f, Positive(a?.Gravity ?? 24f));
+            FallGravityMultiplier = Math.Max(1f, Positive(a?.FallGravityMultiplier ?? 1.45f));
+            MaxFallSpeed = Math.Max(1f, Positive(a?.MaxFallSpeed ?? 16f));
+            CoyoteTimeSeconds = Math.Max(0f, Positive(a?.CoyoteTimeSeconds ?? .08f));
+            DropThroughDuration = Math.Max(.05f, Positive(a?.DropThroughDuration ?? .25f));
+            HardLandingHeightThreshold = Math.Max(.5f, Positive(a?.HardLandingHeightThreshold ?? 3.5f));
+            HardLandingRecoveryDuration = Math.Max(0f, Positive(a?.HardLandingRecoveryDuration ?? .35f));
+            PlungeMinAirHeight = Math.Max(0f, Positive(a?.PlungeMinAirHeight ?? .35f));
+            PlungeWindupFrames = Math.Max(1, a?.PlungeWindupFrames ?? 2);
+            PlungeFallSpeed = Math.Max(1f, Positive(a?.PlungeFallSpeed ?? 14.5f));
+            PlungeStaminaCost = Math.Max(0f, Positive(a?.PlungeStaminaCost ?? 20f));
             MaxHealth = Math.Max(1f, Positive(a?.MaxHealth ?? 100f));
             MaxStamina = Math.Max(1f, Positive(a?.MaxStamina ?? 100f));
             StaminaRegenPerSecond = Positive(a?.StaminaRegenPerSecond ?? 32f);

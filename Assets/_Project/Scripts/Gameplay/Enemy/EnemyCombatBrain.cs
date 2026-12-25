@@ -10,11 +10,27 @@ using MotionModel = PixelSoul.Gameplay.Movement.FlatGroundMotionModel;
 
 namespace PixelSoul.Gameplay.Enemy
 {
-    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead }
+    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7 }
+
+    public readonly struct EnemyProjectileSpawnRequest
+    {
+        public readonly int FacingSign;
+        public readonly float TargetDeltaX, TargetDeltaY, Speed, Damage, PoiseDamage;
+        public readonly bool CanBeParried;
+
+        public EnemyProjectileSpawnRequest(int facingSign, float targetDeltaX, float targetDeltaY,
+            float speed, float damage, float poiseDamage, bool canBeParried)
+        {
+            (FacingSign, TargetDeltaX, TargetDeltaY) = (facingSign, targetDeltaX, targetDeltaY);
+            (Speed, Damage, PoiseDamage, CanBeParried) = (speed, damage, poiseDamage, canBeParried);
+        }
+    }
 
     public interface IEnemyCombatEventSource
     {
         float CurrentActionDurationSeconds { get; }
+        // Legacy flat controllers have no projectile source.
+        event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested { add { } remove { } }
         event Action<int> OnFacingChanged;
         event Action<string, bool> OnActionStarted;
         event Action<float> OnHitstopStarted;
@@ -31,10 +47,16 @@ namespace PixelSoul.Gameplay.Enemy
         private readonly List<AttackStepSpec> _patterns = new();
         private readonly float _speed, _detect, _range, _spacing, _damage, _poiseDamage;
         private readonly float _stagger, _parried, _multiplier, _recover, _cooldown;
+        private readonly EnemyAntiCheeseMode _mode;
+        private readonly float _threshold, _grace, _throwRange, _throwCooldown, _retreatTol;
+        private readonly float _projectileSpeed, _throwDamage, _throwPoise;
+        private readonly int _windup, _recovery;
+        private double _verticalCheeseElapsed;
+        public float ThrowCooldownRemaining { get; private set; }
+        public event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested;
         private double _elapsed;
         private int _nextPattern;
         private bool _impactStopped, _swingStarted;
-
         public HealthModel Health { get; }
         public PoiseModel Poise { get; }
         public MotionModel Motion { get; } = new();
@@ -47,7 +69,6 @@ namespace PixelSoul.Gameplay.Enemy
         public float AttackCooldownRemaining { get; private set; }
         public StaggerReason? CurrentStaggerReason { get; private set; }
         public bool IsParriedStagger => CurrentStaggerReason == StaggerReason.Parried;
-
         public event Action<int> OnFacingChanged;
         public event Action<string, bool> OnActionStarted;
         public event Action<float> OnHitstopStarted;
@@ -59,22 +80,27 @@ namespace PixelSoul.Gameplay.Enemy
         internal event Action<float> KnockbackApplied;
 
         public EnemyCombatBrain(EnemyConfigSO config, IHitboxScanner hitboxScanner = null,
-            float recoverDuration = .45f, float attackCooldown = .45f)
+            float recoverDuration = .45f, float attackCooldown = .45f,
+            EnemyAntiCheeseMode? antiCheeseOverride = null, bool? isBossFlatArenaOnly = null)
         {
+            _mode = (isBossFlatArenaOnly ?? config?.IsBossFlatArenaOnly ?? false) ? EnemyAntiCheeseMode.None :
+                antiCheeseOverride ?? config?.AntiCheeseMode ?? EnemyAntiCheeseMode.RangedThrow;
+            (_threshold, _grace) = (config?.VerticalCheeseThreshold ?? 1.25f, config?.VerticalCheeseGraceSeconds ?? .65f);
+            (_throwRange, _throwCooldown) = (config?.ThrowRange ?? 9.5f, config?.ThrowCooldownSeconds ?? 2.2f);
+            (_windup, _recovery) = (config?.ThrowWindupFrames ?? 6, config?.ThrowRecoveryFrames ?? 5);
+            (_throwDamage, _throwPoise) = (config?.ThrowDamage ?? 14f, config?.ThrowPoiseDamage ?? 12f);
+            _projectileSpeed = config?.ThrowProjectileSpeed ?? 8.5f;
+            _retreatTol = config?.RetreatArriveTolerance ?? .25f;
             _scanner = hitboxScanner;
             _recover = CombatMath.Positive(recoverDuration);
             _cooldown = CombatMath.Positive(attackCooldown);
             Health = new HealthModel(config?.MaxHealth ?? 120f);
             Poise = new PoiseModel(config?.MaxPoise ?? 35f, config?.PoiseRegenDelay ?? 3.5f,
                 config?.PoiseRegenPerSecond ?? 12f);
-            _speed = config?.MoveSpeed ?? 2.4f;
-            _detect = config?.DetectRange ?? 7.5f;
-            _range = config?.AttackRange ?? 1.65f;
-            _spacing = config?.PreferredSpacing ?? 1.35f;
-            _damage = config?.BaseDamage ?? 20f;
-            _poiseDamage = config?.BasePoiseDamage ?? 20f;
-            _stagger = config?.StaggerDuration ?? .7f;
-            _parried = config?.ParriedStaggerDuration ?? 1.4f;
+            (_speed, _detect) = (config?.MoveSpeed ?? 2.4f, config?.DetectRange ?? 7.5f);
+            (_range, _spacing) = (config?.AttackRange ?? 1.65f, config?.PreferredSpacing ?? 1.35f);
+            (_damage, _poiseDamage) = (config?.BaseDamage ?? 20f, config?.BasePoiseDamage ?? 20f);
+            (_stagger, _parried) = (config?.StaggerDuration ?? .7f, config?.ParriedStaggerDuration ?? 1.4f);
             _multiplier = config?.ParriedDamageMultiplier ?? 1.5f;
             if (config != null)
                 foreach (var asset in config.AttackPatterns)
@@ -85,7 +111,6 @@ namespace PixelSoul.Gameplay.Enemy
                 _patterns.Add(SentinelStep("Enemy_Cleave_Slow", 9, 3, 8, 1.7f, 1.9f, .1f, 3.4f));
             }
         }
-
         private static AttackStepSpec SentinelStep(string name, int windup, int active, int recovery,
             float damage, float poise, float stop, float speed)
             => new AttackStepSpec(name, windup, active, recovery, 0, 0, damage, 0f, stop, speed, poise,
@@ -105,21 +130,32 @@ namespace PixelSoul.Gameplay.Enemy
             if (state != previous) OnEnemyStateChanged?.Invoke(previous, state);
             OnActionStarted?.Invoke(action, true);
         }
-
         public float StepFixed(float fixedDt, float targetDeltaX, bool targetAlive)
+            => StepFixed(fixedDt, targetDeltaX, targetAlive, 0f, 0f);
+        public float StepFixed(float fixedDt, float targetDeltaX, bool targetAlive, float targetDeltaY,
+            float homeDeltaX = 0f)
         {
             Motion.Step(fixedDt, out float dt);
             if (dt <= 0f || Health.IsDead) return 0f;
             Poise.Tick(dt);
             AttackCooldownRemaining = Math.Max(0f, AttackCooldownRemaining - dt);
+            ThrowCooldownRemaining = Math.Max(0f, ThrowCooldownRemaining - dt);
             int before = CurrentStateFrame;
             _elapsed += dt;
             CurrentStateFrame = (int)Math.Floor(_elapsed * PixelConstants.CombatTargetFps + 1e-6);
             switch (CurrentStateId)
             {
-                case Attack:
-                    AdvanceAttack(before);
+                case Throw:
+                    if (before < _windup && CurrentStateFrame >= _windup)
+                        OnProjectileSpawnRequested?.Invoke(new EnemyProjectileSpawnRequest(FacingSign,
+                            targetDeltaX, targetDeltaY, _projectileSpeed, _throwDamage, _throwPoise, true));
+                    if (CurrentStateId == Throw && CurrentStateFrame >= (long)_windup + _recovery)
+                    {
+                        ThrowCooldownRemaining = _throwCooldown;
+                        Enter(Recover, "Idle");
+                    }
                     break;
+                case Attack: AdvanceAttack(before); break;
                 case Stagger:
                     if (_elapsed + 1e-6 >= (IsParriedStagger ? _parried : _stagger))
                         Enter(Idle, "Idle");
@@ -127,11 +163,47 @@ namespace PixelSoul.Gameplay.Enemy
                 case Recover:
                     if (_elapsed + 1e-6 >= _recover) Enter(Idle, "Idle");
                     break;
-                default:
-                    Track(targetDeltaX, targetAlive);
-                    break;
+                default: TrackHeight(dt, targetDeltaX, targetDeltaY, targetAlive, homeDeltaX); break;
             }
             return dt;
+        }
+        private void Face(float dx)
+        {
+            if (dx != 0f && Motion.SetFacing(dx < 0f ? -1 : 1)) OnFacingChanged?.Invoke(FacingSign);
+        }
+
+        private void TrackHeight(float dt, float dx, float dy, bool alive, float home)
+        {
+            bool detected = alive && Math.Abs(dx) <= _detect;
+            bool elevated = Math.Abs(dy) > _threshold && _mode != EnemyAntiCheeseMode.None;
+            if (!detected || !elevated) _verticalCheeseElapsed = 0;
+            if (CurrentStateId == Retreat && detected && !elevated)
+            {
+                Face(dx);
+                Enter(Chase, "Run");
+                return;
+            }
+            if (CurrentStateId != Retreat)
+            {
+                if (!detected || !elevated) { Track(dx, alive); return; }
+                Face(dx);
+                if (CurrentStateId != Idle) Enter(Idle, "Idle");
+                _verticalCheeseElapsed += dt;
+                if (_verticalCheeseElapsed + 1e-6 < _grace) return;
+                if (_mode == EnemyAntiCheeseMode.RangedThrow && Math.Abs(dx) <= _throwRange)
+                {
+                    if (ThrowCooldownRemaining <= 0f) Enter(Throw, "Enemy_Throw");
+                    return;
+                }
+            }
+            if (Math.Abs(home) <= _retreatTol)
+            {
+                if (CurrentStateId != Idle) Enter(Idle, "Idle");
+                return;
+            }
+            Face(home);
+            if (CurrentStateId != Retreat) Enter(Retreat, "Run");
+            Motion.SetDesiredMoveVelocity(FacingSign * Math.Min(_speed, Math.Abs(home) / dt));
         }
 
         private void Track(float dx, bool alive)
@@ -142,7 +214,7 @@ namespace PixelSoul.Gameplay.Enemy
                 if (CurrentStateId != Idle) Enter(Idle, "Idle");
                 return;
             }
-            if (dx != 0f && Motion.SetFacing(dx < 0f ? -1 : 1)) OnFacingChanged?.Invoke(FacingSign);
+            Face(dx);
             if (CurrentStateId == Idle) Enter(Chase, "Run");
             if (distance <= _range && AttackCooldownRemaining <= 0f)
             {
@@ -179,7 +251,6 @@ namespace PixelSoul.Gameplay.Enemy
             AttackCooldownRemaining = _cooldown;
             Enter(Recover, "Idle");
         }
-
         private void Scan()
         {
             var step = ActiveAttackStep;
@@ -214,21 +285,18 @@ namespace PixelSoul.Gameplay.Enemy
                 Hitstop(step.HitstopDuration);
             }
         }
-
         private void Hitstop(float duration)
         {
             if (CombatMath.Positive(duration) == 0f) return;
             Motion.TriggerHitstop(duration);
             OnHitstopStarted?.Invoke(duration);
         }
-
         public void OnParriedByDefender(float hitstopDuration)
         {
             if (Health.IsDead || IsParriedStagger) return;
             Hitstop(hitstopDuration);
             Enter(Stagger, "Stagger", StaggerReason.Parried);
         }
-
         public DamageResult ApplyDamage(in DamagePayload payload)
         {
             if (Health.IsDead) return DamageResult.None();
@@ -262,7 +330,8 @@ namespace PixelSoul.Gameplay.Enemy
             Motion.ResetMotion(facingSign);
             Health.ResetFull();
             Poise.ResetFull();
-            AttackCooldownRemaining = 0f;
+            _verticalCheeseElapsed = 0;
+            ThrowCooldownRemaining = AttackCooldownRemaining = 0f;
             _nextPattern = 0;
             Enter(Idle, "Idle");
             VulnerabilityChanged?.Invoke(true);

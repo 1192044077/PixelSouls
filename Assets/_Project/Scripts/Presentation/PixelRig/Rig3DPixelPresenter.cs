@@ -56,8 +56,11 @@ namespace PixelSoul.Presentation.PixelRig
             if (!anim.runtimeAnimatorController) return;
             string state = stateName switch
             {
-                "Enemy_Slash_Fast" => "Attack_Light_01",
-                "Enemy_Cleave_Slow" => "Attack_Heavy",
+                "Enemy_Slash_Fast" or "Enemy_Throw" => "Attack_Light_01",
+                "Enemy_Cleave_Slow" or "PlungeFall" or "PlungeLand" => "Attack_Heavy",
+                "PlungeWindup" => "Guard",
+                "Jump" => "Run",
+                "Fall" => "Idle",
                 _ => stateName ?? "Idle"
             };
             int hash = Animator.StringToHash(state);

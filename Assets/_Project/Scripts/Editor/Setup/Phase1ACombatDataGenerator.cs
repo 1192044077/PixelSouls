@@ -13,6 +13,7 @@ namespace PixelSoul.Editor.Setup
         internal const string Root = "Assets/_Project/Data/";
         private const string Straight = "vfx.slash.straight";
         private const string Great = "vfx.slash.greatsword";
+        private const string Plunge = "vfx.slash.plunge";
         private const string Enemy = "vfx.slash.enemy";
 
         [MenuItem("PixelSoul/Phase 1A/1. Generate Phase 1A Combat Data Assets", priority = 50)]
@@ -26,6 +27,7 @@ namespace PixelSoul.Editor.Setup
             Sentinel();
             Slash("Straight", Straight, PixelConstants.HexBoneWhiteHighlight, .85f, .8f);
             Slash("Greatsword", Great, PixelConstants.HexAntiqueGold, 1.15f, .85f);
+            Slash("Plunge", Plunge, "#E3DDD1", .4f, .5f);
             Slash("Enemy", Enemy, "#879EA3", .95f, .8f);
             AssetDatabase.SaveAssets();
             Debug.Log("[Phase 1A] Combat data generated in " + Root);
@@ -34,6 +36,10 @@ namespace PixelSoul.Editor.Setup
         private static void ActorAndLoad()
         {
             Asset<CombatActorConfigSO>("Config/CombatActorConfig_Player",
+                ("jumpVelocity", 9.2f), ("gravity", 24f), ("fallGravityMultiplier", 1.45f), ("maxFallSpeed", 16f),
+                ("coyoteTimeSeconds", .08f), ("dropThroughDuration", .25f), ("hardLandingHeightThreshold", 3.5f),
+                ("hardLandingRecoveryDuration", .35f), ("plungeMinAirHeight", .35f), ("plungeWindupFrames", 2),
+                ("plungeFallSpeed", 14.5f), ("plungeStaminaCost", 20f),
                 ("maxHealth", 100f), ("maxStamina", 100f), ("staminaRegenPerSecond", 32f),
                 ("staminaRegenDelay", .6f), ("exhaustedRegenDelay", 1f), ("maxStaminaDebt", -25f),
                 ("guardStaminaRegenMultiplier", .25f), ("guardStaminaDrainFactor", .85f),
@@ -67,6 +73,10 @@ namespace PixelSoul.Editor.Setup
 
         private static void Weapons()
         {
+            var sp = Step("Straight_Plunge", Plunge, "PlungeLand", 0,3,6, 9,6,
+                1.8f,1.8f,20,.10f,0,4, .35f,.5f,1.65f,1.25f, canBeParried: false);
+            var gp = Step("Greatsword_Plunge", Plunge, "PlungeLand", 0,3,8, 11,8,
+                2,2.2f,24,.13f,0,6, .4f,.55f,2.1f,1.4f, canBeParried: false);
             var s1 = Step("Straight_L1", Straight, "Attack_Light_01", 3,2,4, 5,6,
                 1,1,16,.045f,3.2f,2.4f, .85f,.8f,1.25f,.9f);
             var s2 = Step("Straight_L2", Straight, "Attack_Light_02", 3,2,4, 5,6,
@@ -87,14 +97,14 @@ namespace PixelSoul.Editor.Setup
                 ("archetype", (int)WeaponArchetype.StraightSword), ("allowsOffhand", true),
                 ("baseDamage", 22f), ("poiseDamage", 18f), ("equipWeight", 6f),
                 ("guardDamageReduction", .85f), ("lightComboSteps", new[] { s1, s2, s3 }),
-                ("heavyAttackStep", sh), ("rigOverrideController", null),
+                ("heavyAttackStep", sh), ("plungeAttackStep", sp), ("rigOverrideController", null),
                 ("weapon3DPrefab", Load<GameObject>(PixelArtPipelineTool.SwordPrefabPath)));
             Asset<WeaponDataSO>("Weapons/Weapon_Greatsword",
                 ("id", "weapon.greatsword"), ("displayName", "大剑"),
                 ("archetype", (int)WeaponArchetype.Greatsword), ("allowsOffhand", false),
                 ("baseDamage", 42f), ("poiseDamage", 40f), ("equipWeight", 16f),
                 ("guardDamageReduction", .9f), ("lightComboSteps", new[] { g1, g2 }),
-                ("heavyAttackStep", gh),
+                ("heavyAttackStep", gh), ("plungeAttackStep", gp),
                 ("rigOverrideController", Load<AnimatorOverrideController>(PixelArtPipelineTool.GsOverridePath)),
                 ("weapon3DPrefab", Load<GameObject>(PixelArtPipelineTool.GreatswordPrefabPath)));
             Asset<ShieldDataSO>("Weapons/Shield_WoodenRound", ("id", "shield.wooden_round"),
@@ -110,18 +120,31 @@ namespace PixelSoul.Editor.Setup
                 .9f,1,0,.06f,2.6f,2.5f, .9f,.8f,1.6f,1);
             var slow = Step("Enemy_CleaveSlow", Enemy, "Attack_Heavy", 9,3,8, 20,20,
                 1.7f,1.9f,0,.1f,3.4f,2.5f, .9f,.8f,1.6f,1);
-            Asset<EnemyConfigSO>("Enemies/Enemy_RuinSentinel",
+            const string path = "Enemies/Enemy_RuinSentinel";
+            Asset<EnemyConfigSO>(path,
+                ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
                 ("id", "enemy.ruin_sentinel"), ("displayName", "废墟哨兵"),
                 ("attackPatterns", new[] { fast, slow }), ("maxHealth", 120f), ("maxPoise", 35f),
                 ("poiseRegenDelay", 3.5f), ("poiseRegenPerSecond", 12f), ("moveSpeed", 2.4f),
                 ("detectRange", 7.5f), ("attackRange", 1.65f), ("preferredSpacing", 1.35f),
                 ("baseDamage", 20f), ("basePoiseDamage", 20f), ("staggerDuration", .7f),
                 ("parriedStaggerDuration", 1.4f), ("parriedDamageMultiplier", 1.5f));
+            Asset<EnemyConfigSO>(path + "_Throw",
+                ("id", "enemy.ruin_sentinel.throw"), ("displayName", "Ruin Sentinel [Throw]"),
+                ("attackPatterns", new[] { fast, slow }), ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
+                ("verticalCheeseThreshold", 1.15f), ("verticalCheeseGraceSeconds", .65f),
+                ("throwRange", 9.5f), ("throwCooldownSeconds", 2f));
+            Asset<EnemyConfigSO>(path + "_Retreat",
+                ("id", "enemy.ruin_sentinel.retreat"), ("displayName", "Ruin Sentinel [Retreat]"),
+                ("attackPatterns", new[] { fast, slow }), ("antiCheeseMode", (int)EnemyAntiCheeseMode.RetreatToAnchor),
+                ("verticalCheeseThreshold", 1.15f), ("verticalCheeseGraceSeconds", .65f),
+                ("retreatArriveTolerance", .25f));
         }
 
         private static AttackStepSO Step(string name, string vfx, string state, int windup, int active,
             int recovery, int combo, int roll, float damage, float poise, float cost, float stop,
-            float lunge, float knockback, float x, float y, float width, float height, int start = 0, int end = 0)
+            float lunge, float knockback, float x, float y, float width, float height, int start = 0, int end = 0,
+            bool canBeParried = true)
         {
             return Asset<AttackStepSO>((vfx == Enemy ? "Enemies/" : "Weapons/") + "Step_" + name,
                 ("animationStateName", state), ("windupFrames", windup), ("activeFrames", active),
@@ -130,7 +153,7 @@ namespace PixelSoul.Editor.Setup
                 ("hitstopDuration", stop), ("forwardLungeSpeed", lunge), ("knockbackImpulse", knockback),
                 ("hitboxOffset", new Vector2(x, y)), ("hitboxSize", new Vector2(width, height)),
                 ("hyperArmorStartFrame", start), ("hyperArmorEndFrameExclusive", end),
-                ("canBeParried", true), ("slashVfxId", vfx));
+                ("canBeParried", canBeParried), ("slashVfxId", vfx));
         }
 
         private static void Slash(string name, string id, string tint, float x, float y) =>

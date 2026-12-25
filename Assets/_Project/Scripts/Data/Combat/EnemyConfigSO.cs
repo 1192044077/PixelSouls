@@ -4,6 +4,8 @@ using UnityEngine;
 
 namespace PixelSoul.Data.Combat
 {
+    public enum EnemyAntiCheeseMode { None = 0, RangedThrow = 1, RetreatToAnchor = 2 }
+
     [CreateAssetMenu(menuName = "PixelSoul/Combat/Enemy Config")]
     public sealed class EnemyConfigSO : ScriptableObject
     {
@@ -23,7 +25,31 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(0f)] private float staggerDuration = 0.70f;
         [SerializeField, Min(0f)] private float parriedStaggerDuration = 1.40f;
         [SerializeField, Min(1f)] private float parriedDamageMultiplier = 1.50f;
+        [SerializeField] private bool isBossFlatArenaOnly = false;
+        [SerializeField] private EnemyAntiCheeseMode antiCheeseMode = EnemyAntiCheeseMode.RangedThrow;
+        [SerializeField, Min(0f)] private float verticalCheeseThreshold = 1.25f;
+        [SerializeField, Min(0f)] private float verticalCheeseGraceSeconds = .65f;
+        [SerializeField, Min(0f)] private float throwRange = 9.5f;
+        [SerializeField, Min(0f)] private float throwCooldownSeconds = 2.2f;
+        [SerializeField, Min(1)] private int throwWindupFrames = 6;
+        [SerializeField, Min(1)] private int throwRecoveryFrames = 5;
+        [SerializeField, Min(.1f)] private float throwProjectileSpeed = 8.5f;
+        [SerializeField, Min(0f)] private float throwDamage = 14f;
+        [SerializeField, Min(0f)] private float throwPoiseDamage = 12f;
+        [SerializeField, Min(0f)] private float retreatArriveTolerance = .25f;
 
+        public bool IsBossFlatArenaOnly => isBossFlatArenaOnly;
+        public EnemyAntiCheeseMode AntiCheeseMode => antiCheeseMode;
+        public float VerticalCheeseThreshold => verticalCheeseThreshold;
+        public float VerticalCheeseGraceSeconds => verticalCheeseGraceSeconds;
+        public float ThrowRange => throwRange;
+        public float ThrowCooldownSeconds => throwCooldownSeconds;
+        public int ThrowWindupFrames => throwWindupFrames;
+        public int ThrowRecoveryFrames => throwRecoveryFrames;
+        public float ThrowProjectileSpeed => throwProjectileSpeed;
+        public float ThrowDamage => throwDamage;
+        public float ThrowPoiseDamage => throwPoiseDamage;
+        public float RetreatArriveTolerance => retreatArriveTolerance;
         public string Id => id;
         public bool HasValidId => !string.IsNullOrWhiteSpace(id);
         public string DisplayName => displayName;
@@ -59,6 +85,16 @@ namespace PixelSoul.Data.Combat
             staggerDuration = Mathf.Max(0f, Finite(staggerDuration));
             parriedStaggerDuration = Mathf.Max(0f, Finite(parriedStaggerDuration));
             parriedDamageMultiplier = Mathf.Max(1f, Finite(parriedDamageMultiplier));
+            verticalCheeseThreshold = Mathf.Max(0f, Finite(verticalCheeseThreshold));
+            verticalCheeseGraceSeconds = Mathf.Max(0f, Finite(verticalCheeseGraceSeconds));
+            throwRange = Mathf.Max(0f, Finite(throwRange));
+            throwCooldownSeconds = Mathf.Max(0f, Finite(throwCooldownSeconds));
+            throwWindupFrames = Mathf.Max(1, throwWindupFrames);
+            throwRecoveryFrames = Mathf.Max(1, throwRecoveryFrames);
+            throwProjectileSpeed = Mathf.Max(.1f, Finite(throwProjectileSpeed));
+            throwDamage = Mathf.Max(0f, Finite(throwDamage));
+            throwPoiseDamage = Mathf.Max(0f, Finite(throwPoiseDamage));
+            retreatArriveTolerance = Mathf.Max(0f, Finite(retreatArriveTolerance));
         }
     }
 }

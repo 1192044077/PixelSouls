@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
+using PixelSoul.Core.Interaction;
 using PixelSoul.Core;
 using PixelSoul.Core.Combat;
 using PixelSoul.Data.Combat;
 using PixelSoul.Gameplay.Input;
 using PixelSoul.Gameplay.Movement;
 using UnityEngine;
-
 namespace PixelSoul.Gameplay.Combat
 {
     [DefaultExecutionOrder(10)]
@@ -13,7 +14,7 @@ namespace PixelSoul.Gameplay.Combat
     [RequireComponent(typeof(HealthComponent), typeof(StaminaComponent), typeof(PoiseComponent))]
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class PlayerCombatController : MonoBehaviour, IDamageable, IParryReactionTarget,
-        ICombatEventSource, IRollPassThroughHandler
+        ICombatEventSource, IRollPassThroughHandler, IInteractionHandler
     {
         [SerializeField] private CombatActorConfigSO actorConfig = null;
         [SerializeField] private ShieldDataSO debugShield = null;
@@ -26,11 +27,22 @@ namespace PixelSoul.Gameplay.Combat
         [SerializeField] private CombatHurtbox2D hurtbox = null;
         [SerializeField] private MonoBehaviour inputSourceBehaviour = null;
         [SerializeField] private CapsuleCollider2D bodyCollider = null;
+        [SerializeField] private bool enableVerticalPhysics = false;
+        [SerializeField] private float interactRadius = 1.25f;
+        private Rigidbody2D _body;
+        private int _groundMask, _oneWayMask;
+        private float _dropThroughTimer;
+        private readonly List<Collider2D> _ignoredOneWay = new(4);
+        private readonly Collider2D[] _nearby = new Collider2D[16];
+        private readonly RaycastHit2D[] _hits = new RaycastHit2D[16];
+        public bool IsGrounded => _brain?.Motion.IsGrounded ?? true;
+        public bool IsOnOneWayPlatform => _brain?.Motion.IsOnOneWayPlatform ?? false;
+        public string CurrentInteractPrompt { get; private set; } = string.Empty;
+        public event Action<Vector2> OnTeleported;
         private IPlayerInputSource _inputSource;
         private PlayerCombatBrain _brain;
         private int _playerLayer, _rollingLayer, _enemyMask;
         private Collider2D _overlap;
-
         public CombatStateId CurrentStateId => _brain.CurrentStateId;
         public float CurrentActionDurationSeconds => _brain?.CurrentActionDurationSeconds ?? 0f;
         public int CurrentStateFrame => _brain.CurrentStateFrame;
@@ -42,7 +54,6 @@ namespace PixelSoul.Gameplay.Combat
         public int MaxFlasks => _brain.MaxFlasks;
         public int FacingSign => _brain.FacingSign;
         public bool CanReceiveDamage => _brain != null && _brain.CanReceiveDamage;
-
         public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;
         public event Action<int> OnFacingChanged;
         public event Action<string, bool> OnActionStarted;
@@ -70,9 +81,18 @@ namespace PixelSoul.Gameplay.Combat
             _playerLayer = LayerMask.NameToLayer(PixelConstants.LayerPlayer);
             _rollingLayer = LayerMask.NameToLayer(PixelConstants.LayerPlayerRolling);
             _enemyMask = LayerMask.GetMask(PixelConstants.LayerEnemy);
-
             var config = CombatActorSpec.FromAsset(actorConfig);
-            _brain = new PlayerCombatBrain(config, equipment.BuildModel(config.MaxCarryWeight), hitbox, this);
+            var loadout = equipment.BuildModel(config.MaxCarryWeight);
+            if (enableVerticalPhysics)
+                loadout.SetLoadout(InstantImpact(loadout.PrimaryWeapon), InstantImpact(loadout.SecondaryWeapon), config.MaxCarryWeight);
+            _brain = new PlayerCombatBrain(config, loadout, hitbox, this, interactionHandler: this);
+            _body = GetComponent<Rigidbody2D>();
+            if (enableVerticalPhysics)
+            {
+                _groundMask = LayerMask.GetMask(PixelConstants.LayerGround);
+                _oneWayMask = LayerMask.GetMask(PixelConstants.LayerOneWayPlatform);
+                _brain.OnDropThroughTriggered += BeginDropThrough;
+            }
             // Take sole ownership of stepping, even when autoStepInFixedUpdate was serialized on.
             motor.enabled = false;
             motor.Initialize(config.KnockbackDamping);
@@ -90,6 +110,19 @@ namespace PixelSoul.Gameplay.Combat
             BindEvents();
         }
 
+        // AttackStepSO.OnValidate clamps windup to one. Plunge already winds up in air.
+        private static WeaponSpec InstantImpact(WeaponSpec w)
+        {
+            var p = w?.PlungeAttackStep;
+            if (p == null || p.AnimationStateName != "PlungeLand" || p.WindupFrames == 0) return w;
+            var landing = new AttackStepSpec(p.AnimationStateName, 0, p.ActiveFrames, p.RecoveryFrames,
+                p.ComboCancelFromFrame, p.RollCancelFromFrame, p.DamageMultiplier, p.StaminaCost, p.HitstopDuration,
+                p.ForwardLungeSpeed, p.PoiseDamageMultiplier, p.HyperArmorStartFrame, p.HyperArmorEndFrameExclusive,
+                p.KnockbackImpulse, p.CanBeParried, p.HitboxOffset, p.HitboxSize, p.SlashVfxId);
+            return new WeaponSpec(w.Id, w.DisplayName, w.Archetype, w.BaseDamage, w.PoiseDamage, w.EquipWeight,
+                w.GuardDamageReduction, w.LightComboSteps, w.HeavyAttackStep, w.SourceAsset, w.AllowsOffhand, landing);
+        }
+
         private void BindEvents()
         {
             _brain.OnOffhandShieldChanged += (shield, active) => OnOffhandShieldChanged?.Invoke(shield, active);
@@ -97,16 +130,8 @@ namespace PixelSoul.Gameplay.Combat
             _brain.StaminaTicked += stamina.Tick;
             _brain.PoiseTicked += poise.Tick;
             _brain.KnockbackApplied += motor.ApplyKnockback;
-            _brain.OnFacingChanged += sign =>
-            {
-                motor.SetFacing(sign);
-                OnFacingChanged?.Invoke(sign);
-            };
-            _brain.OnHitstopStarted += duration =>
-            {
-                motor.TriggerHitstop(duration);
-                OnHitstopStarted?.Invoke(duration);
-            };
+            _brain.OnFacingChanged += sign => { motor.SetFacing(sign); OnFacingChanged?.Invoke(sign); };
+            _brain.OnHitstopStarted += dt => { motor.TriggerHitstop(dt); OnHitstopStarted?.Invoke(dt); };
             _brain.OnDamaged += result =>
             {
                 health.ApplyDamage(result.AppliedHealthDamage);
@@ -143,32 +168,151 @@ namespace PixelSoul.Gameplay.Combat
         {
             var snapshot = _inputSource?.ReadFrameSnapshot() ?? default;
             _brain.CaptureInput(in snapshot, Time.unscaledTimeAsDouble);
+            if (!enableVerticalPhysics && snapshot.JumpPressed)
+                _brain.InputBuffer.TryConsume(InputCommandType.Jump, Time.unscaledTimeAsDouble);
+            if (enableVerticalPhysics) RefreshActiveInteractable();
             if (debugShield && _inputSource is UnityInputSource input && input.DebugToggleShieldPressed)
                 ToggleOffhandShield(debugShield);
         }
 
         private void FixedUpdate()
         {
-            // Both models integrate the same pre-tick intent. New actions affect the next interval.
             var motion = _brain.Motion;
             motor.SetDesiredMoveVelocity(motion.DesiredMoveVelocityX);
             if (motion.HasOverrideVelocity) motor.SetOverrideVelocity(motion.OverrideVelocityX);
             else motor.ClearOverrideVelocity();
-            motor.StepFixed(Time.fixedDeltaTime);
-            _brain.StepFixed(Time.fixedDeltaTime);
+            float dt = Time.fixedDeltaTime;
+            if (!enableVerticalPhysics) { motor.StepFixed(dt); _brain.StepFixed(dt); return; }
+            if (_dropThroughTimer > 0f && !motion.IsFrozenByHitstop && (_dropThroughTimer -= dt) <= 0f)
+                RestorePlatforms();
+            ProbeGround();
+            _brain.StepFixed(dt);
+            motor.StepFixedVertical(dt, motion.CurrentVelocityY);
         }
 
+        private void ProbeGround()
+        {
+            var motion = _brain.Motion;
+            Bounds bounds = bodyCollider.bounds;
+            var feet = new Vector2(bounds.center.x, bounds.min.y);
+            var size = new Vector2(bounds.size.x * .85f, .02f);
+            bool grounded = false, oneWay = false;
+            float height = float.PositiveInfinity;
+            if (motion.CurrentVelocityY > .05f)
+            {
+                var head = new Vector2(feet.x, bounds.max.y - .02f);
+                if (Physics2D.BoxCast(head, size, 0, Vector2.up, .08f, _groundMask))
+                    StopVertical();
+            }
+            if (motion.CurrentVelocityY <= .1f)
+            {
+                var origin = feet + Vector2.up * .03f;
+                var hit = Physics2D.BoxCast(origin, size, 0, Vector2.down, .10f, _groundMask);
+                grounded = hit && hit.normal.y > .5f;
+                if (!grounded && _dropThroughTimer <= 0f)
+                {
+                    hit = Physics2D.BoxCast(origin, size, 0, Vector2.down, .10f, _oneWayMask);
+                    grounded = oneWay = hit && hit.point.y <= feet.y + .12f &&
+                        hit.collider.bounds.max.y <= feet.y + .12f && hit.normal.y > .5f;
+                }
+                // Settle the last few pixels before the brain cancels downward velocity.
+                if (grounded && hit.distance > .04f)
+                    _body.position += Vector2.down * (hit.distance - .03f);
+            }
+            if (!grounded)
+            {
+                int count = Physics2D.RaycastNonAlloc(feet, Vector2.down, _hits, 20f, _groundMask | _oneWayMask);
+                for (int i = 0; i < count; i++)
+                {
+                    var hit = _hits[i];
+                    if (_ignoredOneWay.Contains(hit.collider) || hit.collider.bounds.max.y > feet.y + .12f) continue;
+                    height = Mathf.Min(height, hit.distance);
+                }
+            }
+            _brain.UpdateGroundState(grounded, oneWay, _body.position.y, height);
+        }
+        private void StopVertical()
+        {
+            _brain.Motion.SetVerticalOverride(0f);
+            _brain.Motion.ClearVerticalOverride();
+        }
+
+        private void BeginDropThrough(float duration)
+        {
+            if (duration <= 0f) return;
+            _dropThroughTimer = duration;
+            var bounds = bodyCollider.bounds;
+            int count = Physics2D.OverlapBoxNonAlloc(bounds.center, (Vector2)bounds.size + Vector2.up * .24f,
+                0f, _nearby, _oneWayMask);
+            for (int i = 0; i < count; i++)
+            {
+                var platform = _nearby[i];
+                if (Physics2D.GetIgnoreCollision(bodyCollider, platform)) continue;
+                Physics2D.IgnoreCollision(bodyCollider, platform);
+                _ignoredOneWay.Add(platform);
+            }
+        }
+        private void RestorePlatforms()
+        {
+            foreach (var platform in _ignoredOneWay)
+                if (platform && bodyCollider) Physics2D.IgnoreCollision(bodyCollider, platform, false);
+            _ignoredOneWay.Clear();
+            _dropThroughTimer = 0f;
+        }
+        private void OnDestroy() => RestorePlatforms();
+
+        private InteractionContext Context => new(this, _body.position, FacingSign);
+        private IInteractable RefreshActiveInteractable()
+        {
+            var ctx = Context;
+            int count = Physics2D.OverlapCircleNonAlloc(ctx.ActorPosition, interactRadius, _nearby);
+            float nearest = float.PositiveInfinity;
+            IInteractable best = null;
+            for (int i = 0; i < count; i++)
+            {
+                var col = _nearby[i];
+                if (!col.TryGetComponent<IInteractable>(out var candidate) || !candidate.CanInteract(ctx)) continue;
+                float distance = (col.ClosestPoint(ctx.ActorPosition) - ctx.ActorPosition).sqrMagnitude;
+                if (distance >= nearest) continue;
+                nearest = distance;
+                best = candidate;
+            }
+            CurrentInteractPrompt = best?.PromptKey ?? string.Empty;
+            return best;
+        }
+        public bool TryInteract()
+        {
+            var best = RefreshActiveInteractable();
+            if (best == null) return false;
+            best.Interact(Context);
+            return true;
+        }
+
+        public void TeleportTo(Vector2 targetPosition)
+        {
+            RestorePlatforms();
+            transform.position = new Vector3(targetPosition.x, targetPosition.y, transform.position.z);
+            if (!_body) _body = GetComponent<Rigidbody2D>();
+            _body.position = targetPosition;
+            _body.velocity = Vector2.zero;
+            if (_brain != null)
+            {
+                StopVertical();
+                _brain.Motion.SetGroundedState(true, false, targetPosition.y, 0f);
+                _brain.Motion.ConsumeJustLanded();
+            }
+            CurrentInteractPrompt = string.Empty;
+            OnTeleported?.Invoke(targetPosition);
+        }
         public DamageResult ApplyDamage(in DamagePayload payload)
             => _brain == null ? DamageResult.None() : _brain.ApplyDamage(in payload);
         public void OnParriedByDefender(float hitstopDuration) => _brain?.OnParriedByDefender(hitstopDuration);
-
         public void SetPassThrough(bool enabled)
         {
             int layer = enabled ? _rollingLayer : _playerLayer;
             if (layer >= 0) bodyCollider.gameObject.layer = layer;
             if (!enabled) _overlap = null;
         }
-
         public bool IsOverlappingEnemy()
         {
             var anchor = bodyCollider.transform;
@@ -178,7 +322,6 @@ namespace PixelSoul.Gameplay.Combat
                 bodyCollider.direction, anchor.eulerAngles.z, _enemyMask);
             return _overlap != null;
         }
-
         public int ResolveExitPushDirection(int preferredFacingSign)
         {
             if (!_overlap) return preferredFacingSign;
@@ -188,18 +331,16 @@ namespace PixelSoul.Gameplay.Combat
 
         public void ResetForSandbox(int facingSign = 1)
         {
+            RestorePlatforms();
             motor.ResetMotion(facingSign);
             health.ResetFull();
             stamina.ResetFull();
             poise.ResetFull();
             _brain.ResetForSandbox(facingSign);
         }
-
         public void EquipOffhandShield(ShieldDataSO shield) => Equipment.EquipOffhandShield(ShieldSpec.FromAsset(shield));
-
         public void ToggleOffhandShield(ShieldDataSO shield)
             => EquipOffhandShield(Equipment.OffhandShield == null ? shield : null);
-
         public void CycleDebugBagWeight()
         {
             float weight = Equipment.ExtraBagWeight;

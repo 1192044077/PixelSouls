@@ -19,18 +19,16 @@ namespace PixelSoul.UI.DebugHud
         private readonly string[] _states = System.Enum.GetNames(typeof(CombatStateId));
         private readonly string[] _enemyStates = System.Enum.GetNames(typeof(EnemyStateId));
         private readonly string[] _tiers = System.Enum.GetNames(typeof(PixelSoul.Core.Combat.LoadTier));
-        private GUIStyle _label, _gold, _banner;
+        private GUIStyle _label, _gold, _banner, _prompt, _controls;
         private Texture2D _panel, _ink, _red, _teal, _ochre;
         private Vector3 _spawn;
         private Vector3[] _enemySpawns;
-        private Rigidbody2D _body;
         private float _parryUntil;
-        private const string Controls = "A/D Move | LMB Light | Shift+LMB Heavy | RMB Guard/Parry | Space Roll | R Heal | Q Swap Weapon | F1 Reset | F2 BagWeight | F3 ToggleShield";
+        private const string Controls = "A/D Move | W/K Jump | S+W Drop | LMB Light/Plunge | Shift+LMB Heavy | RMB Guard/Parry | Space Roll | E Interact | R Heal | Q Swap | F1 Reset | F2 Load | F3 Shield";
 
         private void Awake()
         {
             _spawn = player.transform.position;
-            _body = player.GetComponent<Rigidbody2D>();
             _enemySpawns = new Vector3[enemies.Length];
             for (int i = 0; i < enemies.Length; i++)
             {
@@ -63,8 +61,7 @@ namespace PixelSoul.UI.DebugHud
             if (input.DebugResetPressed)
             {
                 _parryUntil = 0;
-                player.transform.position = _spawn;
-                _body.position = _spawn;
+                player.TeleportTo(_spawn);
                 player.ResetForSandbox(1);
                 for (int i = 0; i < enemies.Length; i++) enemies[i].ResetForSandbox(_enemySpawns[i], -1);
             }
@@ -80,6 +77,8 @@ namespace PixelSoul.UI.DebugHud
                 _label.normal.textColor = WaldgeistColors.PrimaryText;
                 _gold = new GUIStyle(_label);
                 _gold.normal.textColor = WaldgeistColors.GoldAccent;
+                _prompt = new GUIStyle(_gold) { fontSize = 14, alignment = TextAnchor.MiddleCenter };
+                _controls = new GUIStyle(_label) { fontSize = 10, alignment = TextAnchor.MiddleCenter };
                 _banner = new GUIStyle(_label) { fontSize = 16, alignment = TextAnchor.MiddleCenter };
             }
 
@@ -94,8 +93,13 @@ namespace PixelSoul.UI.DebugHud
                 GUI.DrawTexture(new Rect(350, 16, 260, 30), _ink);
                 Label(350, 22, "PARRY! 1.5x VULNERABLE", _banner, 260);
             }
+            if (!string.IsNullOrEmpty(player.CurrentInteractPrompt))
+            {
+                GUI.DrawTexture(new Rect(360, 463, 240, 32), _ink);
+                Label(360, 470, player.CurrentInteractPrompt, _prompt, 240);
+            }
             GUI.DrawTexture(new Rect(12, 506, 936, 24), _ink);
-            Label(20, 509, Controls, _label, 920);
+            Label(20, 509, Controls, _controls, 920);
             GUI.matrix = old;
         }
 
@@ -117,14 +121,15 @@ namespace PixelSoul.UI.DebugHud
             Label(20, 102, "Flasks [R]");
             Number(108, 102, player.RemainingFlasks);
             Label(20, 120, _states[(int)player.CurrentStateId]);
-            Label(142, 120, "12 FPS   F");
+            Label(126, 120, player.IsOnOneWayPlatform ? "1-WAY" : player.IsGrounded ? "GROUND" : "AIR", _gold);
+            Label(192, 120, "12 FPS  F");
             Number(264, 120, player.CurrentStateFrame);
         }
 
         private void EnemyPanel(EnemyCombatController enemy, int y)
         {
             GUI.DrawTexture(new Rect(684, y, 264, 78), _panel);
-            Label(692, y + 4, "Ruin Sentinel", _gold);
+            Label(692, y + 4, enemy.DisplayName, _gold);
             Bar(692, y + 22, "HP", enemy.Health.Normalized, _red);
             Bar(692, y + 37, "POISE", enemy.Poise.CurrentPoise / enemy.Poise.MaxPoise, _ochre);
             if (enemy.IsParriedStagger) Label(692, y + 55, "PARRIED 1.5x!", _gold);
