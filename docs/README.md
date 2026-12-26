@@ -10,7 +10,8 @@
 | 文档 | 路径 | 定位与内容 |
 | :--- | :--- | :--- |
 | **Agent 工作约束** | [`AGENTS.md`](../AGENTS.md) | 全局硬约束、分层红线与按需文档路由（保持极简，常驻上下文开销低） |
-| **分阶段研发路线图** | [`docs/roadmap.md`](roadmap.md) | M0 → Phase 1A（平地战斗）→ Phase 1B（矮平台/落坑/防逃课）→ Phase 2（搜打撤）→ Phase 3（黑市三阶段） |
+| **分阶段研发路线图** | [`docs/roadmap.md`](roadmap.md) | M0 → Phase 1A（平地战斗）→ Phase 1B（矮平台/落坑/防逃课）→ Phase 1C（可玩 Demo）→ Phase 2（搜打撤）→ Phase 3（黑市三阶段） |
+| **Phase 1C 战斗优化与 Demo 验收手册** | [`docs/specs/phase1c_combat_design.md`](specs/phase1c_combat_design.md) | 双武器实装帧表、动作与命中反馈、场景路线、分批实施与试玩记录 |
 | **核心玩法设计文档（GDD）** | [`docs/gdd/core_design.md`](gdd/core_design.md) | 体验循环、类魂战斗四支柱、迷雾搜打撤与负重翻滚、黑市柜台轻经营、MVP 范围与三阶段演进 |
 | **总体架构设计** | [`docs/architecture/overview.md`](architecture/overview.md) | 架构选型依据、asmdef 分层依赖、`_Project` 目录规范、事件通信、场景流与测试护栏 |
 | **五大子系统设计** | [`docs/architecture/subsystems.md`](architecture/subsystems.md) | 类魂 2D 战斗引擎、离屏 3D→2D 对象池、迷雾搜打撤、黑市三阶段零重构架构、双层状态与存档 |

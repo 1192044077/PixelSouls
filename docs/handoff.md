@@ -8,13 +8,13 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Git Baseline**: Commit `f48bb24` on `master` (clean working tree; all `.meta` files tracked).
-- **Test & Console Health**: **`167 / 167` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**.
+- **Reference baseline**: `710fcb0` on `master` added this handoff after gameplay commit `f48bb24`. Check the current HEAD before starting a batch.
+- **Recorded baseline**: **`167 / 167` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**. Record fresh results for each implementation batch.
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
   - **Phase 1A**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
   - **Phase 1B**: Weight-decoupled jump (`0%/50%/100%` load identical `9.2` launch / `1.672u` peak), one-way platforms + `S+W/K` drop-through, stairs portal (`IInteractable`), enemy anti-cheese AI (`RangedThrow` + `RetreatToAnchor` + `IsBossFlatArenaOnly`), `Sandbox_Vertical.scene`.
-  - **Phase 1C-1 (Latest, `f48bb24`)**:
+  - **Phase 1C-1 (`f48bb24`)**:
     - Fixed run blur / sub-pixel jitter (`RigidbodyInterpolation2D.Interpolate` + `PixelQuadController` `[DefaultExecutionOrder(55)]` snapping `VisualQuad` to `1/64` pixel grid + `PixelCameraFollow2D` `[DefaultExecutionOrder(60)]`).
     - Smooth animation crossfade (`CrossFadeInFixedTime`), single-swing `Attack_Light_02`, `SwapWeaponState` (`Sheath → swap → Draw`).
     - Reworked Heavy Attacks (Straight Sword stepping lunge-slash, Greatsword overhead spin cleave).
@@ -95,7 +95,7 @@
 
 The user's current goal is to **polish animation, art assets, and game feel to build a genuinely fun playable 2D Soulslike demo** *before* moving to Phase 2 (Fog/Extraction/Bag Risk) and Phase 3 (Black Market Shop).
 
-Suggested modular batches (propose 1 batch at a time and confirm with the user first):
+Use the [Phase 1C combat and Demo acceptance guide](specs/phase1c_combat_design.md) for baseline frame data, playtest cases and proposed batches. Track 1 spans 1C-2 through 1C-4, Track 2 maps to 1C-5, and Track 3 maps to 1C-6. Start with 1C-2 in `Sandbox_Combat`. Confirm the file list and tests with the user before each implementation batch.
 
 1. **Track 1 — Combat Feel & Juice (Highest ROI)**:
    - Pixel-crisp hit sparks, guard/parry flashes, weapon swing trails (Waldgeist palette `#E3DDD1` / `#A6884A` / `#3B6D62`), and pixel-snapped micro screen shake in `Presentation` (driven purely by existing C# combat events).
