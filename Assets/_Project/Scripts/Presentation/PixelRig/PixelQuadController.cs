@@ -8,6 +8,7 @@ namespace PixelSoul.Presentation.PixelRig
     /// 严格锁定投影缩放为 (±4, 4, 1)，转身只翻转 Quad.localScale.x，严禁旋转离屏 3D 模型；
     /// 同时通过 MaterialPropertyBlock 驱动受击骨白闪光（零材质实例化泄漏）。
     /// </summary>
+    [DefaultExecutionOrder(55)]
     public sealed class PixelQuadController : MonoBehaviour
     {
         private static readonly int HitFlashAmountId = Shader.PropertyToID("_HitFlashAmount");
@@ -15,8 +16,11 @@ namespace PixelSoul.Presentation.PixelRig
         [SerializeField] private Transform quadTransform;
         [SerializeField] private MeshRenderer quadRenderer;
         [SerializeField] private float projectionScale = PixelConstants.QuadProjectionScale;
+        [SerializeField] private bool snapToPixelGrid = true;
 
         private MaterialPropertyBlock _propertyBlock;
+        private Vector3 _baseLocalPosition;
+        private bool _hasBaseLocalPosition;
         private float _hitFlashRemaining;
         private float _hitFlashDuration;
         private int _facingSign = 1;
@@ -27,6 +31,7 @@ namespace PixelSoul.Presentation.PixelRig
         {
             quadTransform = targetQuad;
             quadRenderer = targetRenderer;
+            CacheBaseLocalPosition();
             ApplyScale();
         }
 
@@ -37,7 +42,15 @@ namespace PixelSoul.Presentation.PixelRig
                 quadRenderer = quadTransform.GetComponent<MeshRenderer>();
 
             _propertyBlock = new MaterialPropertyBlock();
+            CacheBaseLocalPosition();
             ApplyScale();
+        }
+
+        private void CacheBaseLocalPosition()
+        {
+            if (quadTransform == null) return;
+            _baseLocalPosition = quadTransform.localPosition;
+            _hasBaseLocalPosition = true;
         }
 
         private void OnValidate() => projectionScale = PixelConstants.QuadProjectionScale;
@@ -66,6 +79,21 @@ namespace PixelSoul.Presentation.PixelRig
                 ClearFlash();
             else
                 SetHitFlash(normalized);
+        }
+
+        private void LateUpdate()
+        {
+            if (!snapToPixelGrid || quadTransform == null || quadTransform.parent == null)
+                return;
+
+            if (!_hasBaseLocalPosition)
+                CacheBaseLocalPosition();
+
+            const float ppu = PixelConstants.PixelsPerUnit;
+            Vector3 world = quadTransform.parent.TransformPoint(_baseLocalPosition);
+            world.x = Mathf.Round(world.x * ppu) / ppu;
+            world.y = Mathf.Round(world.y * ppu) / ppu;
+            quadTransform.position = world;
         }
 
         public void SetFacing(int facingSign)

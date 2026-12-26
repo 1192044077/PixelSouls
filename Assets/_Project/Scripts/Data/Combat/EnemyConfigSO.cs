@@ -37,6 +37,11 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(0f)] private float throwDamage = 14f;
         [SerializeField, Min(0f)] private float throwPoiseDamage = 12f;
         [SerializeField, Min(0f)] private float retreatArriveTolerance = .25f;
+        [SerializeField, Min(0f)] private float crouchFrontDetectRange = 3.6f;
+        [SerializeField, Min(0f)] private float crouchBackDetectRange = 1.6f;
+
+        public float CrouchFrontDetectRange => crouchFrontDetectRange;
+        public float CrouchBackDetectRange => crouchBackDetectRange;
 
         public bool IsBossFlatArenaOnly => isBossFlatArenaOnly;
         public EnemyAntiCheeseMode AntiCheeseMode => antiCheeseMode;
@@ -95,6 +100,8 @@ namespace PixelSoul.Data.Combat
             throwDamage = Mathf.Max(0f, Finite(throwDamage));
             throwPoiseDamage = Mathf.Max(0f, Finite(throwPoiseDamage));
             retreatArriveTolerance = Mathf.Max(0f, Finite(retreatArriveTolerance));
+            crouchFrontDetectRange = Mathf.Clamp(Finite(crouchFrontDetectRange), 0f, detectRange);
+            crouchBackDetectRange = Mathf.Clamp(Finite(crouchBackDetectRange), 0f, crouchFrontDetectRange);
         }
     }
 }

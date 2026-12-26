@@ -117,10 +117,7 @@ namespace PixelSoul.Gameplay.Combat.States
             {
                 if (buffer.TryConsume(InputCommandType.Roll, now) && Brain.TryStartRoll()) return true;
                 if (buffer.TryConsume(InputCommandType.SwapWeapon, now) && Brain.TrySwapWeapon())
-                {
-                    Brain.ReturnToLocomotion();
                     return true;
-                }
             }
 
             if (IsHeavy || CurrentFrame < CurrentStep.ComboCancelFromFrame ||

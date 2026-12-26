@@ -50,6 +50,7 @@ namespace PixelSoul.Gameplay.Enemy
         private readonly EnemyAntiCheeseMode _mode;
         private readonly float _threshold, _grace, _throwRange, _throwCooldown, _retreatTol;
         private readonly float _projectileSpeed, _throwDamage, _throwPoise;
+        private readonly float _crouchFrontDetect, _crouchBackDetect;
         private readonly int _windup, _recovery;
         private double _verticalCheeseElapsed;
         public float ThrowCooldownRemaining { get; private set; }
@@ -98,6 +99,7 @@ namespace PixelSoul.Gameplay.Enemy
             Poise = new PoiseModel(config?.MaxPoise ?? 35f, config?.PoiseRegenDelay ?? 3.5f,
                 config?.PoiseRegenPerSecond ?? 12f);
             (_speed, _detect) = (config?.MoveSpeed ?? 2.4f, config?.DetectRange ?? 7.5f);
+            (_crouchFrontDetect, _crouchBackDetect) = (config?.CrouchFrontDetectRange ?? 3.6f, config?.CrouchBackDetectRange ?? 1.6f);
             (_range, _spacing) = (config?.AttackRange ?? 1.65f, config?.PreferredSpacing ?? 1.35f);
             (_damage, _poiseDamage) = (config?.BaseDamage ?? 20f, config?.BasePoiseDamage ?? 20f);
             (_stagger, _parried) = (config?.StaggerDuration ?? .7f, config?.ParriedStaggerDuration ?? 1.4f);
@@ -131,9 +133,9 @@ namespace PixelSoul.Gameplay.Enemy
             OnActionStarted?.Invoke(action, true);
         }
         public float StepFixed(float fixedDt, float targetDeltaX, bool targetAlive)
-            => StepFixed(fixedDt, targetDeltaX, targetAlive, 0f, 0f);
+            => StepFixed(fixedDt, targetDeltaX, targetAlive, 0f, 0f, false);
         public float StepFixed(float fixedDt, float targetDeltaX, bool targetAlive, float targetDeltaY,
-            float homeDeltaX = 0f)
+            float homeDeltaX = 0f, bool targetCrouching = false)
         {
             Motion.Step(fixedDt, out float dt);
             if (dt <= 0f || Health.IsDead) return 0f;
@@ -163,7 +165,7 @@ namespace PixelSoul.Gameplay.Enemy
                 case Recover:
                     if (_elapsed + 1e-6 >= _recover) Enter(Idle, "Idle");
                     break;
-                default: TrackHeight(dt, targetDeltaX, targetDeltaY, targetAlive, homeDeltaX); break;
+                default: TrackHeight(dt, targetDeltaX, targetDeltaY, targetAlive, homeDeltaX, targetCrouching); break;
             }
             return dt;
         }
@@ -171,10 +173,16 @@ namespace PixelSoul.Gameplay.Enemy
         {
             if (dx != 0f && Motion.SetFacing(dx < 0f ? -1 : 1)) OnFacingChanged?.Invoke(FacingSign);
         }
-
-        private void TrackHeight(float dt, float dx, float dy, bool alive, float home)
+        private float EffectiveDetectRange(float dx, bool targetCrouching)
         {
-            bool detected = alive && Math.Abs(dx) <= _detect;
+            if (CurrentStateId != Idle || !targetCrouching) return _detect;
+            bool inFront = dx == 0f || (dx > 0f ? 1 : -1) == FacingSign;
+            return inFront ? _crouchFrontDetect : _crouchBackDetect;
+        }
+        private void TrackHeight(float dt, float dx, float dy, bool alive, float home, bool targetCrouching)
+        {
+            float detectRange = EffectiveDetectRange(dx, targetCrouching);
+            bool detected = alive && Math.Abs(dx) <= detectRange;
             bool elevated = Math.Abs(dy) > _threshold && _mode != EnemyAntiCheeseMode.None;
             if (!detected || !elevated) _verticalCheeseElapsed = 0;
             if (CurrentStateId == Retreat && detected && !elevated)
@@ -185,7 +193,7 @@ namespace PixelSoul.Gameplay.Enemy
             }
             if (CurrentStateId != Retreat)
             {
-                if (!detected || !elevated) { Track(dx, alive); return; }
+                if (!detected || !elevated) { Track(dx, alive, detectRange); return; }
                 Face(dx);
                 if (CurrentStateId != Idle) Enter(Idle, "Idle");
                 _verticalCheeseElapsed += dt;
@@ -205,11 +213,10 @@ namespace PixelSoul.Gameplay.Enemy
             if (CurrentStateId != Retreat) Enter(Retreat, "Run");
             Motion.SetDesiredMoveVelocity(FacingSign * Math.Min(_speed, Math.Abs(home) / dt));
         }
-
-        private void Track(float dx, bool alive)
+        private void Track(float dx, bool alive, float detectRange)
         {
             float distance = Math.Abs(dx);
-            if (!alive || !(distance <= _detect))
+            if (!alive || !(distance <= detectRange))
             {
                 if (CurrentStateId != Idle) Enter(Idle, "Idle");
                 return;

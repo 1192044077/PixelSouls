@@ -226,6 +226,7 @@ namespace PixelSoul.Editor.Setup
 
             AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
 
+            AnimationClip crouchIdleClip = null, walkClip = null;
             var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>();
             for (int i = 0; i < m.clips.Length; i++)
             {
@@ -233,6 +234,8 @@ namespace PixelSoul.Editor.Setup
                 AnimationClip snsClip = LoadClip(spec.baseFbxPath);
                 AnimationClip gsClip = LoadClip(spec.overrideFbxPath);
                 if (snsClip == null || gsClip == null) throw new FileNotFoundException(spec.state);
+                if (spec.state == "CrouchIdle") crouchIdleClip = snsClip;
+                if (spec.state == "Walk") walkClip = snsClip;
                 AnimatorState st = null;
                 foreach (var child in sm.states)
                     if (child.state.name == spec.state) st = child.state;
@@ -243,6 +246,8 @@ namespace PixelSoul.Editor.Setup
                 if (snsClip != null && gsClip != null)
                     overrides.Add(new KeyValuePair<AnimationClip, AnimationClip>(snsClip, gsClip));
             }
+            if (crouchIdleClip != null && walkClip != null)
+                EnsureCrouchWalkBlendState(ctrl, sm, crouchIdleClip, walkClip, m.clips.Length);
             EditorUtility.SetDirty(ctrl);
 
             AnimatorOverrideController aoc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(m.overrideControllerPath);
@@ -258,6 +263,35 @@ namespace PixelSoul.Editor.Setup
             aoc.ApplyOverrides(overrides);
             EditorUtility.SetDirty(aoc);
             return ctrl;
+        }
+
+        private static void EnsureCrouchWalkBlendState(AnimatorController ctrl, AnimatorStateMachine sm,
+            AnimationClip crouchIdle, AnimationClip walk, int index)
+        {
+            if (System.Array.FindIndex(ctrl.parameters, p => p.name == "CrouchBlend") < 0)
+                ctrl.AddParameter(new AnimatorControllerParameter
+                    { name = "CrouchBlend", type = AnimatorControllerParameterType.Float, defaultFloat = 0.45f });
+            AnimatorState st = null;
+            foreach (var child in sm.states)
+                if (child.state.name == "CrouchWalk") st = child.state;
+            if (st == null) st = sm.AddState("CrouchWalk", new Vector3(260f, index * 48f, 0f));
+            var tree = st.motion as BlendTree;
+            if (tree == null)
+            {
+                tree = new BlendTree { name = "CrouchWalkTree", hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(tree, ctrl);
+                st.motion = tree;
+            }
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "CrouchBlend";
+            tree.useAutomaticThresholds = false;
+            tree.children = new[]
+            {
+                new ChildMotion { motion = crouchIdle, threshold = 0f, timeScale = 1f },
+                new ChildMotion { motion = walk, threshold = 1f, timeScale = 0.9f }
+            };
+            EditorUtility.SetDirty(tree);
+            EditorUtility.SetDirty(st);
         }
 
         private static void BuildHeroPrefab(Character c, Dictionary<string, Material> materials,

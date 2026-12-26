@@ -133,9 +133,8 @@ namespace PixelSoul.Tests.EditMode
             }
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void PlungeCommitsHitsOnContactAndCancelsOnFrameSix(bool heavy)
+        [Test]
+        public void PlungeCommitsHitsOnContactAndCancelsOnFrameSix()
         {
             var scanner = new Scanner();
             var weapon = new WeaponSpec("sword", "Sword", WeaponArchetype.StraightSword, 20f, 15f, 0f, 0f, null, null);
@@ -145,7 +144,7 @@ namespace PixelSoul.Tests.EditMode
             brain.OnHitstopStarted += stops.Add;
             brain.OnActionStarted += (name, _) => actions.Add(name);
             brain.UpdateGroundState(false, false, 5f, 5f);
-            Press(brain, new RawCombatInputState(mouseLeftPressed: true, shiftHeld: heavy));
+            Press(brain, new RawCombatInputState(mouseLeftPressed: true, shiftHeld: true));
             Assert.AreEqual(CombatStateId.PlungeAttack, brain.CurrentStateId);
             Assert.AreEqual(80f, brain.Stamina.CurrentStamina);
             Assert.AreEqual(0f, brain.Motion.CurrentVelocityY);
@@ -183,7 +182,7 @@ namespace PixelSoul.Tests.EditMode
         {
             var brain = new PlayerCombatBrain(null, null);
             brain.UpdateGroundState(false, false, .3f, .3f);
-            Press(brain, new RawCombatInputState(mouseLeftPressed: true));
+            Press(brain, new RawCombatInputState(mouseLeftPressed: true, shiftHeld: true));
             Assert.AreEqual(CombatStateId.Locomotion, brain.CurrentStateId);
             brain.UpdateGroundState(false, false, .35f, .35f);
             brain.StepFixed(.02f);
@@ -196,7 +195,7 @@ namespace PixelSoul.Tests.EditMode
             // Default +Infinity airHeight (e.g. pit without floor hit) must preserve plunge eligibility.
             brain.UpdateGroundState(false, false, 3f);
             Assert.IsTrue(float.IsPositiveInfinity(brain.Motion.CurrentAirHeight));
-            Press(brain, new RawCombatInputState(mouseLeftPressed: true));
+            Press(brain, new RawCombatInputState(mouseLeftPressed: true, shiftHeld: true));
             Assert.AreEqual(CombatStateId.PlungeAttack, brain.CurrentStateId);
         }
 
@@ -221,7 +220,7 @@ namespace PixelSoul.Tests.EditMode
         [TestCase(InputCommandType.Roll, CombatStateId.Roll)]
         [TestCase(InputCommandType.Parry, CombatStateId.GuardParry)]
         [TestCase(InputCommandType.Heal, CombatStateId.Heal)]
-        [TestCase(InputCommandType.SwapWeapon, CombatStateId.Locomotion)]
+        [TestCase(InputCommandType.SwapWeapon, CombatStateId.SwapWeapon)]
         public void GroundCommandsRemainBufferedUntilContact(InputCommandType command, CombatStateId expected)
         {
             var sword = new WeaponSpec("sword", "Sword", WeaponArchetype.StraightSword, 20f, 15f, 0f, 0f, null, null);
@@ -236,7 +235,13 @@ namespace PixelSoul.Tests.EditMode
             brain.StepFixed(.02f);
             Assert.AreEqual(expected, brain.CurrentStateId);
             Assert.IsFalse(brain.InputBuffer.HasBuffered(command, brain.InputClockTime));
-            if (command == InputCommandType.SwapWeapon) Assert.AreEqual(WeaponSlot.Secondary, brain.Equipment.ActiveSlot);
+            if (command == InputCommandType.SwapWeapon)
+            {
+                brain.StepFixed(3 * Frame);
+                Assert.AreEqual(WeaponSlot.Secondary, brain.Equipment.ActiveSlot);
+                brain.StepFixed(3 * Frame);
+                Assert.AreEqual(CombatStateId.Locomotion, brain.CurrentStateId);
+            }
         }
 
         [Test]
@@ -247,7 +252,7 @@ namespace PixelSoul.Tests.EditMode
                 null, null, plungeAttackStep: step);
             var brain = new PlayerCombatBrain(null, new PlayerEquipmentModel(sword));
             brain.UpdateGroundState(false, false, 4f, 4f);
-            Press(brain, new RawCombatInputState(gamepadRBPressed: true));
+            Press(brain, new RawCombatInputState(gamepadRT: 1f));
             brain.StepFixed(2 * Frame);
             brain.UpdateGroundState(true, false, 0f);
             brain.StepFixed(.02f);

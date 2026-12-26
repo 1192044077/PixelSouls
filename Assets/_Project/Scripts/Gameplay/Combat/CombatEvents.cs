@@ -8,7 +8,7 @@ using static PixelSoul.Gameplay.Combat.CombatMath;
 
 namespace PixelSoul.Gameplay.Combat
 {
-    public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7 }
+    public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7, AirAttack = 8, SwapWeapon = 9 }
     public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, HardLanding = 3 }
     public enum WeaponSlot { Primary = 0, Secondary = 1 }
 
@@ -20,7 +20,14 @@ namespace PixelSoul.Gameplay.Combat
             => new AttackStepSpec("PlungeLand", 0, 3, 6, 9, 6, 1.8f, hitstopDuration: .11f,
                 poiseDamageMultiplier: 1.8f, knockbackImpulse: 3.2f, canBeParried: false,
                 hitboxOffset: new Vector2(.4f, .45f), hitboxSize: new Vector2(1.7f, 1.2f),
-                slashVfxId: "slash.plunge");
+                slashVfxId: "vfx.slash.plunge");
+
+        public static AttackStepSpec CreateDefaultAirAttackStep(WeaponArchetype archetype)
+            => archetype == WeaponArchetype.Greatsword
+                ? new AttackStepSpec("AirAttack", 3, 2, 4, 9, 9, 1.05f, 22f, .085f, 0f, 1.1f, 0, 0, 3.8f, true,
+                    new Vector2(1.15f, .75f), new Vector2(1.9f, 1.3f), "vfx.slash.greatsword")
+                : new AttackStepSpec("AirAttack", 2, 2, 3, 7, 7, .95f, 14f, .05f, 0f, .9f, 0, 0, 2.2f, true,
+                    new Vector2(.9f, .7f), new Vector2(1.4f, 1.1f), "vfx.slash.straight");
     }
 
     public interface IHitboxScanner
@@ -216,6 +223,10 @@ namespace PixelSoul.Gameplay.Combat
         public int PlungeWindupFrames { get; }
         public float PlungeFallSpeed { get; }
         public float PlungeStaminaCost { get; }
+        public float CrouchMoveSpeedMultiplier { get; }
+        public int SwapSheathFrames { get; }
+        public int SwapDrawFrames { get; }
+        public float AirAttackStaminaCost { get; }
         public float MaxHealth { get; }
         public float MaxStamina { get; }
         public float StaminaRegenPerSecond { get; }
@@ -260,6 +271,10 @@ namespace PixelSoul.Gameplay.Combat
             PlungeWindupFrames = Math.Max(1, a?.PlungeWindupFrames ?? 2);
             PlungeFallSpeed = Math.Max(1f, Positive(a?.PlungeFallSpeed ?? 14.5f));
             PlungeStaminaCost = Math.Max(0f, Positive(a?.PlungeStaminaCost ?? 20f));
+            CrouchMoveSpeedMultiplier = Math.Min(1f, Positive(a?.CrouchMoveSpeedMultiplier ?? .45f));
+            SwapSheathFrames = Math.Max(1, a?.SwapSheathFrames ?? 3);
+            SwapDrawFrames = Math.Max(1, a?.SwapDrawFrames ?? 3);
+            AirAttackStaminaCost = Math.Max(0f, Positive(a?.AirAttackStaminaCost ?? 14f));
             MaxHealth = Math.Max(1f, Positive(a?.MaxHealth ?? 100f));
             MaxStamina = Math.Max(1f, Positive(a?.MaxStamina ?? 100f));
             StaminaRegenPerSecond = Positive(a?.StaminaRegenPerSecond ?? 32f);

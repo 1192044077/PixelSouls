@@ -42,6 +42,15 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(1)] private int plungeWindupFrames = 2;
         [SerializeField, Min(1f)] private float plungeFallSpeed = 14.5f;
         [SerializeField, Min(0f)] private float plungeStaminaCost = 20f;
+        [SerializeField, Range(0f, 1f)] private float crouchMoveSpeedMultiplier = 0.45f;
+        [SerializeField, Min(1)] private int swapSheathFrames = 3;
+        [SerializeField, Min(1)] private int swapDrawFrames = 3;
+        [SerializeField, Min(0f)] private float airAttackStaminaCost = 14f;
+
+        public float CrouchMoveSpeedMultiplier => crouchMoveSpeedMultiplier;
+        public int SwapSheathFrames => swapSheathFrames;
+        public int SwapDrawFrames => swapDrawFrames;
+        public float AirAttackStaminaCost => airAttackStaminaCost;
 
         public float JumpVelocity => jumpVelocity;
         public float Gravity => gravity;
@@ -122,6 +131,10 @@ namespace PixelSoul.Data.Combat
             plungeWindupFrames = Mathf.Max(1, plungeWindupFrames);
             plungeFallSpeed = Mathf.Max(1f, Finite(plungeFallSpeed));
             plungeStaminaCost = Mathf.Max(0f, Finite(plungeStaminaCost));
+            crouchMoveSpeedMultiplier = Mathf.Clamp01(Finite(crouchMoveSpeedMultiplier));
+            swapSheathFrames = Mathf.Max(1, swapSheathFrames);
+            swapDrawFrames = Mathf.Max(1, swapDrawFrames);
+            airAttackStaminaCost = Mathf.Max(0f, Finite(airAttackStaminaCost));
         }
     }
 }

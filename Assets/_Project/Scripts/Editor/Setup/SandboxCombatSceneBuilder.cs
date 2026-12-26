@@ -85,6 +85,7 @@ namespace PixelSoul.Editor.Setup
             var body = root.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Dynamic;
             body.gravityScale = 0;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.constraints = RigidbodyConstraints2D.FreezeRotation | RigidbodyConstraints2D.FreezePositionY;
             var capsule = root.AddComponent<CapsuleCollider2D>();
             capsule.size = new Vector2(.65f, 1.55f);

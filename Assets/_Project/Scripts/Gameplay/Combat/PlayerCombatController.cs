@@ -37,6 +37,7 @@ namespace PixelSoul.Gameplay.Combat
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[16];
         public bool IsGrounded => _brain?.Motion.IsGrounded ?? true;
         public bool IsOnOneWayPlatform => _brain?.Motion.IsOnOneWayPlatform ?? false;
+        public bool IsCrouching => _brain != null && _brain.IsCrouching;
         public string CurrentInteractPrompt { get; private set; } = string.Empty;
         public event Action<Vector2> OnTeleported;
         private IPlayerInputSource _inputSource;

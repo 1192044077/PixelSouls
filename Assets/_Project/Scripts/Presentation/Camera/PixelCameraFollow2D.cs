@@ -5,6 +5,7 @@ using UnityEngine;
 // The singular namespace Camera would shadow UnityEngine.Camera in PixelRig.
 namespace PixelSoul.Presentation.Cameras
 {
+    [DefaultExecutionOrder(60)]
     public sealed class PixelCameraFollow2D : MonoBehaviour
     {
         [SerializeField] private Transform target = null;

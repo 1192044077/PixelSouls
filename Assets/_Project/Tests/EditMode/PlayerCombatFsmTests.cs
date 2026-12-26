@@ -199,13 +199,14 @@ namespace PixelSoul.Tests.EditMode
             _brain.OnWeaponEquipped += _ => swaps++;
             e.SetLoadout(_sword, _great, 40);
             Tick(light: true); Tick(5, swap: true); State(Attack);
-            Tick(); State(Locomotion);
-            Assert.AreSame(_great, e.ActiveWeapon);
+            Tick(); State(SwapWeapon);
+            Tick(3); Assert.AreSame(_great, e.ActiveWeapon);
+            Tick(3); State(Locomotion);
             Assert.AreEqual(22, e.TotalLoadWeight);
             Assert.AreEqual(LoadTier.Medium, e.CurrentLoadTier);
             e.SetExtraBagWeight(10);
             Assert.AreEqual(LoadTier.Heavy, e.CurrentLoadTier);
-            Tick(swap: true);
+            Tick(swap: true); Tick(6);
             Assert.AreEqual(32, e.TotalLoadWeight);
             e.SetExtraBagWeight(float.NaN);
             Assert.AreEqual(22, e.TotalLoadWeight);
@@ -250,15 +251,15 @@ namespace PixelSoul.Tests.EditMode
             Tick(2, roll: true, guard: true); Tick(7, guard: true); Tick(guard: true); Assert.IsFalse(_brain.CurrentState.IsParryWindowActive);
         }
 
-        [TestCase(Attack), TestCase(Roll), TestCase(Heal), TestCase(Locomotion)]
+        [TestCase(Attack), TestCase(Roll), TestCase(Heal), TestCase(SwapWeapon)]
         public void GuardCancelsAfterWindow(CombatStateId next)
         {
             _brain.Equipment.SetLoadout(_sword, _great, 40);
             Tick(guard: true);
-            Tick(guard: true, heavy: next == Attack, roll: next == Roll, heal: next == Heal, swap: next == Locomotion);
+            Tick(guard: true, heavy: next == Attack, roll: next == Roll, heal: next == Heal, swap: next == SwapWeapon);
             State(GuardParry);
             Tick(guard: true); State(next);
-            if (next == Locomotion) Assert.AreSame(_great, _brain.Equipment.ActiveWeapon);
+            if (next == SwapWeapon) { Tick(3); Assert.AreSame(_great, _brain.Equipment.ActiveWeapon); }
         }
 
         [Test] public void GuardDrainBreakAndRestagger()

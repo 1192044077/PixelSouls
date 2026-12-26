@@ -39,7 +39,8 @@ namespace PixelSoul.Editor.Setup
                 ("jumpVelocity", 9.2f), ("gravity", 24f), ("fallGravityMultiplier", 1.45f), ("maxFallSpeed", 16f),
                 ("coyoteTimeSeconds", .08f), ("dropThroughDuration", .25f), ("hardLandingHeightThreshold", 3.5f),
                 ("hardLandingRecoveryDuration", .35f), ("plungeMinAirHeight", .35f), ("plungeWindupFrames", 2),
-                ("plungeFallSpeed", 14.5f), ("plungeStaminaCost", 20f),
+                ("plungeFallSpeed", 14.5f), ("plungeStaminaCost", 20f), ("crouchMoveSpeedMultiplier", .45f),
+                ("swapSheathFrames", 3), ("swapDrawFrames", 3), ("airAttackStaminaCost", 14f),
                 ("maxHealth", 100f), ("maxStamina", 100f), ("staminaRegenPerSecond", 32f),
                 ("staminaRegenDelay", .6f), ("exhaustedRegenDelay", 1f), ("maxStaminaDebt", -25f),
                 ("guardStaminaRegenMultiplier", .25f), ("guardStaminaDrainFactor", .85f),
@@ -133,12 +134,13 @@ namespace PixelSoul.Editor.Setup
                 ("id", "enemy.ruin_sentinel.throw"), ("displayName", "Ruin Sentinel [Throw]"),
                 ("attackPatterns", new[] { fast, slow }), ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
                 ("verticalCheeseThreshold", 1.15f), ("verticalCheeseGraceSeconds", .65f),
-                ("throwRange", 9.5f), ("throwCooldownSeconds", 2f));
+                ("throwRange", 9.5f), ("throwCooldownSeconds", 2f),
+                ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", 1.6f));
             Asset<EnemyConfigSO>(path + "_Retreat",
                 ("id", "enemy.ruin_sentinel.retreat"), ("displayName", "Ruin Sentinel [Retreat]"),
                 ("attackPatterns", new[] { fast, slow }), ("antiCheeseMode", (int)EnemyAntiCheeseMode.RetreatToAnchor),
                 ("verticalCheeseThreshold", 1.15f), ("verticalCheeseGraceSeconds", .65f),
-                ("retreatArriveTolerance", .25f));
+                ("retreatArriveTolerance", .25f), ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", 1.6f));
         }
 
         private static AttackStepSO Step(string name, string vfx, string state, int windup, int active,

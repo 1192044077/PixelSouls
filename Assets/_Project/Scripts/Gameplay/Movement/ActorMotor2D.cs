@@ -205,7 +205,11 @@ namespace PixelSoul.Gameplay.Movement
         public event Action<int> OnFacingChanged;
         public event Action<float> OnHitstopTriggered;
 
-        private void Awake() => TryGetComponent(out _body);
+        private void Awake()
+        {
+            if (TryGetComponent(out _body) && _body.bodyType == RigidbodyType2D.Dynamic)
+                _body.interpolation = RigidbodyInterpolation2D.Interpolate;
+        }
 
         public void Initialize(float damping)
         {

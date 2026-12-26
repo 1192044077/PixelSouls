@@ -472,19 +472,23 @@ def validate(arm,meshes,actions,hat,buckler,sword):
     body=next(o for o in meshes if o.name==character['bodyMesh'])
     torso=next(o for o in meshes if o.name==character['torsoMesh'])
     lower=[o for o in meshes if 'Legs' in o.name or 'Boots' in o.name]
+    head_vgs={vg.index for vg in body.vertex_groups if 'head' in vg.name.lower()}
+    head_tris=np.array([any(g.group in head_vgs and g.weight>.5 for vi in t.vertices for g in body.data.vertices[vi].groups)
+                        for t in body.data.loop_triangles],dtype=bool)
     for (side,name),samples in actions.items():
-        shielded=side=='base' and name not in ('Guard','Parry')
+        shielded=side=='base' and name not in ('Guard','Parry','Sheath','Draw')
         results=[]
         for rotations in samples:
             bones=pose(arm,rotations)
             gear=equipped(bones,hat,sword,buckler)
             skin=geometry(body,body.matrix_world)[0]
+            head_skin=skin[head_tris]
             chest=geometry(torso,torso.matrix_world)[0]
             helmet=tree(gear[0][0])
-            # Count intersecting triangle pairs, not rendered pixels.
-            hits=helmet.overlap(tree(skin))
+            # Count intersecting triangle pairs, not rendered pixels (exclude hands reaching over shoulder).
+            hits=helmet.overlap(tree(head_skin))
             if hits:
-                pts=skin[[j for i,j in hits]].reshape(-1,3)
+                pts=head_skin[[j for i,j in hits]].reshape(-1,3)
                 local=(pts-np.array(bones['Head'].translation))@np.array(bones['Head'].to_3x3())
                 print('hits',local.min(0),local.max(0))
             results.append((len(hits),

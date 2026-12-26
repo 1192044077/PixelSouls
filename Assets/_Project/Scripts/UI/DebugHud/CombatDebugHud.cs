@@ -24,7 +24,7 @@ namespace PixelSoul.UI.DebugHud
         private Vector3 _spawn;
         private Vector3[] _enemySpawns;
         private float _parryUntil;
-        private const string Controls = "A/D Move | W/K Jump | S+W Drop | LMB Light/Plunge | Shift+LMB Heavy | RMB Guard/Parry | Space Roll | E Interact | R Heal | Q Swap | F1 Reset | F2 Load | F3 Shield";
+        private const string Controls = "A/D Move | S Crouch | W/K Jump | S+W Drop | LMB Light/Air | Shift+LMB Heavy/Plunge | RMB Guard/Parry | Space Roll | Q Swap | E Stairs | R Heal | F1-F3";
 
         private void Awake()
         {
@@ -33,8 +33,8 @@ namespace PixelSoul.UI.DebugHud
             for (int i = 0; i < enemies.Length; i++)
             {
                 _enemySpawns[i] = enemies[i].transform.position;
-                // The enemy brain defaults to +1. Face the player before its Start broadcasts.
-                enemies[i].ResetForSandbox(_enemySpawns[i], -1);
+                // Apply serialized initial facing (supports stealth back-turned sentinels).
+                enemies[i].ResetForSandbox(_enemySpawns[i], enemies[i].InitialFacingSign);
             }
             _panel = Swatch(WaldgeistColors.PanelBackground);
             _ink = Swatch(WaldgeistColors.OutlineAndFog);
@@ -63,7 +63,7 @@ namespace PixelSoul.UI.DebugHud
                 _parryUntil = 0;
                 player.TeleportTo(_spawn);
                 player.ResetForSandbox(1);
-                for (int i = 0; i < enemies.Length; i++) enemies[i].ResetForSandbox(_enemySpawns[i], -1);
+                for (int i = 0; i < enemies.Length; i++) enemies[i].ResetForSandbox(_enemySpawns[i], enemies[i].InitialFacingSign);
             }
             if (input.DebugCycleLoadPressed) player.CycleDebugBagWeight();
         }
@@ -121,9 +121,21 @@ namespace PixelSoul.UI.DebugHud
             Label(20, 102, "Flasks [R]");
             Number(108, 102, player.RemainingFlasks);
             Label(20, 120, _states[(int)player.CurrentStateId]);
-            Label(126, 120, player.IsOnOneWayPlatform ? "1-WAY" : player.IsGrounded ? "GROUND" : "AIR", _gold);
+            bool hidden = player.IsCrouching && AllEnemiesIdle();
+            string stance = player.IsCrouching ? (hidden ? "STEALTH" : "CROUCH") :
+                player.IsOnOneWayPlatform ? "1-WAY" : player.IsGrounded ? "GROUND" : "AIR";
+            Label(126, 120, stance, _gold);
             Label(192, 120, "12 FPS  F");
             Number(264, 120, player.CurrentStateFrame);
+        }
+
+        private bool AllEnemiesIdle()
+        {
+            if (enemies == null) return true;
+            for (int i = 0; i < enemies.Length; i++)
+                if (enemies[i] && enemies[i].CurrentStateId != EnemyStateId.Idle && enemies[i].CurrentStateId != EnemyStateId.Dead)
+                    return false;
+            return true;
         }
 
         private void EnemyPanel(EnemyCombatController enemy, int y)

@@ -59,7 +59,7 @@ namespace PixelSoul.Editor.Setup
             var player = Actor("PlayerRoot", -4.5f, pool, hero, material, null).GetComponent<PlayerCombatController>();
             var enemies = new[]
             {
-                Actor("Enemy_RuinSentinel_Throw", 1.5f, pool, hero, material, player.transform)
+                Actor("Enemy_RuinSentinel_Throw", 3.2f, pool, hero, material, player.transform)
                     .GetComponent<EnemyCombatController>(),
                 Actor("Enemy_RuinSentinel_Retreat", 8.2f, pool, hero, material, player.transform, "#7A6A58")
                     .GetComponent<EnemyCombatController>()
@@ -95,6 +95,7 @@ namespace PixelSoul.Editor.Setup
             var body = root.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Dynamic;
             body.gravityScale = 0;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.constraints = RigidbodyConstraints2D.FreezeRotation;
             if (isPlayer) body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             else body.constraints |= RigidbodyConstraints2D.FreezePositionY;
@@ -137,8 +138,9 @@ namespace PixelSoul.Editor.Setup
             else
             {
                 enemy = root.AddComponent<EnemyCombatController>();
+                int initFacing = name == "Enemy_RuinSentinel_Throw" ? 1 : -1;
                 Set(enemy, ("enemyConfig", DataAsset<EnemyConfigSO>("Enemies/" + name)),
-                    ("target", target), ("hitbox", hit), ("hurtbox", hurtbox));
+                    ("target", target), ("hitbox", hit), ("hurtbox", hurtbox), ("initialFacingSign", initFacing));
             }
 
             var visual = Child(root.transform, "VisualRoot");

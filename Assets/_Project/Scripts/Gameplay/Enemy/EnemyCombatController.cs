@@ -21,6 +21,8 @@ namespace PixelSoul.Gameplay.Enemy
         [SerializeField] private CombatHurtbox2D hurtbox = null;
         [SerializeField, Min(0f)] private float recoverDuration = .45f;
         [SerializeField, Min(0f)] private float attackCooldown = .45f;
+        [SerializeField] private int initialFacingSign = -1;
+        public int InitialFacingSign => initialFacingSign < 0 ? -1 : 1;
         private IDamageable _targetActor;
         private EnemyCombatBrain _brain;
         private ActorMotor2D _motor;
@@ -135,6 +137,14 @@ namespace PixelSoul.Gameplay.Enemy
             if (CurrentStateId == EnemyStateId.Idle) OnActionStarted?.Invoke("Idle", true);
         }
 
+        private bool TargetCrouching()
+        {
+            var actor = (_targetActor as CombatHurtbox2D)?.Owner ?? _targetActor;
+            if (actor is PlayerCombatController player) return player.IsCrouching;
+            if (actor is PlayerCombatBrain brain) return brain.IsCrouching;
+            return false;
+        }
+
         private void FixedUpdate()
         {
             var motion = _brain.Motion;
@@ -145,7 +155,7 @@ namespace PixelSoul.Gameplay.Enemy
             float dx = target ? target.position.x - _body.position.x : 0f;
             float dy = target ? target.position.y - _body.position.y : 0f;
             float homeDx = _homeX - _body.position.x;
-            _poise.Tick(_brain.StepFixed(Time.fixedDeltaTime, dx, TargetAlive(), dy, homeDx));
+            _poise.Tick(_brain.StepFixed(Time.fixedDeltaTime, dx, TargetAlive(), dy, homeDx, TargetCrouching()));
         }
 
         private void SpawnProjectile(EnemyProjectileSpawnRequest req)

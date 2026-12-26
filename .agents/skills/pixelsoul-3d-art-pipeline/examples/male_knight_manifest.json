@@ -246,12 +246,12 @@
     {
       "state": "Attack_Light_02",
       "loop": false,
-      "qaKind": "attack",
+      "qaKind": "grounded_attack",
       "overrideQaKind": "grounded_attack",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield slash (2).fbx",
+      "baseSource": "Pro Sword and Shield Pack/sword and shield attack (2).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_02.fbx",
-      "overrideSource": "Great Sword Pack/great sword slash (2).fbx",
+      "overrideSource": "Great Sword Pack/great sword slash (3).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_02.fbx"
     },
     {
@@ -269,11 +269,11 @@
       "state": "Attack_Heavy",
       "loop": false,
       "qaKind": "grounded_attack",
-      "overrideQaKind": "",
+      "overrideQaKind": "grounded_attack",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield attack (4).fbx",
+      "baseSource": "Pro Sword and Shield Pack/sword and shield attack (3).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Heavy.fbx",
-      "overrideSource": "Great Sword Pack/great sword slash (4).fbx",
+      "overrideSource": "Great Sword Pack/great sword high spin attack.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Heavy.fbx"
     },
     {
@@ -363,6 +363,72 @@
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Dead.fbx",
       "overrideSource": "Great Sword Pack/two handed sword death.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Dead.fbx"
+    },
+    {
+      "state": "Jump",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 1.5,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield jump (2).fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Jump.fbx",
+      "overrideSource": "Great Sword Pack/great sword jump (2).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Jump.fbx"
+    },
+    {
+      "state": "Plunge",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 2.0,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield attack.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Plunge.fbx",
+      "overrideSource": "Great Sword Pack/great sword jump attack.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Plunge.fbx"
+    },
+    {
+      "state": "Sheath",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sheath sword 1.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Sheath.fbx",
+      "overrideSource": "Great Sword Pack/draw a great sword 1.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Sheath.fbx"
+    },
+    {
+      "state": "Draw",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/draw sword 2.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Draw.fbx",
+      "overrideSource": "Great Sword Pack/draw a great sword 2.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Draw.fbx"
+    },
+    {
+      "state": "CrouchIdle",
+      "loop": true,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield crouch idle.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_CrouchIdle.fbx",
+      "overrideSource": "Great Sword Pack/great sword crouching (3).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_CrouchIdle.fbx"
+    },
+    {
+      "state": "Walk",
+      "loop": true,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "maxJumpM": 0.2,
+      "baseSource": "Pro Sword and Shield Pack/sword and shield walk.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Walk.fbx",
+      "overrideSource": "Great Sword Pack/great sword walk.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Walk.fbx"
     }
   ]
 }

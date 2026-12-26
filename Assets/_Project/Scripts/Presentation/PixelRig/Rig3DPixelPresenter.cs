@@ -20,6 +20,7 @@ namespace PixelSoul.Presentation.PixelRig
         private RigSlotHandle _slot;
         private bool _oneHanded = true;
         private GameObject _shield;
+        private string _lastState = string.Empty;
 
         private void Awake()
         {
@@ -54,30 +55,73 @@ namespace PixelSoul.Presentation.PixelRig
         {
             var anim = _slot.Animator;
             if (!anim.runtimeAnimatorController) return;
-            string state = stateName switch
+            string req = stateName ?? "Idle";
+            float startNorm = 0f;
+            float fixedSpeed = 0f;
+            string state = req switch
             {
-                "Enemy_Slash_Fast" or "Enemy_Throw" => "Attack_Light_01",
-                "Enemy_Cleave_Slow" or "PlungeFall" or "PlungeLand" => "Attack_Heavy",
-                "PlungeWindup" => "Guard",
-                "Jump" => "Run",
-                "Fall" => "Idle",
-                _ => stateName ?? "Idle"
+                "Enemy_Slash_Fast" or "Enemy_Throw" or "AirAttack" => "Attack_Light_01",
+                "Enemy_Cleave_Slow" => "Attack_Heavy",
+                "PlungeWindup" => "Plunge",
+                "PlungeFall" => "Plunge",
+                "PlungeLand" => "Plunge",
+                "Fall" => "Jump",
+                _ => req
             };
+            if (req == "PlungeWindup") { startNorm = .18f; fixedSpeed = 1.15f; }
+            else if (req == "PlungeFall") { startNorm = .36f; fixedSpeed = .12f; }
+            else if (req == "PlungeLand") { startNorm = .42f; }
+            else if (req == "Jump") { startNorm = .12f; fixedSpeed = 1.0f; }
+            else if (req == "Fall") { startNorm = .46f; fixedSpeed = .25f; }
+            else if (req == "AirAttack") { startNorm = .12f; }
+
             int hash = Animator.StringToHash(state);
             if (!anim.HasState(0, hash))
             {
-                state = state.StartsWith("Attack_", System.StringComparison.Ordinal) ? "Attack_Light_01" : "Idle";
+                state = state.StartsWith("Attack_", System.StringComparison.Ordinal) || state == "Plunge"
+                    ? "Attack_Light_01" : "Idle";
                 hash = Animator.StringToHash(state);
                 if (!anim.HasState(0, hash)) return;
             }
-            anim.speed = targetDurationSeconds > .01f && _lengths.TryGetValue(state, out float length)
-                ? Mathf.Clamp(length / targetDurationSeconds, .55f, 2.25f) : 1f;
+
+            bool isAttack = state.StartsWith("Attack_", System.StringComparison.Ordinal);
+            bool comboChain = isAttack && _lastState.StartsWith("Attack_", System.StringComparison.Ordinal);
+            if (comboChain) startNorm = Mathf.Max(startNorm, .14f);
+            else if (isAttack && startNorm <= 0f) startNorm = .05f;
+
+            if (fixedSpeed > 0f)
+            {
+                anim.speed = fixedSpeed;
+            }
+            else if (targetDurationSeconds > .01f && _lengths.TryGetValue(state, out float length))
+            {
+                float span = Mathf.Max(.15f, length * (1f - startNorm));
+                anim.speed = Mathf.Clamp(span / targetDurationSeconds, .60f, 4.5f);
+            }
+            else
+            {
+                anim.speed = state == "CrouchWalk" ? .95f : 1f;
+            }
+
             var weapon = _slot.Equiper.CurrentWeaponObject;
             if (weapon)
                 weapon.transform.localRotation = state == "Guard" && _oneHanded && !_slot.Equiper.IsOffhandVisible
                     ? Quaternion.Euler(-35, 0, 0) : Quaternion.identity;
-            anim.Play(hash, 0, 0f);
-            if (forceImmediateRefresh) _slot.Stepper.ForceRefresh(0f);
+
+            bool blend = comboChain ||
+                state is "Idle" or "Run" or "CrouchIdle" or "CrouchWalk" or "Jump" &&
+                !string.IsNullOrEmpty(_lastState) && _lastState != "Dead" && _lastState != "Stagger";
+            if (blend && req != "PlungeLand")
+            {
+                anim.CrossFadeInFixedTime(hash, comboChain ? .055f : .08f, 0, startNorm);
+                if (forceImmediateRefresh) _slot.Stepper.ForceRefresh(.035f);
+            }
+            else
+            {
+                anim.Play(hash, 0, startNorm);
+                if (forceImmediateRefresh) _slot.Stepper.ForceRefresh(0f);
+            }
+            _lastState = state;
         }
 
         public void EquipWeaponVisual(WeaponDataSO weapon)
