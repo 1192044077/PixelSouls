@@ -8,8 +8,8 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Verified Code Baseline**: **`ffb4f5a`** on `master` (Phase 1C-4 complete; check `git rev-parse --short HEAD` before starting a batch).
-- **Verified Quality Gate**: **`201 / 201` EditMode tests PASSED (`0.58s`)**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
+- **Verified Code Baseline**: Phase 1C-4B on `master` (check `git rev-parse --short HEAD` before starting a batch).
+- **Verified Quality Gate**: **`205 / 205` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
   - **Phase 1A (`ca63326`)**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
@@ -20,8 +20,15 @@
   - **Phase 1C-4 (`ffb4f5a`)**:
     - **Stealth Backstab**: Crouch opener preserves stealth during windup (`IsStealthWindup`); first strike from behind against `Idle` enemy triggers `1.75×` dmg / `1.60×` poise + `>=0.12s` hitstop (`crouchBackDetectRange = 0.95u`).
     - **Extended Stagger & Execution**: Ruin Sentinel `maxPoise = 42`, `PoiseBreak = 2.20s` (`1.25×` vuln), `Parried = 2.40s` (`1.50×` vuln) — both open `[E] EXECUTE` (`E` prioritizes execution over stairs). `ExecuteState` (`14` frames / `1.17s`, invulnerable, Frame 5 delivers `2.6×` weapon base dmg + `0.14s` dual hitstop, wall/edge-safe alignment).
-    - **Full Knockdown, Get-Up & Knockdown Protection**: Surviving executed enemies play full `1.90s` `Executed` knockdown (`Stunned.fbx` full 65f) → smooth `2.20s` `GetUp` (`Getting Up.fbx` 78f) with full invulnerability & hurtbox/collider disabled until standing back in `Idle` or `F1` reset.
-    - **4 New Pipeline States (8 FBXs)**: `Execute` (`Stabbing.fbx`, forward-flipped blade), `Stagger_Break` (`great sword impact (2).fbx`, feet-planted deep bend hold), `Executed`, `GetUp`.
+    - **Knockdown protection** lasts through the full 1.90 s fall and 2.20 s rise. The hurtbox and collider stay disabled until gameplay returns to Idle or F1 resets the sandbox.
+
+### Phase 1C-4B animation revision (accepted, 205/205 EditMode tests passed)
+
+- Keep the 14-tick execution, tick 5 damage, 0.14 s local hitstop and existing protection windows. The presentation layer samples the contact pose before freezing. No animation events control gameplay.
+- `ActorVisualBridge` maps an enemy parry to the existing recoil clip. Poise break uses the forward bend. Locking a target preserves either pose. The repeated break event must not restart the reaction.
+- Straight sword uses `Stabbing.fbx` frames 10–79. Greatsword uses the second swing of `great sword slash (4).fbx` within frames 10–54. Keep the calibrated blade angles and crop offsets together. Both controllers retain 25 states.
+- The fall blends into `Stunned.fbx` at 24%. The rise blends over 0.36 s into `Getting Up.fbx` frames 0–57, then returns to armed idle during the final 0.42 s. Visual recovery does not restore vulnerability early.
+- In Sandbox_Combat, try E immediately and near the end of both stagger windows. Check both weapon contacts, lethal and nonlethal branches, shield visibility, ground contact, and the transition back to active combat.
 
 ---
 

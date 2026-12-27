@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using PixelSoul.Core;
 using PixelSoul.Data.Combat;
+using PixelSoul.Gameplay.Combat.States;
 using UnityEngine;
 
 namespace PixelSoul.Presentation.PixelRig
@@ -30,6 +31,10 @@ namespace PixelSoul.Presentation.PixelRig
         private Transform _leftToe, _rightToe, _leftFoot, _rightFoot;
         private Vector3 _cameraRest;
         private bool _groundSneak;
+        private bool _broken, _deflected;
+        private float _fallGrip;
+        private float _breakRemaining, _riseRemaining;
+        private float ExecutionContact => _oneHanded ? .38f : .705f;
         private string _lastState = string.Empty;
 
         private void Awake()
@@ -79,6 +84,18 @@ namespace PixelSoul.Presentation.PixelRig
             bool previousPlunge = _plunging;
             _plungeLanding = req == "PlungeLand";
             _plunging = req is "PlungeWindup" or "PlungeFall" or "PlungeLand";
+            // Execution lock repeats the break event. Keep the current silhouette until contact.
+            if (req == "Stagger_Break" && _broken)
+            {
+                _breakRemaining = float.PositiveInfinity;
+                return;
+            }
+            bool fromBreak = _broken;
+            if (req == "Executed") _fallGrip = _deflected ? 110f : -33f;
+            _deflected = req == "Stagger_Parried";
+            _broken = _deflected || req == "Stagger_Break";
+            _breakRemaining = targetDurationSeconds;
+            _riseRemaining = req == "GetUp" ? targetDurationSeconds : 0f;
             if (HidesShield(req) != HidesShield(_lastState))
                 _slot.Equiper.SetOffhandSuppressed(HidesShield(req) || !_oneHanded || !_offhandVisible);
             _groundSneak = req is "CrouchWalk" or "CrouchIdle" ||
@@ -93,6 +110,7 @@ namespace PixelSoul.Presentation.PixelRig
                 "Enemy_Cleave_Slow" => "Attack_Heavy",
                 "PlungeWindup" or "PlungeFall" or "PlungeLand" => _oneHanded ? "Plunge" : "Attack_Heavy",
                 "Fall" => "Jump",
+                "Stagger_Parried" => "Stagger",
                 _ => req
             };
             // Hold the raised blade through arbitrarily long drops. Only the FSM's
@@ -131,32 +149,29 @@ namespace PixelSoul.Presentation.PixelRig
             if (comboChain) startNorm = Mathf.Max(startNorm, .14f);
             else if (isAttack && startNorm <= 0f) startNorm = .05f;
 
-            // Keep holding the staggered posture when execution locks an already-broken enemy.
-            if (state == "Stagger_Break" && _lastState == "Stagger_Break")
+            // Skip the first swing of the two-part greatsword clip and the standing
+            // intro of the fall. Match the fifth combat tick even at low render rates.
+            if (state == "Execute")
             {
-                anim.speed = .15f;
-                return;
+                startNorm = _oneHanded ? .055f : .36f;
+                float lastWindup = _oneHanded ? .18f : .635f;
+                fixedSpeed = _lengths[state] * (lastWindup - startNorm) * PixelConstants.CombatTargetFps /
+                    (ExecuteState.ImpactFrame - 1);
             }
+            if (state == "Executed") startNorm = .24f;
 
             if (state == "Stagger" && targetDurationSeconds > 0f && targetDurationSeconds <= .25f)
                 startNorm = .14f;
             if (req is "PlungeFall" or "PlungeLand")
                 anim.speed = 0f;
-            else if (fixedSpeed > 0f)
-            {
-                anim.speed = fixedSpeed;
-            }
-            else if (state == "Stagger_Break")
-            {
-                // Snap briskly into the deep bent-over pose, then hold via AdvancePose.
-                anim.speed = 1.35f;
-            }
+            else if (fixedSpeed > 0f) anim.speed = fixedSpeed;
+            else if (_broken) anim.speed = _deflected ? 1.25f : 1.7f;
             else if (targetDurationSeconds > .01f && _lengths.TryGetValue(state, out float length))
             {
                 float span = Mathf.Max(.15f, length * (1f - startNorm));
                 // Reach the drinking pose on the heal commit frame, then ease back to idle.
                 float speed = span / (state == "Heal" ? targetDurationSeconds * .6f : targetDurationSeconds);
-                anim.speed = state is "Heal" or "Roll" or "Stagger" or "Execute" or "Executed" or "GetUp"
+                anim.speed = state is "Heal" or "Roll" or "Stagger" or "Executed" or "GetUp"
                     ? speed : Mathf.Clamp(speed, .60f, 4.5f);
             }
             else
@@ -167,19 +182,20 @@ namespace PixelSoul.Presentation.PixelRig
 
             var weapon = _slot.Equiper.CurrentWeaponObject;
             if (weapon)
-                weapon.transform.localRotation = state == "Execute"
-                    ? Quaternion.Euler(180f, 0f, 0f)
-                    : state == "Guard" && _oneHanded && !_slot.Equiper.IsOffhandVisible
+                weapon.transform.localRotation = state == "Guard" && _oneHanded && !_slot.Equiper.IsOffhandVisible
                         ? Quaternion.Euler(-35, 0, 0) : Quaternion.identity;
 
             bool guardHold = state is "Guard" or "Guard_Shield" && _lastState is "Parry" or "Parry_Shield";
             bool getUpBlend = state == "GetUp" && _lastState == "Executed";
-            bool blend = req == "Heal" || comboChain || guardHold || getUpBlend ||
+            bool reaction = _broken || state is "Execute" or "Executed" || (fromBreak && state == "Dead");
+            bool blend = req == "Heal" || reaction || comboChain || guardHold || getUpBlend ||
                 state is "Idle" or "Run" or "CrouchIdle" or "CrouchWalk" or "Jump" &&
                 !string.IsNullOrEmpty(_lastState) && _lastState != "Dead";
+            string previousState = _lastState;
+            _lastState = state;
             if (blend && req != "PlungeLand" && req != "Fall")
             {
-                float fade = req == "Heal" ? .38f : getUpBlend ? .14f : comboChain ? .055f : .08f;
+                float fade = req == "Heal" ? .38f : getUpBlend ? .36f : reaction ? .105f : comboChain ? .055f : .08f;
                 if (_airSpeed > 0f)
                 {
                     // Keep the takeoff pose independent of the clip playback speed.
@@ -188,11 +204,13 @@ namespace PixelSoul.Presentation.PixelRig
                 }
                 else
                 {
-                    if (previousPlunge || _lastState == "Jump" || _groundSneak || _lastState == "GetUp") fade = .16f;
-                    else if (_lastState is "Stagger" or "Stagger_Break" or "Roll" or "Execute") fade = .12f;
-                    else if (!_oneHanded && state == "Idle" && _lastState.StartsWith("Attack_", System.StringComparison.Ordinal))
+                    if (previousPlunge || previousState == "Jump" || _groundSneak || previousState == "GetUp") fade = .16f;
+                    else if (fromBreak || previousState is "Stagger" or "Stagger_Break" or "Roll" or "Execute") fade = .12f;
+                    else if (!_oneHanded && state == "Idle" && previousState.StartsWith("Attack_", System.StringComparison.Ordinal))
                         fade = .15f;
                     float offset = _lengths.TryGetValue(state, out float seconds) ? startNorm * seconds : 0f;
+                    // Fixed-time offsets are scaled by Animator.speed on this runtime.
+                    if (state is "Execute" or "Executed") offset /= Mathf.Max(.01f, anim.speed);
                     anim.CrossFadeInFixedTime(hash, fade, 0, offset);
                 }
                 if (forceImmediateRefresh) _slot.Stepper.ForceRefresh(.035f);
@@ -202,7 +220,6 @@ namespace PixelSoul.Presentation.PixelRig
                 anim.Play(hash, 0, startNorm);
                 if (forceImmediateRefresh || req == "Fall") _slot.Stepper.ForceRefresh(0f);
             }
-            _lastState = state;
         }
 
         // Normalized contact poses sampled from the two weapon sets. The gameplay
@@ -225,7 +242,7 @@ namespace PixelSoul.Presentation.PixelRig
             _slot.Stepper.ForceRefresh();
         }
 
-        private static bool HidesShield(string state) => state is "Roll" or "Heal" or "Plunge" or "PlungeWindup" or "PlungeFall" or "PlungeLand" or "Execute" or "Stagger_Break" or "Executed" or "GetUp";
+        private static bool HidesShield(string state) => state is "Stagger_Parried" or "Roll" or "Heal" or "Plunge" or "PlungeWindup" or "PlungeFall" or "PlungeLand" or "Execute" or "Stagger_Break" or "Executed" or "GetUp";
 
         public void EquipWeaponVisual(WeaponDataSO weapon)
         {
@@ -247,19 +264,30 @@ namespace PixelSoul.Presentation.PixelRig
         }
 
         public void SetFacing(int facingSign) => quadController.SetFacing(facingSign);
-        public void TriggerHitstop(float duration) => _slot.Stepper.TriggerHitstop(duration);
+        public void TriggerHitstop(float duration)
+        {
+            if (_lastState == "Execute" && !_slot.Stepper.IsInHitstop)
+            {
+                const int recovery = ExecuteState.TotalFrames - ExecuteState.ImpactFrame;
+                _slot.Animator.Play("Execute", 0, ExecutionContact);
+                _slot.Animator.speed = _lengths["Execute"] * (1f - ExecutionContact) * PixelConstants.CombatTargetFps / recovery;
+                _slot.Stepper.ForceRefresh();
+            }
+            _slot.Stepper.TriggerHitstop(duration);
+        }
         public void TriggerHitFlash(float duration) => quadController.TriggerHitFlash(duration);
         // Boot sole is about two pixels below the toes and six below the ankle.
         // Offset the isolated camera only, after retargeting and before rendering.
         private void AlignFeet()
         {
+            AlignBlade();
             if (_groundSneak && !_slot.Animator.IsInTransition(0))
             {
                 var state = _slot.Animator.GetCurrentAnimatorStateInfo(0);
                 _groundSneak = state.IsName("CrouchWalk") || state.IsName("CrouchIdle");
             }
             var position = _cameraRest;
-            if ((_groundSneak || (_plungeLanding && _oneHanded)) && _leftToe && _rightToe && _leftFoot && _rightFoot)
+            if ((_groundSneak || _broken || _lastState == "Execute" || (_plungeLanding && _oneHanded)) && _leftToe && _rightToe && _leftFoot && _rightFoot)
             {
                 const float ppu = PixelConstants.PixelsPerUnit;
                 float toes = Mathf.Min(_leftToe.position.y, _rightToe.position.y) - 2f / ppu;
@@ -270,14 +298,62 @@ namespace PixelSoul.Presentation.PixelRig
             _slot.Camera.transform.localPosition = position;
         }
 
+        // Each weapon mesh points along local +Y. Correct the grip in the rig's
+        // camera plane only, leaving root, facing and gameplay positions untouched.
+        private void AlignBlade()
+        {
+            var weapon = _slot.Equiper.CurrentWeaponObject;
+            if (!weapon || (!_broken && _lastState is not ("Execute" or "Executed" or "GetUp"))) return;
+            var anim = _slot.Animator;
+            var info = anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
+            float t = info.normalizedTime;
+            float weight = 1f;
+            float angle = 4f;
+            if (_broken) angle = _deflected ? 110f : -33f;
+            else if (_lastState == "Executed") angle = Mathf.Lerp(_fallGrip, 4f, Mathf.InverseLerp(.24f, .44f, t));
+            else if (_lastState == "GetUp") weight = info.IsName("Idle") ? 0f : Mathf.Clamp01(1f - t * 1.4f);
+            else if (_lastState == "Execute")
+            {
+                // The two-handed clip changes grip through its overhead arc. Keep the
+                // edge leading through contact instead of flipping it at state entry.
+                if (_oneHanded) angle = Mathf.Lerp(54f, -27f, Mathf.InverseLerp(.12f, .32f, t));
+                else if (t < ExecutionContact)
+                    angle = Mathf.Lerp(165f, -49f, Mathf.InverseLerp(.50f, ExecutionContact, t));
+                else angle = Mathf.Lerp(-49f, -42f, Mathf.InverseLerp(ExecutionContact, .82f, t));
+                weight = 1f - Mathf.InverseLerp(.82f, .99f, t);
+            }
+            if (anim.IsInTransition(0) && (_broken || _lastState == "Execute"))
+                weight *= Mathf.Clamp01(anim.GetAnimatorTransitionInfo(0).normalizedTime);
+            var grip = weapon.transform;
+            grip.localRotation = Quaternion.identity;
+            var camera = _slot.Camera.transform;
+            var target = Quaternion.AngleAxis(angle, camera.forward) * camera.right;
+            grip.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(grip.up, target), weight) * grip.rotation;
+        }
+
         private void AdvancePose(float dt)
         {
-            // Hold the staggered open-chest apex so the long execution window reads naturally.
-            if (_lastState == "Stagger_Break" && dt > 0f)
+            if (_broken && dt > 0f)
             {
+                _breakRemaining -= dt;
                 var info = _slot.Animator.GetCurrentAnimatorStateInfo(0);
-                if (info.IsName("Stagger_Break") && info.normalizedTime >= .46f)
-                    _slot.Animator.speed = info.normalizedTime < .72f ? .14f : .55f;
+                if (info.IsName(_lastState) && info.normalizedTime >= (_deflected ? .24f : .36f))
+                {
+                    float end = _deflected ? .43f : .61f;
+                    float remaining = Mathf.Max(.12f, _breakRemaining - .28f);
+                    _slot.Animator.speed = _breakRemaining <= .28f ? 1f :
+                        Mathf.Max(0f, end - info.normalizedTime) * _lengths[_lastState] / remaining;
+                }
+            }
+            if (_riseRemaining > 0f && dt > 0f)
+            {
+                _riseRemaining -= dt;
+                if (_riseRemaining <= .42f)
+                {
+                    _riseRemaining = 0f;
+                    _slot.Animator.speed = 1f;
+                    _slot.Animator.CrossFadeInFixedTime("Idle", .38f, 0);
+                }
             }
             // Hold the last airborne pose over long drops until gameplay reports landing.
             if (_airSpeed > 0f && dt > 0f)

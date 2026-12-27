@@ -454,11 +454,11 @@
       "overrideQaKind": "",
       "ownAvatar": true,
       "startOffset": 10,
-      "endOffset": 12,
+      "endOffset": 0,
       "maxJumpM": 0.3,
       "baseSource": "Animation/Stabbing.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Execute.fbx",
-      "overrideSource": "Animation/Stabbing.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword slash (4).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Execute.fbx"
     },
     {
@@ -496,7 +496,7 @@
       "overrideQaKind": "",
       "ownAvatar": true,
       "startOffset": 0,
-      "endOffset": 4,
+      "endOffset": 24,
       "maxJumpM": 1.0,
       "baseSource": "Animation/Getting Up.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_GetUp.fbx",

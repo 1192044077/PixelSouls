@@ -76,6 +76,8 @@ namespace PixelSoul.Presentation.PixelRig
         {
             _action = state;
             if (_sound) _sound.ActionStarted(state);
+            // Preserve the combat event name for audio, select the deflected pose only on the rig.
+            if (enemy && state == "Stagger_Break" && enemy.IsParriedStagger) state = "Stagger_Parried";
             _visual.PlayAction(state, force,
                 player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds);
         }

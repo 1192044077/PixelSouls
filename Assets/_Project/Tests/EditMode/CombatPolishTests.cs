@@ -15,6 +15,20 @@ namespace PixelSoul.Tests.EditMode
     {
         private const float Frame = 1f / 12f;
 
+        [TestCase("StraightSword/SnS_Execute", "Execute", 69)]
+        [TestCase("Greatsword/GS_Execute", "Execute", 44)]
+        [TestCase("StraightSword/SnS_GetUp", "GetUp", 57)]
+        [TestCase("Greatsword/GS_GetUp", "GetUp", 57)]
+        public void ExecutionClips_KeepCalibratedSourceIntervals(string path, string state, int intervals)
+        {
+            const string root = "Assets/_Project/Art/Models/Player/Animations/";
+            var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(root + path + ".fbx");
+            Assert.That(clip, Is.Not.Null);
+            Assert.That(clip.name, Is.EqualTo(state));
+            Assert.That(clip.humanMotion && !clip.isLooping, Is.True);
+            Assert.That(clip.length * clip.frameRate, Is.EqualTo(intervals).Within(.05f));
+        }
+
         private static void Press(PlayerCombatBrain brain, RawCombatInputState raw, float dt = .02f)
         {
             brain.CaptureInput(new SoulslikeInputResolver().Resolve(raw), brain.InputClockTime + dt);
@@ -234,7 +248,10 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(DamageOutcome.None, enemy.ApplyDamage(new DamagePayload(50f, 50f, 1f, 1, 0f, false)).Outcome);
 
             // Frame 5 applies 2.6x damage (22 * 2.6 = 57.2) -> enemy survives (62.8 HP) and starts full 1.9s knockdown.
-            brain.StepFixed(5 * Frame);
+            brain.StepFixed(4 * Frame);
+            Assert.AreEqual(120f, enemy.Health.CurrentHealth);
+            CollectionAssert.DoesNotContain(enemyActions, "Executed");
+            brain.StepFixed(Frame);
             Assert.AreEqual(120f - 57.2f, enemy.Health.CurrentHealth, .01f);
             Assert.AreEqual(Executed, enemy.CurrentStateId);
             CollectionAssert.Contains(enemyActions, "Executed");
