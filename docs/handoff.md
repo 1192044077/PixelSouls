@@ -1,6 +1,6 @@
-# PixelSoul — External Agent Handoff Brief (Phase 1C)
+# PixelSoul — External Agent Handoff Brief (Phase 1C-5 / 1C-6)
 
-> **Purpose**: Fast, high-signal onboarding document for GPT / Codex sessions taking over **Phase 1C (Playable 2D Soulslike Demo Polish)**.
+> **Purpose**: Fast, high-signal onboarding document for GPT / Codex sessions taking over **Phase 1C-5 (Dungeon Environment Art & 2D Lighting)** and **Phase 1C-6 (Playable Demo `Demo_RuinKeep.scene`)**.
 > **Rule #1 (`AGENTS.md` §4)**: Before modifying any code, assets, scenes, or packages, **present a concrete plan + file list and wait for explicit user approval**.
 
 ---
@@ -8,25 +8,27 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Reference baseline**: `710fcb0` on `master` added this handoff after gameplay commit `f48bb24`. Check the current HEAD before starting a batch.
-- **Recorded baseline**: **`167 / 167` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**. Record fresh results for each implementation batch.
+- **Verified Code Baseline**: **`ffb4f5a`** on `master` (Phase 1C-4 complete; check `git rev-parse --short HEAD` before starting a batch).
+- **Verified Quality Gate**: **`201 / 201` EditMode tests PASSED (`0.58s`)**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
-  - **Phase 1A**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
-  - **Phase 1B**: Weight-decoupled jump (`0%/50%/100%` load identical `9.2` launch / `1.672u` peak), one-way platforms + `S+W/K` drop-through, stairs portal (`IInteractable`), enemy anti-cheese AI (`RangedThrow` + `RetreatToAnchor` + `IsBossFlatArenaOnly`), `Sandbox_Vertical.scene`.
-  - **Phase 1C-1 (`f48bb24`)**:
-    - Fixed run blur / sub-pixel jitter (`RigidbodyInterpolation2D.Interpolate` + `PixelQuadController` `[DefaultExecutionOrder(55)]` snapping `VisualQuad` to `1/64` pixel grid + `PixelCameraFollow2D` `[DefaultExecutionOrder(60)]`).
-    - Smooth animation crossfade (`CrossFadeInFixedTime`), single-swing `Attack_Light_02`, `SwapWeaponState` (`Sheath → swap → Draw`).
-    - Reworked Heavy Attacks (Straight Sword stepping lunge-slash, Greatsword overhead spin cleave).
-    - Split airborne combat: `AirAttackState` (1 midair slash per jump on Light) vs `PlungeAttackState` (Dark-Souls overhead dive on Heavy).
-    - Crouch + `CrouchWalk` (Unity Muscle-Space 1D `BlendTree` in `AC_Hero_StraightSword` + `AOC_Hero_Greatsword`) + reduced unalerted enemy detection (`3.6u` front / `1.6u` back vs `7.5u` normal).
+  - **Phase 1A (`ca63326`)**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
+  - **Phase 1B (`9694d78`)**: Weight-decoupled jump (`0%/50%/100%` load identical `9.2` launch / `1.672u` peak), one-way platforms + `S+W/K` drop-through, stairs portal (`IInteractable`), enemy anti-cheese AI (`RangedThrow` + `RetreatToAnchor` + `IsBossFlatArenaOnly`), `Sandbox_Vertical.scene`.
+  - **Phase 1C-1 (`f48bb24`)**: Run sub-pixel jitter fix (`PixelQuadController` `1/64` snap + `PixelCameraFollow2D`), smooth `CrossFadeInFixedTime`, `SwapWeaponState` (`Sheath → Draw`), reworked Heavy Attacks, split `AirAttackState` (1/jump) vs `PlungeAttackState`, Crouch + `CrouchWalk` stealth.
+  - **Phase 1C-2A / 1C-2B (`e5d900a`, `ba8c650`)**: Real `Stand To Roll.fbx` / `Drinking.fbx` / `Crouch Walk Forward.fbx`, `CombatImpactVfx.cs`, integer-pixel camera kick, 21 original mono PCM SFX cues in `Assets/_Project/Audio/SFX/` + `CombatAudioPresenter.cs`, removed hard fall landing stagger.
+  - **Phase 1C-3 (`3864220`)**: Dual-weapon frame tuning (Straight L1/L2 `2/2/4` 8f, Straight Heavy `6/3/6` 15f, Greatsword L1 `5/3/7` 15f HA `[3,8)`), `F4` sandbox roll-tier preview, synced combat specs.
+  - **Phase 1C-4 (`ffb4f5a`)**:
+    - **Stealth Backstab**: Crouch opener preserves stealth during windup (`IsStealthWindup`); first strike from behind against `Idle` enemy triggers `1.75×` dmg / `1.60×` poise + `>=0.12s` hitstop (`crouchBackDetectRange = 0.95u`).
+    - **Extended Stagger & Execution**: Ruin Sentinel `maxPoise = 42`, `PoiseBreak = 2.20s` (`1.25×` vuln), `Parried = 2.40s` (`1.50×` vuln) — both open `[E] EXECUTE` (`E` prioritizes execution over stairs). `ExecuteState` (`14` frames / `1.17s`, invulnerable, Frame 5 delivers `2.6×` weapon base dmg + `0.14s` dual hitstop, wall/edge-safe alignment).
+    - **Full Knockdown, Get-Up & Knockdown Protection**: Surviving executed enemies play full `1.90s` `Executed` knockdown (`Stunned.fbx` full 65f) → smooth `2.20s` `GetUp` (`Getting Up.fbx` 78f) with full invulnerability & hurtbox/collider disabled until standing back in `Idle` or `F1` reset.
+    - **4 New Pipeline States (8 FBXs)**: `Execute` (`Stabbing.fbx`, forward-flipped blade), `Stagger_Break` (`great sword impact (2).fbx`, feet-planted deep bend hold), `Executed`, `GetUp`.
 
 ---
 
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`
-- **Vertical & Stealth Sandbox**: `Assets/_Project/Scenes/Sandbox_Vertical.scene` (Ruin Sentinel spawns facing away from player to test crouch-stealth approach + elevated platforms + stairs).
+- **Vertical & Stealth Sandbox**: `Assets/_Project/Scenes/Sandbox_Vertical.scene` (Ruin Sentinel spawns facing away from player to test crouch-stealth backstab + elevated platforms + stairs).
 
 | Action | Keyboard / Mouse | Gamepad |
 | :--- | :--- | :--- |
@@ -39,9 +41,9 @@
 | Guard / 2-Frame Parry | `RMB` | `LB` |
 | Roll (Weight-tiered i-frames) | `Space` | `B` (East) |
 | Swap Weapon (`Sheath → Draw`) | `Q` | `Y` (North) |
-| Interact / Stairs | `E` | D-Pad Up |
+| Execute (priority) / Interact & Stairs | `E` | D-Pad Up |
 | Heal Flask | `R` | `X` (West) |
-| Debug Keys | `F1` Reset · `F2` Cycle Bag Weight · `F3` Toggle Off-Hand Shield · `F4` Preview roll tier (Light / Medium / Heavy / Auto, F1 or F2 clears) | — |
+| Debug Keys | `F1` Reset · `F2` Cycle Bag Weight · `F3` Toggle Off-Hand Shield · `F4` Preview Roll Tier (`Light`/`Medium`/`Heavy`/`Auto`, `F1`/`F2` clears) | — |
 
 ---
 
@@ -51,6 +53,7 @@
 - **Specs & Architecture**:
   - `docs/roadmap.md` — Phase plan & acceptance gates.
   - `docs/architecture/overview.md` & `docs/architecture/subsystems.md` — Layered `asmdef` & subsystem contracts.
+  - `docs/specs/phase1a_combat.md` & `docs/specs/phase1c_combat_design.md` — Current dual-weapon/enemy frame tables, backstab/execution spec, and Demo acceptance guide.
   - `docs/specs/pixel_pipeline.md` & `docs/specs/palette_waldgeist.md` — Visual grid & 39-color HEX table.
   - `.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md` — End-to-end Blender → Waldgeist quantization → Mixamo Humanoid → Unity import & verification workflow.
 
@@ -69,6 +72,7 @@
 - **Component Size**: Keep new/edited scripts modular (`<= 350` lines per file).
 - **UI Assembly**: `PixelSoul.UI` currently renders via IMGUI (`OnGUI`) and does **not** reference `UnityEngine.UI` (`uGUI`). Verify `PixelSoul.UI.asmdef` before adding UI dependencies.
 - **No Offline `mono.exe` / PowerShell Reflection**: Running `mono.exe`, NUnit CLI, or PowerShell `[Reflection.Assembly]::LoadFrom(...UnityEngine...)` in Windows sandboxes crashes with `0xC0000142`. Always run EditMode tests and check compiler diagnostics via Tuanjie Editor (or Unity MCP `run_tests` / `read_console`).
+- **Tuanjie `AnimatorController` Cache Pitfall**: When adding/modifying states in `AC_Hero_StraightSword.controller` via editor scripts, always call `EditorUtility.SetDirty(sm)` + `AssetDatabase.SaveAssets()`, and verify `sm.states.Length` in Tuanjie RAM *after* script domain reload so stale in-memory state machines never silently fall back to `Idle`.
 - **Git & Meta Hygiene**: Never break existing `.meta` GUIDs. When adding/moving assets under `Assets/`, ensure Tuanjie refreshes `.meta` files before committing. Update `PixelSoul.Tests.EditMode` whenever changing gameplay logic.
 
 ---
@@ -77,35 +81,34 @@
 
 > **Never modify or delete source files under `D:\UnityProjects\美术素材`.** Copy/export processed outputs into `Assets/_Project/Art/`.
 
-- **Mixamo Animation Packs**:
-  - `Pro Sword and Shield Pack/` & `Great Sword Pack/` (already wired via `.agents/skills/pixelsoul-3d-art-pipeline/examples/male_knight_manifest.json`).
-  - Sources now live under `Animation/`. Both loadouts use `Stand To Roll.fbx`, `Drinking.fbx`, and `Crouch Walk Forward.fbx`. Roll and Heal retain their historical asset paths for GUID stability. See the [motion and execution notes](specs/phase1c_combat_design.md).
-- **3D Character & Equipment Packs** (for new enemies, bosses, NPCs via `pixelsoul-3d-art-pipeline`):
+- **Mixamo Animation Packs** (all 25 player & humanoid combat states already wired):
+  - `Animation/Pro Sword and Shield Pack/`, `Animation/Great Sword Pack/`, plus `Stand To Roll.fbx`, `Drinking.fbx`, `Crouch Walk Forward.fbx`, `Stabbing.fbx`, `Stunned.fbx`, `Getting Up.fbx`.
+  - Managed via `.agents/skills/pixelsoul-3d-art-pipeline/examples/male_knight_manifest.json` (`25` states / `48` clips verified).
+- **3D Character & Equipment Packs** (ready for Phase 1C-6 new enemies/mini-boss via `pixelsoul-3d-art-pipeline`):
   - `Universal Base Characters[Standard]/`
   - `Modular Character Outfits - Fantasy[Standard]/` (Knight / Ranger / Peasant outfits)
   - `Weapons/`
-- **Environment & 2D Pixel Packs** (`D:\UnityProjects\美术素材\新建文件夹\`):
-  - `Pixel Crawler - Free Pack` (2D dungeon tiles, props, icons — quantize to Waldgeist 39 colors before use)
+- **Environment & 2D Pixel Packs** (`D:\UnityProjects\美术素材\新建文件夹\` — **primary input for Phase 1C-5**):
+  - `Pixel Crawler - Free Pack` (2D dungeon tiles, walls, wooden bridges, torches, props, icons — **must be batch-quantized to Waldgeist 39 colors** with `Point`, `Compression = None`, no MipMaps, aligned to `PPU = 64` or clean integer pixel scale before use)
   - `KayKit_Dungeon_Pack_1.1_FREE`, `kenney_graveyard-kit_5.0`, `kenney_modular-dungeon-kit_1.0`
   - `Tiny Swords (Free Pack)`, `Tiny RPG Character Asset Pack 01 v2.0`
 
 ---
 
-## 6. Recommended Next Tracks for Phase 1C (Playable 2D Soulslike Demo)
+## 6. Next Batches for Phase 1C (Playable 2D Soulslike Demo)
 
-The user's current goal is to **polish animation, art assets, and game feel to build a genuinely fun playable 2D Soulslike demo** *before* moving to Phase 2 (Fog/Extraction/Bag Risk) and Phase 3 (Black Market Shop).
+The user's goal is to **finish dungeon art/lighting and build a genuinely fun 3–5 minute playable 2D Soulslike demo** *before* moving to Phase 2 (Fog/Extraction/Bag Risk) and Phase 3 (Black Market Shop).
 
-Use the [Phase 1C combat and Demo acceptance guide](specs/phase1c_combat_design.md) for baseline frame data, playtest cases and proposed batches. Track 1 spans 1C-2 through 1C-4, Track 2 maps to 1C-5, and Track 3 maps to 1C-6. Finish the sound-on and muted comparisons in both sandboxes before changing weapon balance. Confirm the file list and tests with the user before each implementation batch.
-
-1. **Track 1 — Combat Feel & Juice (Highest ROI)**:
-   - Pixel-crisp hit sparks, guard/parry flashes, weapon swing trails (Waldgeist palette `#E3DDD1` / `#A6884A` / `#3B6D62`), and pixel-snapped micro screen shake in `Presentation` (driven purely by existing C# combat events).
-   - Stealth backstab / unaware critical damage bonus (building directly on Phase 1C-1 crouch stealth).
-   - 1C-2B adds 21 original mono PCM cues in `Assets/_Project/Audio/SFX/`. Both scene builders bind `CombatSfx.asset` to each actor. Change per-actor volume on `CombatAudioPresenter` or mute the Game view for comparison. Swing audio follows the active frame, defender reactions follow one resolved damage result, and recovery audio requires consuming a flask. Footsteps follow distance travelled. F1 clears active sounds and effects.
-   - Check straight sword vs greatsword wind, parry vs guard break, interrupted healing, silent invulnerable rolls and recovery after a finishing hit. Keep balance changes for 1C-3.
-   - Playtest the three roll speeds, overlap exit, 15-frame Heal and the dedicated crouch walk cycle.
-2. **Track 2 — Dungeon Environment Art & Lighting**:
-   - Batch-quantize `Pixel Crawler - Free Pack` tiles & props to the Waldgeist 39-color palette (`Point`, `Uncompressed`, `PPU=64` or clean integer-scaled grid).
-   - Replace untextured greybox quads with layered dungeon floor/walls, one-way wooden bridges, torches (`#A6884A` / `#3B6D62` 2D lights), and parallax silhouettes.
-3. **Track 3 — Enemy Roster & Playable Demo Level (`Demo_RuinKeep.scene`)**:
-   - Build 1–2 additional enemy archetypes using `pixelsoul-3d-art-pipeline` (e.g., Ranger/Crossbow skirmisher, Heavy Knight mini-boss on a flat arena).
-   - Compose a 3–5 minute vertical-slice level combining stealth approach, vertical shortcut (one-way platforms + stairs), bonfire/reset checkpoint, and flat-ground boss fight, plus a clean diegetic/pixel HUD replacing the raw debug overlay.
+- **Track 1 (`1C-1` through `1C-4`) — DONE (`ffb4f5a`)**: Combat feel, VFX, 21 SFX cues, dual-weapon frame tuning, stealth backstab, extended stagger/parry windows, execution with full knockdown/get-up & knockdown protection.
+- **Immediate Next Batch — Track 2 (`1C-5`: Dungeon Environment Art, Waldgeist Tilemap & 2D Lighting)**:
+  1. Inspect `D:\UnityProjects\美术素材\新建文件夹\Pixel Crawler - Free Pack` (and confirm with user before creating/modifying files).
+  2. Write a reproducible palette-quantization step (Python/Pillow or Editor tool) converting selected dungeon floor/wall/platform/prop sprites strictly to the **Waldgeist 39-color palette** (`Assets/Art/Palettes/waldgeist.hex`), imported with `Point`, `Compression = None`, `MipMaps = Off`, integer-aligned to the `960×540` / `PPU = 64` virtual pixel grid (e.g., 16px source tiles at `PPU = 16` or crisp nearest-neighbor `2×`/`4×` into `PPU = 64` — confirm tile scale against character height ~`1.5u`–`1.8u` so characters never look tiny or giant!).
+  3. Build a **one-screen vertical dungeon slice** first (upgrading `Sandbox_Vertical.scene` or a dedicated art test slice) with:
+     - Background low-contrast stone/arch silhouettes (`#0B1016` / deep slate tones, never competing with character `#E3DDD1` highlights or blade arcs).
+     - Midground crisp stone floor, walls, clearly readable one-way wooden bridge edges, and stair portals.
+     - URP 2D lighting: cool dark ambient + warm antique-gold `#A6884A` wall torches and soul-flame teal `#3B6D62` accents, verifying in Play Mode that enemy telegraphs, weapon flashes, and one-way ledges stay 100% readable in dark areas.
+     - Pixel-grid verification: zero tile seams, zero sub-pixel shimmer during camera follow, `0` Console errors, and full `PixelSoul.Tests.EditMode` pass.
+- **Following Batch — Track 3 (`1C-6`: Enemy Variety, Flat-Arena Mini-Boss & `Demo_RuinKeep.scene`)**:
+  1. Build 1–2 additional enemy archetypes via `pixelsoul-3d-art-pipeline` (e.g., Heavy Knight mini-boss on a strictly flat arena reusing fast/slow slashes + telegraphed slam with a 15-frame heal punish window; optional Crossbow/Ranger skirmisher).
+  2. Compose `Assets/_Project/Scenes/Demo_RuinKeep.scene` (3–5 min vertical-slice route per `docs/specs/phase1c_combat_design.md` §10: entry checkpoint → back-turned sentinel stealth/duel → courtyard + wooden one-way bridge air/plunge encounter → stairs shortcut → flat-ground mini-boss room → victory/reset).
+  3. Replace/upgrade the raw debug overlay with a clean Waldgeist-styled diegetic/pixel HUD (HP, SP, Flasks, Active Weapon/Shield, Boss Bar) while keeping the debug telemetry toggleable (`F1`–`F4`).
