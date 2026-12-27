@@ -159,6 +159,8 @@ namespace PixelSoul.Presentation.PixelRig
                     (ExecuteState.ImpactFrame - 1);
             }
             if (state == "Executed") startNorm = .24f;
+            if (state == "Bow_Aim") fixedSpeed = .9f; // Use only the start of the overdraw.
+            if (state == "Bow_Release") startNorm = .12f;
 
             if (state == "Stagger" && targetDurationSeconds > 0f && targetDurationSeconds <= .25f)
                 startNorm = .14f;
@@ -188,7 +190,7 @@ namespace PixelSoul.Presentation.PixelRig
             bool guardHold = state is "Guard" or "Guard_Shield" && _lastState is "Parry" or "Parry_Shield";
             bool getUpBlend = state == "GetUp" && _lastState == "Executed";
             bool reaction = _broken || state is "Execute" or "Executed" || (fromBreak && state == "Dead");
-            bool blend = req == "Heal" || reaction || comboChain || guardHold || getUpBlend ||
+            bool blend = req is "Bow_Draw" or "Bow_Back" || req == "Heal" || reaction || comboChain || guardHold || getUpBlend ||
                 state is "Idle" or "Run" or "CrouchIdle" or "CrouchWalk" or "Jump" &&
                 !string.IsNullOrEmpty(_lastState) && _lastState != "Dead";
             string previousState = _lastState;

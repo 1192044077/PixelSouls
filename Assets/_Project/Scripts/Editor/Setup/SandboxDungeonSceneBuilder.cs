@@ -50,7 +50,12 @@ namespace PixelSoul.Editor.Setup
             var roots=scene.GetRootGameObjects();
             var arena=roots.Single(x=>x.name=="Environment2D").transform;
             // Leave the sentinel outside the opening frame and beyond detection range.
-            roots.Single(x=>x.name=="Enemy_RuinSentinel_Throw").transform.position=new Vector3(3.875f,0,0);
+            var guard=roots.Single(x=>x.name=="Enemy_RuinSentinel_Throw");
+            var archer=roots.Single(x=>x.name=="Enemy_RuinSentinel_Retreat");
+            guard.transform.position=new Vector3(3.875f,0,0);
+            archer.transform.position=new Vector3(9.5f,0,0);
+            PixelArtPipelineTool.BindDungeonEnemy(guard,false);
+            PixelArtPipelineTool.BindDungeonEnemy(archer,true);
             var camera=roots.Single(x=>x.name=="Main Camera").transform;
             camera.GetComponent<PixelPerfectCamera>().cropFrame=PixelPerfectCamera.CropFrame.Windowbox;
             var follow=new SerializedObject(camera.GetComponent<PixelCameraFollow2D>());

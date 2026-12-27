@@ -19,6 +19,95 @@ namespace PixelSoul.Tests.EditMode
         private DamageResult _result;
         private IDamageable _target;
 
+        private static EnemyCombatBrain DungeonEnemy(string role)
+        {
+            var cfg = UnityEditor.AssetDatabase.LoadAssetAtPath<PixelSoul.Data.Combat.EnemyConfigSO>(
+                "Assets/_Project/Data/Enemies/Enemy_" + role + ".asset");
+            Assert.NotNull(cfg);
+            return new EnemyCombatBrain(cfg);
+        }
+
+        [Test] public void GuardUsesOneTelegraphedSlash()
+        {
+            var guard = DungeonEnemy("HollowGuard");
+            guard.StepFixed(Frame, 1.2f, true);
+            Assert.AreEqual(Attack, guard.CurrentStateId);
+            Assert.AreEqual(8, guard.ActiveAttackStep.ActiveStartFrame);
+            Assert.AreEqual(10, guard.ActiveAttackStep.ActiveEndFrameExclusive);
+            Assert.AreEqual(19 * Frame, guard.CurrentActionDurationSeconds, .0001f);
+        }
+
+        [Test] public void ArcherDrawsLocksAndReleasesOnceDespiteLateRollThrough()
+        {
+            var archer = DungeonEnemy("KeepArcher");
+            var actions = new List<string>();
+            var shots = new List<EnemyProjectileSpawnRequest>();
+            archer.OnActionStarted += (s, _) => actions.Add(s);
+            archer.OnProjectileSpawnRequested += shots.Add;
+            archer.StepFixed(Frame, -5f, true);
+            Assert.AreEqual(11 * Frame, archer.CurrentActionDurationSeconds, .0001f);
+            archer.StepFixed(11 * Frame, -4f, true, 1.375f);
+            Assert.AreEqual(6 * Frame, archer.CurrentActionDurationSeconds, .0001f);
+            archer.StepFixed(5 * Frame, 1f, true);
+            Assert.IsEmpty(shots);
+            archer.StepFixed(Frame, 1f, true);
+            CollectionAssert.AreEqual(new[] {"Bow_Draw", "Bow_Aim", "Bow_Release"}, actions);
+            Assert.AreEqual(9 * Frame, archer.CurrentActionDurationSeconds, .0001f);
+            archer.StepFixed(9 * Frame, 1f, true);
+            Assert.AreEqual(1, shots.Count);
+            Assert.AreEqual(-1, shots[0].FacingSign);
+            Assert.AreEqual(-4f, shots[0].TargetDeltaX);
+            Assert.AreEqual(1.375f, shots[0].TargetDeltaY);
+            Assert.AreEqual(Recover, archer.CurrentStateId);
+        }
+
+        [TestCase(0)]
+        [TestCase(11)]
+        [TestCase(16)]
+        public void ArcherInterruptedBeforeReleaseDoesNotShoot(int frames)
+        {
+            var archer = DungeonEnemy("KeepArcher");
+            int shots = 0;
+            archer.OnProjectileSpawnRequested += _ => shots++;
+            archer.StepFixed(Frame, 4f, true);
+            if (frames > 0) archer.StepFixed(frames * Frame, 4f, true);
+            archer.ApplyDamage(new DamagePayload(5, 24, 0, 1, 0, false));
+            archer.StepFixed(18 * Frame, 4f, true);
+            Assert.AreEqual(0, shots);
+            Assert.IsTrue(archer.IsExecutable);
+        }
+
+        [Test] public void ArcherHonoursStealthAndDoesNotShootAcrossFloors()
+        {
+            var archer = DungeonEnemy("KeepArcher");
+            archer.ResetForSandbox(1);
+            archer.StepFixed(Frame, -2f, true, 0f, 0f, true);
+            Assert.AreEqual(Idle, archer.CurrentStateId);
+            archer.StepFixed(Frame, -2f, true, 5f);
+            Assert.AreEqual(Idle, archer.CurrentStateId);
+            archer.StepFixed(Frame, -2f, true);
+            Assert.AreEqual(Throw, archer.CurrentStateId);
+            archer.StepFixed(Frame, -2f, true, 5f);
+            Assert.AreEqual(Idle, archer.CurrentStateId);
+        }
+
+        [Test] public void ArcherCrossedFramesAndCooldownRetreatAreBounded()
+        {
+            var archer = DungeonEnemy("KeepArcher");
+            int shots = 0;
+            archer.OnProjectileSpawnRequested += _ => shots++;
+            archer.StepFixed(Frame, -2f, true);
+            archer.StepFixed(27 * Frame, -2f, true);
+            Assert.AreEqual(1, shots);
+            archer.StepFixed(.5f, -2f, true);
+            archer.StepFixed(Frame, -2f, true);
+            Assert.AreEqual(Backstep, archer.CurrentStateId);
+            Assert.Greater(archer.Motion.DesiredMoveVelocityX, 0f);
+            archer.StepFixed(Frame, -2f, true, 0f, -1.5f);
+            Assert.AreEqual(Idle, archer.CurrentStateId);
+            Assert.AreEqual(0f, archer.Motion.DesiredMoveVelocityX);
+        }
+
         [SetUp] public void Setup()
         {
             _enemy = new EnemyCombatBrain(null, this);

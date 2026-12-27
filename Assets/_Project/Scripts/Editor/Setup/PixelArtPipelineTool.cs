@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PixelSoul.Editor.Setup
 {
-    public static class PixelArtPipelineTool
+    public static partial class PixelArtPipelineTool
     {
         public const string DefaultManifestPath = ".agents/skills/pixelsoul-3d-art-pipeline/examples/male_knight_manifest.json";
 

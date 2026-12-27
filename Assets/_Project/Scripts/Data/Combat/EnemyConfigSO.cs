@@ -53,6 +53,10 @@ namespace PixelSoul.Data.Combat
         public EnemyAntiCheeseMode AntiCheeseMode => antiCheeseMode;
         public float VerticalCheeseThreshold => verticalCheeseThreshold;
         public float VerticalCheeseGraceSeconds => verticalCheeseGraceSeconds;
+        [SerializeField] private bool usesLongbow;
+        [SerializeField, Min(1)] private int drawFrames = 11;
+        public bool UsesLongbow => usesLongbow;
+        public int DrawFrames => drawFrames;
         public float ThrowRange => throwRange;
         public float ThrowCooldownSeconds => throwCooldownSeconds;
         public int ThrowWindupFrames => throwWindupFrames;
@@ -111,7 +115,8 @@ namespace PixelSoul.Data.Combat
             verticalCheeseGraceSeconds = Mathf.Max(0f, Finite(verticalCheeseGraceSeconds));
             throwRange = Mathf.Max(0f, Finite(throwRange));
             throwCooldownSeconds = Mathf.Max(0f, Finite(throwCooldownSeconds));
-            throwWindupFrames = Mathf.Max(1, throwWindupFrames);
+            throwWindupFrames = Mathf.Max(usesLongbow ? 2 : 1, throwWindupFrames);
+            if (usesLongbow) drawFrames = Mathf.Clamp(drawFrames, 1, throwWindupFrames - 1);
             throwRecoveryFrames = Mathf.Max(1, throwRecoveryFrames);
             throwProjectileSpeed = Mathf.Max(.1f, Finite(throwProjectileSpeed));
             throwDamage = Mathf.Max(0f, Finite(throwDamage));

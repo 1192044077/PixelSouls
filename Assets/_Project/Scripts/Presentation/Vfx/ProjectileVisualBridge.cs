@@ -10,7 +10,8 @@ namespace PixelSoul.Presentation.Vfx
         [SerializeField] private EnemyCombatController[] enemies = System.Array.Empty<EnemyCombatController>();
         [SerializeField] private Material spriteMaterial = null;
         private readonly List<Transform> _stones = new();
-        private Sprite _sprite;
+        private Sprite _sprite, _arrow;
+        private Texture2D _arrowTexture;
         private Texture2D _texture;
 
         private void OnEnable()
@@ -27,6 +28,18 @@ namespace PixelSoul.Presentation.Vfx
 
         private void Attach(EnemyProjectile2D projectile)
         {
+            if (projectile.IsArrow)
+            {
+                if (!_arrow) BuildArrow();
+                var arrow = new GameObject("Arrow").AddComponent<SpriteRenderer>();
+                arrow.transform.SetParent(projectile.transform, false);
+                arrow.sprite = _arrow;
+                arrow.sortingOrder = 32;
+                if (spriteMaterial) arrow.sharedMaterial = spriteMaterial;
+                AlignArrow(projectile);
+                _arrows.Add(projectile);
+                return;
+            }
             if (!_sprite) BuildSprite();
             var stone = new GameObject("Stone").AddComponent<SpriteRenderer>();
             stone.transform.SetParent(projectile.transform, false);
@@ -36,8 +49,39 @@ namespace PixelSoul.Presentation.Vfx
             _stones.Add(stone.transform);
         }
 
+        private readonly List<EnemyProjectile2D> _arrows = new();
+
+        // Keep the sprite local rotation at identity. Only the root follows the trajectory.
+        private static void AlignArrow(EnemyProjectile2D projectile)
+        {
+            Vector2 v = projectile.Velocity;
+            projectile.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg);
+        }
+
+        private void BuildArrow()
+        {
+            _arrowTexture = new Texture2D(44, 8, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            _arrowTexture.SetPixels(new Color[44 * 8]);
+            for (int x = 0; x < 44; x++)
+            {
+                int w = x < 8 ? 2 - x / 3 : x >= 37 ? (43 - x) / 2 : 0;
+                for (int y = 3 - w; y <= 4 + w; y++)
+                    _arrowTexture.SetPixel(x, y, PixelConstants.ParseHex(x >= 37 || x < 8
+                        ? "#E3DDD1" : y == 4 ? "#A6884A" : "#46332C"));
+            }
+            _arrowTexture.Apply(false, true);
+            _arrow = Sprite.Create(_arrowTexture, new Rect(0,0,44,8), new Vector2(.96f,.5f),
+                PixelConstants.PixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+
         private void LateUpdate()
         {
+            for (int i = _arrows.Count - 1; i >= 0; i--)
+            {
+                if (!_arrows[i]) _arrows.RemoveAt(i);
+                else AlignArrow(_arrows[i]);
+            }
             for (int i = _stones.Count - 1; i >= 0; i--)
             {
                 if (!_stones[i]) _stones.RemoveAt(i);
@@ -68,6 +112,8 @@ namespace PixelSoul.Presentation.Vfx
 
         private void OnDestroy()
         {
+            if (_arrow) Destroy(_arrow);
+            if (_arrowTexture) Destroy(_arrowTexture);
             if (_sprite) Destroy(_sprite);
             if (_texture) Destroy(_texture);
         }

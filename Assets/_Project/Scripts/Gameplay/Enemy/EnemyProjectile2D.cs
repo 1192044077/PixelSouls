@@ -10,6 +10,8 @@ namespace PixelSoul.Gameplay.Enemy
         private const float Lifetime = 3.2f;
         private readonly Collider2D[] _hits = new Collider2D[8];
         private Vector2 _velocity;
+        public Vector2 Velocity => _velocity;
+        public bool IsArrow { get; private set; }
         private float _gravity, _age;
         private DamagePayload _payload;
         private LayerMask _groundMask, _hurtboxMask;
@@ -28,6 +30,7 @@ namespace PixelSoul.Gameplay.Enemy
         {
             transform.position = origin;
             _velocity = initialVelocity;
+            IsArrow = source is EnemyCombatController enemy && enemy.UsesLongbow;
             _gravity = gravity;
             _payload = new DamagePayload(damage, poiseDamage, 2f, initialVelocity.x < 0 ? -1 : 1,
                 .06f, canBeParried, source);

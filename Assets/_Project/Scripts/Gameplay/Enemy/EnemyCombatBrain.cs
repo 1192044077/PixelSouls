@@ -10,7 +10,7 @@ using MotionModel = PixelSoul.Gameplay.Movement.FlatGroundMotionModel;
 
 namespace PixelSoul.Gameplay.Enemy
 {
-    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7, Executed = 8, GetUp = 9 }
+    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7, Executed = 8, GetUp = 9, Backstep = 10 }
 
     public readonly struct EnemyProjectileSpawnRequest
     {
@@ -53,7 +53,9 @@ namespace PixelSoul.Gameplay.Enemy
         private readonly float _threshold, _grace, _throwRange, _throwCooldown, _retreatTol;
         private readonly float _projectileSpeed, _throwDamage, _throwPoise;
         private readonly float _crouchFrontDetect, _crouchBackDetect;
-        private readonly int _windup, _recovery;
+        private readonly int _windup, _recovery, _draw;
+        private readonly bool _archer;
+        private float _aimX, _aimY;
         private double _verticalCheeseElapsed;
         public float ThrowCooldownRemaining { get; private set; }
         public event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested;
@@ -70,7 +72,10 @@ namespace PixelSoul.Gameplay.Enemy
         public EnemyStateId CurrentStateId { get; private set; }
         public int CurrentStateFrame { get; private set; }
         public AttackStepSpec ActiveAttackStep { get; private set; }
-        public float CurrentActionDurationSeconds => CurrentStateId == Stagger
+        public float CurrentActionDurationSeconds => CurrentStateId == Throw && _archer
+            ? (CurrentStateFrame < _draw ? _draw : CurrentStateFrame < _windup ? _windup - _draw : _recovery)
+                / (float)PixelConstants.CombatTargetFps
+            : CurrentStateId == Stagger
             ? _staggerDuration : CurrentStateId == Executed ? (_executionImpactReceived ? _knockdownDuration : _executionLockDuration)
             : CurrentStateId == GetUp ? _getUpDuration : ActiveAttackStep?.DurationSeconds ?? 0f;
         public float AttackCooldownRemaining { get; private set; }
@@ -99,6 +104,12 @@ namespace PixelSoul.Gameplay.Enemy
             (_throwRange, _throwCooldown) = (config?.ThrowRange ?? 9.5f, config?.ThrowCooldownSeconds ?? 2.2f);
             (_windup, _recovery) = (config?.ThrowWindupFrames ?? 6, config?.ThrowRecoveryFrames ?? 5);
             (_throwDamage, _throwPoise) = (config?.ThrowDamage ?? 14f, config?.ThrowPoiseDamage ?? 12f);
+            _archer = config?.UsesLongbow == true && _mode == EnemyAntiCheeseMode.RangedThrow;
+            if (_archer)
+            {
+                _windup = Math.Max(2, _windup);
+                _draw = Math.Clamp(config.DrawFrames, 1, _windup - 1);
+            }
             _projectileSpeed = config?.ThrowProjectileSpeed ?? 8.5f;
             _retreatTol = config?.RetreatArriveTolerance ?? .25f;
             _scanner = hitboxScanner;
@@ -166,7 +177,28 @@ namespace PixelSoul.Gameplay.Enemy
             switch (CurrentStateId)
             {
                 case Throw:
-                    if (before < _windup && CurrentStateFrame >= _windup)
+                    if (_archer)
+                    {
+                        if (!targetAlive || (before < _draw && Math.Abs(targetDeltaY) > _threshold * 2f))
+                        {
+                            Enter(Idle, "Idle");
+                            break;
+                        }
+                        if (before < _draw && CurrentStateFrame >= _draw)
+                        {
+                            // Commit before release. A late dodge or roll through evades the arrow.
+                            _aimX = FacingSign * Math.Max(.85f, FacingSign * targetDeltaX);
+                            _aimY = targetDeltaY;
+                            if (CurrentStateFrame < _windup) OnActionStarted?.Invoke("Bow_Aim", true);
+                        }
+                        if (before < _windup && CurrentStateFrame >= _windup)
+                        {
+                            OnActionStarted?.Invoke("Bow_Release", true);
+                            OnProjectileSpawnRequested?.Invoke(new EnemyProjectileSpawnRequest(FacingSign,
+                                _aimX, _aimY, _projectileSpeed, _throwDamage, _throwPoise, true));
+                        }
+                    }
+                    else if (before < _windup && CurrentStateFrame >= _windup)
                         OnProjectileSpawnRequested?.Invoke(new EnemyProjectileSpawnRequest(FacingSign,
                             targetDeltaX, targetDeltaY, _projectileSpeed, _throwDamage, _throwPoise, true));
                     if (CurrentStateId == Throw && CurrentStateFrame >= (long)_windup + _recovery)
@@ -224,6 +256,11 @@ namespace PixelSoul.Gameplay.Enemy
         {
             float detectRange = EffectiveDetectRange(dx, targetCrouching);
             bool detected = alive && Math.Abs(dx) <= detectRange;
+            if (_archer)
+            {
+                TrackArcher(dx, dy, home, detected);
+                return;
+            }
             bool elevated = Math.Abs(dy) > _threshold && _mode != EnemyAntiCheeseMode.None;
             if (!detected || !elevated) _verticalCheeseElapsed = 0;
             if (CurrentStateId == Retreat && detected && !elevated)
@@ -254,6 +291,28 @@ namespace PixelSoul.Gameplay.Enemy
             if (CurrentStateId != Retreat) Enter(Retreat, "Run");
             Motion.SetDesiredMoveVelocity(FacingSign * Math.Min(_speed, Math.Abs(home) / dt));
         }
+        private void TrackArcher(float dx, float dy, float home, bool detected)
+        {
+            if (!detected || Math.Abs(dy) > _threshold * 2f)
+            {
+                if (CurrentStateId != Idle) Enter(Idle, "Idle");
+                return;
+            }
+            Face(dx);
+            if (Math.Abs(dx) > _throwRange)
+            {
+                if (CurrentStateId != Chase) Enter(Chase, "Run");
+                Motion.SetDesiredMoveVelocity(FacingSign * _speed);
+            }
+            else if (ThrowCooldownRemaining <= 0f) Enter(Throw, "Bow_Draw");
+            else if (Math.Abs(dx) < _spacing && home * FacingSign < 1.5f)
+            {
+                if (CurrentStateId != Backstep) Enter(Backstep, "Bow_Back");
+                Motion.SetDesiredMoveVelocity(-FacingSign * _speed);
+            }
+            else if (CurrentStateId != Idle) Enter(Idle, "Idle");
+        }
+
         private void Track(float dx, bool alive, float detectRange)
         {
             float distance = Math.Abs(dx);

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e07ed81c47221bc46809a9c18e5bfee5, type: 3}
+  m_Name: Enemy_KeepArcher
+  m_EditorClassIdentifier: 
+  id: enemy.keep_archer
+  displayName: "\u9057\u8FF9\u5F13\u624B"
+  attackPatterns: []
+  maxHealth: 68
+  maxPoise: 22
+  poiseRegenDelay: 3.5
+  poiseRegenPerSecond: 12
+  moveSpeed: 1.45
+  detectRange: 7
+  attackRange: 6.8
+  preferredSpacing: 3.7
+  baseDamage: 20
+  basePoiseDamage: 20
+  staggerDuration: 2.2
+  parriedStaggerDuration: 2.4
+  parriedDamageMultiplier: 1.5
+  poiseBreakDamageMultiplier: 1.25
+  backstabDamageMultiplier: 1.75
+  backstabPoiseMultiplier: 1.6
+  knockdownDuration: 1.9
+  getUpDuration: 2.2
+  canBeExecuted: 1
+  isBossFlatArenaOnly: 0
+  antiCheeseMode: 1
+  verticalCheeseThreshold: 1.15
+  verticalCheeseGraceSeconds: 0.65
+  throwRange: 6.8
+  throwCooldownSeconds: 1.55
+  throwWindupFrames: 17
+  throwRecoveryFrames: 9
+  throwProjectileSpeed: 10
+  throwDamage: 13
+  throwPoiseDamage: 11
+  retreatArriveTolerance: 0.25
+  crouchFrontDetectRange: 3.6
+  crouchBackDetectRange: 0.95
+  usesLongbow: 1
+  drawFrames: 11

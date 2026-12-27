@@ -33,6 +33,7 @@ namespace PixelSoul.Gameplay.Enemy
 
         private float _homeX;
         private readonly List<EnemyProjectile2D> _activeProjectiles = new();
+        public bool UsesLongbow => enemyConfig && enemyConfig.UsesLongbow;
         public string DisplayName => enemyConfig && !string.IsNullOrWhiteSpace(enemyConfig.DisplayName)
             ? enemyConfig.DisplayName : "Ruin Sentinel";
         public event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested;
@@ -163,12 +164,15 @@ namespace PixelSoul.Gameplay.Enemy
         private void SpawnProjectile(EnemyProjectileSpawnRequest req)
         {
             OnProjectileSpawnRequested?.Invoke(req);
-            const float gravity = 12f;
-            var origin = _body.position + new Vector2(req.FacingSign * .45f, 1.15f);
-            float aimDx = req.TargetDeltaX - req.FacingSign * .45f;
+            float gravity = UsesLongbow ? 4f : 12f;
+            float reach = UsesLongbow ? .66f : .45f;
+            float height = UsesLongbow ? 1.25f : 1.15f;
+            var origin = _body.position + new Vector2(req.FacingSign * reach, height);
+            float aimDx = req.TargetDeltaX - req.FacingSign * reach;
             if (Mathf.Abs(aimDx) < .2f || Mathf.Sign(aimDx) != req.FacingSign) aimDx = req.TargetDeltaX;
-            var velocity = EnemyProjectile2D.ComputeLaunchVelocity(aimDx, req.TargetDeltaY - .375f, req.Speed, gravity);
-            var projectile = new GameObject("SentinelStone").AddComponent<EnemyProjectile2D>();
+            float aimY = req.TargetDeltaY - (UsesLongbow ? .475f : .375f);
+            var velocity = EnemyProjectile2D.ComputeLaunchVelocity(aimDx, aimY, req.Speed, gravity);
+            var projectile = new GameObject(UsesLongbow ? "LongbowArrow" : "SentinelStone").AddComponent<EnemyProjectile2D>();
             projectile.Launch(origin, velocity, gravity, req.Damage, req.PoiseDamage, req.CanBeParried,
                 this, LayerMask.GetMask(PixelConstants.LayerGround), LayerMask.GetMask(PixelConstants.LayerHurtbox));
             _activeProjectiles.RemoveAll(p => !p);
