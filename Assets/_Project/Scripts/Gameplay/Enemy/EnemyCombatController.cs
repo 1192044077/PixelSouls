@@ -13,7 +13,7 @@ namespace PixelSoul.Gameplay.Enemy
     [RequireComponent(typeof(ActorMotor2D), typeof(CapsuleCollider2D), typeof(Rigidbody2D))]
     [RequireComponent(typeof(HealthComponent), typeof(PoiseComponent))]
     public sealed class EnemyCombatController : MonoBehaviour, IDamageable, IParryReactionTarget,
-        IEnemyCombatEventSource
+        IEnemyCombatEventSource, IExecutableTarget
     {
         [SerializeField] private EnemyConfigSO enemyConfig = null;
         [SerializeField] private Transform target = null;
@@ -43,6 +43,8 @@ namespace PixelSoul.Gameplay.Enemy
         public PoiseModel Poise => _brain.Poise;
         public int FacingSign => _brain.FacingSign;
         public bool IsParriedStagger => _brain.IsParriedStagger;
+        public bool IsPoiseBroken => _brain != null && _brain.IsPoiseBroken;
+        public bool IsExecutable => _brain != null && _brain.IsExecutable;
         public bool CanReceiveDamage => _brain != null && _brain.CanReceiveDamage;
         public float CurrentActionDurationSeconds => _brain?.CurrentActionDurationSeconds ?? 0f;
         public event Action<int> OnFacingChanged;
@@ -191,6 +193,11 @@ namespace PixelSoul.Gameplay.Enemy
             => _brain == null ? DamageResult.None() : _brain.ApplyDamage(in payload);
 
         public void OnParriedByDefender(float hitstopDuration) => _brain?.OnParriedByDefender(hitstopDuration);
+        public bool TryBeginExecution(int attackerFacingSign, float lockDurationSeconds)
+            => _brain != null && _brain.TryBeginExecution(attackerFacingSign, lockDurationSeconds);
+        public DamageResult ApplyExecutionDamage(in DamagePayload payload)
+            => _brain == null ? DamageResult.None() : _brain.ApplyExecutionDamage(in payload);
+        public void EndExecution(bool cancelled = false) => _brain?.EndExecution(cancelled);
 
         public void ResetForSandbox(Vector3 spawnPos, int facingSign)
         {

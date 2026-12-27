@@ -148,8 +148,8 @@ namespace PixelSoul.Editor.Setup
                 ? ModelImporterAvatarSetup.CreateFromThisModel : ModelImporterAvatarSetup.CopyFromOther;
             importer.sourceAvatar = spec.ownAvatar ? null : sourceAvatar;
             importer.importAnimation = true;
-            // A mismatched shared skeleton can leave the replacement FBX with no readable take.
-            if (spec.ownAvatar && importer.defaultClipAnimations.Length == 0)
+            // A mismatched shared/own skeleton can leave the replacement FBX with no readable take until reimported.
+            if (importer.defaultClipAnimations.Length == 0)
             {
                 importer.SaveAndReimport();
                 importer = (ModelImporter)AssetImporter.GetAtPath(path);
@@ -297,6 +297,7 @@ namespace PixelSoul.Editor.Setup
             }
             if (crouchIdleClip != null && walkClip != null && !System.Array.Exists(m.clips, c => c.state == "CrouchWalk"))
                 EnsureCrouchWalkBlendState(ctrl, sm, crouchIdleClip, walkClip, m.clips.Length);
+            EditorUtility.SetDirty(sm);
             EditorUtility.SetDirty(ctrl);
 
             AnimatorOverrideController aoc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(m.overrideControllerPath);

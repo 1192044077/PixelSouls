@@ -14,7 +14,7 @@ namespace PixelSoul.Gameplay.Combat
     [RequireComponent(typeof(HealthComponent), typeof(StaminaComponent), typeof(PoiseComponent))]
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class PlayerCombatController : MonoBehaviour, IDamageable, IParryReactionTarget,
-        ICombatEventSource, IRollPassThroughHandler, IInteractionHandler
+        ICombatEventSource, IRollPassThroughHandler, IInteractionHandler, IExecutionProvider
     {
         [SerializeField] private CombatActorConfigSO actorConfig = null;
         [SerializeField] private ShieldDataSO debugShield = null;
@@ -66,6 +66,8 @@ namespace PixelSoul.Gameplay.Combat
         public event Action<string, int> OnSlashVfxTriggered;
         public event Action<CombatStateId, CombatStateId> OnCombatStateChanged;
         public event Action OnParrySucceeded;
+        public event Action OnBackstabLanded;
+        public event Action OnExecutionStarted;
         public event Action<LoadTier, float> OnLoadChanged;
         public event Action<int, int> OnFlasksChanged;
 
@@ -83,15 +85,15 @@ namespace PixelSoul.Gameplay.Combat
             _playerLayer = LayerMask.NameToLayer(PixelConstants.LayerPlayer);
             _rollingLayer = LayerMask.NameToLayer(PixelConstants.LayerPlayerRolling);
             _enemyMask = LayerMask.GetMask(PixelConstants.LayerEnemy);
+            _groundMask = LayerMask.GetMask(PixelConstants.LayerGround);
             var config = CombatActorSpec.FromAsset(actorConfig);
             var loadout = equipment.BuildModel(config.MaxCarryWeight);
             if (enableVerticalPhysics)
                 loadout.SetLoadout(InstantImpact(loadout.PrimaryWeapon), InstantImpact(loadout.SecondaryWeapon), config.MaxCarryWeight);
-            _brain = new PlayerCombatBrain(config, loadout, hitbox, this, interactionHandler: this);
+            _brain = new PlayerCombatBrain(config, loadout, hitbox, this, interactionHandler: this, executionProvider: this);
             _body = GetComponent<Rigidbody2D>();
             if (enableVerticalPhysics)
             {
-                _groundMask = LayerMask.GetMask(PixelConstants.LayerGround);
                 _oneWayMask = LayerMask.GetMask(PixelConstants.LayerOneWayPlatform);
                 _brain.OnDropThroughTriggered += BeginDropThrough;
             }
@@ -152,6 +154,8 @@ namespace PixelSoul.Gameplay.Combat
             _brain.OnSlashVfxTriggered += (id, sign) => OnSlashVfxTriggered?.Invoke(id, sign);
             _brain.OnCombatStateChanged += (from, to) => OnCombatStateChanged?.Invoke(from, to);
             _brain.OnParrySucceeded += () => OnParrySucceeded?.Invoke();
+            _brain.OnBackstabLanded += () => OnBackstabLanded?.Invoke();
+            _brain.OnExecutionStarted += () => OnExecutionStarted?.Invoke();
             _brain.OnLoadChanged += (tier, weight) => OnLoadChanged?.Invoke(tier, weight);
         }
 
@@ -172,7 +176,7 @@ namespace PixelSoul.Gameplay.Combat
             _brain.CaptureInput(in snapshot, Time.unscaledTimeAsDouble);
             if (!enableVerticalPhysics && snapshot.JumpPressed)
                 _brain.InputBuffer.TryConsume(InputCommandType.Jump, Time.unscaledTimeAsDouble);
-            if (enableVerticalPhysics) RefreshActiveInteractable();
+            RefreshActiveInteractable();
             if (debugShield && _inputSource is UnityInputSource input && input.DebugToggleShieldPressed)
                 ToggleOffhandShield(debugShield);
         }
@@ -281,6 +285,17 @@ namespace PixelSoul.Gameplay.Combat
         private InteractionContext Context => new(this, _body.position, FacingSign);
         private IInteractable RefreshActiveInteractable()
         {
+            if (IsGrounded && (CurrentStateId == CombatStateId.Locomotion || CurrentStateId == CombatStateId.GuardParry) &&
+                TryFindExecutionTarget(out _))
+            {
+                CurrentInteractPrompt = "[E] EXECUTE";
+                return null;
+            }
+            if (!enableVerticalPhysics)
+            {
+                CurrentInteractPrompt = string.Empty;
+                return null;
+            }
             var ctx = Context;
             int count = Physics2D.OverlapCircleNonAlloc(ctx.ActorPosition, interactRadius, _nearby);
             float nearest = float.PositiveInfinity;
@@ -296,6 +311,49 @@ namespace PixelSoul.Gameplay.Combat
             }
             CurrentInteractPrompt = best?.PromptKey ?? string.Empty;
             return best;
+        }
+        public bool TryFindExecutionTarget(out ExecutionCandidate candidate)
+        {
+            candidate = default;
+            if (!IsGrounded || !_body) return false;
+            Vector2 pos = _body.position;
+            int count = Physics2D.OverlapCircleNonAlloc(pos, 1.65f, _nearby, _enemyMask);
+            float bestDist = float.PositiveInfinity;
+            IExecutableTarget bestTarget = null;
+            int bestFacing = FacingSign;
+            for (int i = 0; i < count; i++)
+            {
+                var target = _nearby[i]?.GetComponentInParent<IExecutableTarget>();
+                if (target == null || !target.IsExecutable) continue;
+                Vector2 tPos = _nearby[i].transform.position;
+                float dx = tPos.x - pos.x, dy = tPos.y - pos.y;
+                if (Mathf.Abs(dx) > 1.55f || Mathf.Abs(dy) > .65f) continue;
+                if (Physics2D.Linecast(pos + Vector2.up * .8f, tPos + Vector2.up * .8f, _groundMask)) continue;
+                float dist = Mathf.Abs(dx);
+                if (dist >= bestDist) continue;
+                bestDist = dist;
+                bestTarget = target;
+                bestFacing = dist < .05f ? FacingSign : (dx > 0f ? 1 : -1);
+            }
+            if (bestTarget == null) return false;
+            candidate = new ExecutionCandidate(bestTarget, bestFacing);
+            return true;
+        }
+        public void AlignForExecution(IExecutableTarget target, int facingSign)
+        {
+            if (!_body || !(target is Component comp)) return;
+            Vector2 pos = _body.position;
+            float desiredX = comp.transform.position.x - facingSign * .85f;
+            float delta = desiredX - pos.x;
+            if (Mathf.Abs(delta) < .03f) return;
+            var wallHit = Physics2D.Raycast(pos + Vector2.up * .8f, new Vector2(Mathf.Sign(delta), 0f),
+                Mathf.Abs(delta) + .38f, _groundMask);
+            if (wallHit) desiredX = wallHit.point.x - Mathf.Sign(delta) * .38f;
+            if (enableVerticalPhysics && !Physics2D.Raycast(new Vector2(desiredX, pos.y + .1f), Vector2.down,
+                .45f, _groundMask | _oneWayMask)) return;
+            _body.position = new Vector2(desiredX, pos.y);
+            transform.position = new Vector3(desiredX, transform.position.y, transform.position.z);
+            Physics2D.SyncTransforms();
         }
         public bool TryInteract()
         {

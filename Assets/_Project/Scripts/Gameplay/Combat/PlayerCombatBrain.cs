@@ -18,6 +18,7 @@ namespace PixelSoul.Gameplay.Combat
         private readonly AirAttackState _airAttack;
         private readonly PlungeAttackState _plunge;
         private readonly SwapWeaponState _swapWeapon;
+        private readonly ExecuteState _execute;
         private readonly IInteractionHandler _interaction;
         private readonly RollState _roll;
         private readonly GuardParryState _guard;
@@ -45,7 +46,8 @@ namespace PixelSoul.Gameplay.Combat
         public int FacingSign => Motion.FacingSign;
         public PlayerCombatStateBase CurrentState => _machine.CurrentState;
         public CombatStateId CurrentStateId => CurrentState.StateId;
-        public bool IsCrouching => CurrentState == _locomotion && Motion.IsGrounded && CurrentInput.CrouchHeld;
+        public bool IsCrouching => (CurrentState == _locomotion && Motion.IsGrounded && CurrentInput.CrouchHeld)
+            || (CurrentState == _attack && _attack.IsStealthWindup);
         public bool HasUsedAirAttackThisJump { get; private set; }
         public float CurrentActionDurationSeconds => CurrentState == _attack ? _attack.CurrentStep.DurationSeconds :
             CurrentState == _plunge ? _plunge.LandingDuration :
@@ -53,11 +55,13 @@ namespace PixelSoul.Gameplay.Combat
             CurrentState == _roll ? _roll.DurationSeconds :
             CurrentState == _stagger ? _stagger.RemainingDuration :
             CurrentState == _heal ? Config.HealTotalFrames / PixelConstants.CombatTargetFps :
-            CurrentState == _swapWeapon ? _swapWeapon.PhaseDurationSeconds : 0f;
+            CurrentState == _swapWeapon ? _swapWeapon.PhaseDurationSeconds :
+            CurrentState == _execute ? _execute.DurationSeconds : 0f;
         public int CurrentStateFrame => CurrentState.CurrentFrame;
         public bool CanReceiveDamage => !Health.IsDead && CurrentState != _dead && !CurrentState.IsInvulnerable;
         public IHitboxScanner HitboxScanner { get; }
         public IRollPassThroughHandler RollPassThrough { get; }
+        public IExecutionProvider ExecutionProvider { get; }
 
         public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;
         public event Action<int> OnFacingChanged;
@@ -71,6 +75,8 @@ namespace PixelSoul.Gameplay.Combat
         public event Action<string, int> OnSlashVfxTriggered;
         public event Action<CombatStateId, CombatStateId> OnCombatStateChanged;
         public event Action OnParrySucceeded;
+        public event Action OnBackstabLanded;
+        public event Action OnExecutionStarted;
         public event Action<LoadTier, float> OnLoadChanged;
         public event Action<int, int> OnFlasksChanged;
 
@@ -83,12 +89,13 @@ namespace PixelSoul.Gameplay.Combat
 
         public PlayerCombatBrain(CombatActorSpec config, PlayerEquipmentModel equipment,
             IHitboxScanner hitboxScanner = null, IRollPassThroughHandler rollPassThrough = null,
-            IInteractionHandler interactionHandler = null)
+            IInteractionHandler interactionHandler = null, IExecutionProvider executionProvider = null)
         {
             Config = config ?? CombatActorSpec.Default;
             Equipment = equipment ?? new PlayerEquipmentModel(null, maxCarryWeight: Config.MaxCarryWeight);
             HitboxScanner = hitboxScanner;
             RollPassThrough = rollPassThrough;
+            ExecutionProvider = executionProvider;
             Health = new HealthModel(Config.MaxHealth);
             Stamina = new StaminaModel(Config.MaxStamina, Config.StaminaRegenPerSecond,
                 Config.StaminaRegenDelay, Config.ExhaustedRegenDelay, Config.MaxStaminaDebt);
@@ -100,6 +107,7 @@ namespace PixelSoul.Gameplay.Combat
             _plunge = new PlungeAttackState(this);
             _airAttack = new AirAttackState(this);
             _swapWeapon = new SwapWeaponState(this);
+            _execute = new ExecuteState(this);
             _attack = new AttackState(this);
             _roll = new RollState(this);
             _guard = new GuardParryState(this);
@@ -174,6 +182,9 @@ namespace PixelSoul.Gameplay.Combat
             float x = CurrentInput.Move.x;
             if (x != 0f && Motion.SetFacing(x < 0f ? -1 : 1)) OnFacingChanged?.Invoke(FacingSign);
         }
+        internal void NotifyFacingChanged() => OnFacingChanged?.Invoke(FacingSign);
+        internal void NotifyBackstabLanded() => OnBackstabLanded?.Invoke();
+        internal void NotifyExecutionStarted() => OnExecutionStarted?.Invoke();
         internal void NotifyActionStarted(string name, bool forceImmediateRefresh)
             => OnActionStarted?.Invoke(name, forceImmediateRefresh);
         internal void NotifySlashVfx(string id) => OnSlashVfxTriggered?.Invoke(id, FacingSign);
@@ -200,7 +211,7 @@ namespace PixelSoul.Gameplay.Combat
                     !HasUsedAirAttackThisJump ? Command.LightAttack : Command.None, canPlunge ? Command.HeavyAttack : Command.None);
             switch (command)
             {
-                case Command.Interact: return _interaction?.TryInteract() == true;
+                case Command.Interact: return TryStartExecution() || _interaction?.TryInteract() == true;
                 case Command.Jump:
                     if (CurrentInput.CrouchHeld && Motion.TryStartDropThrough(Config.DropThroughDuration))
                         OnDropThroughTriggered?.Invoke(Config.DropThroughDuration);
@@ -236,6 +247,15 @@ namespace PixelSoul.Gameplay.Combat
             _machine.ChangeState(_roll);
             return true;
         }
+        internal bool TryStartExecution()
+        {
+            if (!Motion.IsGrounded || ExecutionProvider == null) return false;
+            if (!ExecutionProvider.TryFindExecutionTarget(out var candidate) ||
+                candidate.Target == null || !candidate.Target.IsExecutable) return false;
+            _execute.Configure(candidate.Target, candidate.DesiredFacingSign);
+            _machine.ChangeState(_execute);
+            return true;
+        }
         private bool TryAttack(bool heavy)
         {
             if (!Motion.IsGrounded) return heavy ? TryStartPlunge() : TryStartAirAttack();
@@ -243,7 +263,8 @@ namespace PixelSoul.Gameplay.Combat
             if (weapon == null || (!heavy && weapon.LightComboSteps.Count == 0)) return false;
             var step = heavy ? weapon.HeavyAttackStep : weapon.LightComboSteps[0];
             if (step == null || !SpendAction(step.StaminaCost)) return false;
-            _attack.Configure(step, heavy, 0);
+            bool fromCrouch = IsCrouching;
+            _attack.Configure(step, heavy, 0, fromCrouch);
             _machine.ChangeState(_attack);
             return true;
         }

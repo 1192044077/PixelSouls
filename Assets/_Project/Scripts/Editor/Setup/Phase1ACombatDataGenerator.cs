@@ -125,22 +125,31 @@ namespace PixelSoul.Editor.Setup
             Asset<EnemyConfigSO>(path,
                 ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
                 ("id", "enemy.ruin_sentinel"), ("displayName", "废墟哨兵"),
-                ("attackPatterns", new[] { fast, slow }), ("maxHealth", 120f), ("maxPoise", 35f),
+                ("attackPatterns", new[] { fast, slow }), ("maxHealth", 120f), ("maxPoise", 42f),
                 ("poiseRegenDelay", 3.5f), ("poiseRegenPerSecond", 12f), ("moveSpeed", 2.4f),
                 ("detectRange", 7.5f), ("attackRange", 1.65f), ("preferredSpacing", 1.35f),
-                ("baseDamage", 20f), ("basePoiseDamage", 20f), ("staggerDuration", .7f),
-                ("parriedStaggerDuration", 1.4f), ("parriedDamageMultiplier", 1.5f));
+                ("baseDamage", 20f), ("basePoiseDamage", 20f), ("staggerDuration", 2.2f),
+                ("parriedStaggerDuration", 2.4f), ("parriedDamageMultiplier", 1.5f),
+                ("poiseBreakDamageMultiplier", 1.25f), ("backstabDamageMultiplier", 1.75f),
+                ("backstabPoiseMultiplier", 1.6f), ("knockdownDuration", 1.9f), ("getUpDuration", 2.2f), ("canBeExecuted", true),
+                ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", .95f));
             Asset<EnemyConfigSO>(path + "_Throw",
                 ("id", "enemy.ruin_sentinel.throw"), ("displayName", "Ruin Sentinel [Throw]"),
-                ("attackPatterns", new[] { fast, slow }), ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
+                ("attackPatterns", new[] { fast, slow }), ("maxPoise", 42f), ("staggerDuration", 2.2f),
+                ("parriedStaggerDuration", 2.4f), ("poiseBreakDamageMultiplier", 1.25f), ("backstabDamageMultiplier", 1.75f),
+                ("backstabPoiseMultiplier", 1.6f), ("knockdownDuration", 1.9f), ("getUpDuration", 2.2f), ("canBeExecuted", true),
+                ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
                 ("verticalCheeseThreshold", 1.15f), ("verticalCheeseGraceSeconds", .65f),
                 ("throwRange", 9.5f), ("throwCooldownSeconds", 2f),
-                ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", 1.6f));
+                ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", .95f));
             Asset<EnemyConfigSO>(path + "_Retreat",
                 ("id", "enemy.ruin_sentinel.retreat"), ("displayName", "Ruin Sentinel [Retreat]"),
-                ("attackPatterns", new[] { fast, slow }), ("antiCheeseMode", (int)EnemyAntiCheeseMode.RetreatToAnchor),
+                ("attackPatterns", new[] { fast, slow }), ("maxPoise", 42f), ("staggerDuration", 2.2f),
+                ("parriedStaggerDuration", 2.4f), ("poiseBreakDamageMultiplier", 1.25f), ("backstabDamageMultiplier", 1.75f),
+                ("backstabPoiseMultiplier", 1.6f), ("knockdownDuration", 1.9f), ("getUpDuration", 2.2f), ("canBeExecuted", true),
+                ("antiCheeseMode", (int)EnemyAntiCheeseMode.RetreatToAnchor),
                 ("verticalCheeseThreshold", 1.15f), ("verticalCheeseGraceSeconds", .65f),
-                ("retreatArriveTolerance", .25f), ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", 1.6f));
+                ("retreatArriveTolerance", .25f), ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", .95f));
         }
 
         private static AttackStepSO Step(string name, string vfx, string state, int windup, int active,

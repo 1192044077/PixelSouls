@@ -66,6 +66,7 @@ namespace PixelSoul.Presentation.Audio
             {
                 case "Roll": Play(CombatCue.Roll, .38f); break;
                 case "Heal": Play(CombatCue.Flask, .36f); break;
+                case "Execute": Play(CombatCue.Thrust, .62f); break;
                 case "PlungeLand": _airborne = false; break;
             }
         }
@@ -99,8 +100,11 @@ namespace PixelSoul.Presentation.Audio
                 case DamageOutcome.Parried: Play(CombatCue.Parry, .84f); break;
                 case DamageOutcome.Dead: Play(CombatCue.Death, .82f); break;
                 case DamageOutcome.Hit:
-                    Play(_player ? CombatCue.Hurt :
-                        result.HitstopDuration >= .09f ? CombatCue.Crush : CombatCue.Slice, .74f);
+                    if (!_player && (result.TriggeredExecution || result.TriggeredBackstab))
+                        Play(CombatCue.Crush, .92f);
+                    else
+                        Play(_player ? CombatCue.Hurt :
+                            result.HitstopDuration >= .09f ? CombatCue.Crush : CombatCue.Slice, .74f);
                     break;
             }
         }

@@ -53,7 +53,8 @@ namespace PixelSoul.Presentation.Vfx
                 DamageOutcome.Guarded => Burst.Block,
                 DamageOutcome.Parried => Burst.Parry,
                 DamageOutcome.GuardBroken => Burst.Break,
-                _ when result.HitstopDuration >= .12f => Burst.Heavy,
+                _ when result.TriggeredExecution => Burst.Fatal,
+                _ when result.TriggeredBackstab || result.HitstopDuration >= .12f => Burst.Heavy,
                 _ when result.HitstopDuration >= .09f => Burst.Strong,
                 _ => Burst.Light
             };

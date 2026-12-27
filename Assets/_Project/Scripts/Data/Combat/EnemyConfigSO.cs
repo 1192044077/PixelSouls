@@ -13,7 +13,7 @@ namespace PixelSoul.Data.Combat
         [SerializeField] private string displayName = "废墟哨兵";
         [SerializeField] private AttackStepSO[] attackPatterns = Array.Empty<AttackStepSO>();
         [SerializeField, Min(1f)] private float maxHealth = 120f;
-        [SerializeField, Min(1f)] private float maxPoise = 35f;
+        [SerializeField, Min(1f)] private float maxPoise = 42f;
         [SerializeField, Min(0f)] private float poiseRegenDelay = 3.5f;
         [SerializeField, Min(0f)] private float poiseRegenPerSecond = 12f;
         [SerializeField, Min(0f)] private float moveSpeed = 2.4f;
@@ -22,9 +22,15 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(0f)] private float preferredSpacing = 1.35f;
         [SerializeField, Min(0f)] private float baseDamage = 20f;
         [SerializeField, Min(0f)] private float basePoiseDamage = 20f;
-        [SerializeField, Min(0f)] private float staggerDuration = 0.70f;
-        [SerializeField, Min(0f)] private float parriedStaggerDuration = 1.40f;
+        [SerializeField, Min(0f)] private float staggerDuration = 2.20f;
+        [SerializeField, Min(0f)] private float parriedStaggerDuration = 2.40f;
         [SerializeField, Min(1f)] private float parriedDamageMultiplier = 1.50f;
+        [SerializeField, Min(1f)] private float poiseBreakDamageMultiplier = 1.25f;
+        [SerializeField, Min(1f)] private float backstabDamageMultiplier = 1.75f;
+        [SerializeField, Min(1f)] private float backstabPoiseMultiplier = 1.60f;
+        [SerializeField, Min(0f)] private float knockdownDuration = 1.90f;
+        [SerializeField, Min(0f)] private float getUpDuration = 2.20f;
+        [SerializeField] private bool canBeExecuted = true;
         [SerializeField] private bool isBossFlatArenaOnly = false;
         [SerializeField] private EnemyAntiCheeseMode antiCheeseMode = EnemyAntiCheeseMode.RangedThrow;
         [SerializeField, Min(0f)] private float verticalCheeseThreshold = 1.25f;
@@ -38,7 +44,7 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(0f)] private float throwPoiseDamage = 12f;
         [SerializeField, Min(0f)] private float retreatArriveTolerance = .25f;
         [SerializeField, Min(0f)] private float crouchFrontDetectRange = 3.6f;
-        [SerializeField, Min(0f)] private float crouchBackDetectRange = 1.6f;
+        [SerializeField, Min(0f)] private float crouchBackDetectRange = 0.95f;
 
         public float CrouchFrontDetectRange => crouchFrontDetectRange;
         public float CrouchBackDetectRange => crouchBackDetectRange;
@@ -72,6 +78,12 @@ namespace PixelSoul.Data.Combat
         public float StaggerDuration => staggerDuration;
         public float ParriedStaggerDuration => parriedStaggerDuration;
         public float ParriedDamageMultiplier => parriedDamageMultiplier;
+        public float PoiseBreakDamageMultiplier => poiseBreakDamageMultiplier;
+        public float BackstabDamageMultiplier => backstabDamageMultiplier;
+        public float BackstabPoiseMultiplier => backstabPoiseMultiplier;
+        public float KnockdownDuration => knockdownDuration;
+        public float GetUpDuration => getUpDuration;
+        public bool CanBeExecuted => canBeExecuted;
 
         private static float Finite(float value) => float.IsNaN(value) || float.IsInfinity(value) ? 0f : value;
 
@@ -90,6 +102,11 @@ namespace PixelSoul.Data.Combat
             staggerDuration = Mathf.Max(0f, Finite(staggerDuration));
             parriedStaggerDuration = Mathf.Max(0f, Finite(parriedStaggerDuration));
             parriedDamageMultiplier = Mathf.Max(1f, Finite(parriedDamageMultiplier));
+            poiseBreakDamageMultiplier = Mathf.Max(1f, Finite(poiseBreakDamageMultiplier));
+            backstabDamageMultiplier = Mathf.Max(1f, Finite(backstabDamageMultiplier));
+            backstabPoiseMultiplier = Mathf.Max(1f, Finite(backstabPoiseMultiplier));
+            knockdownDuration = Mathf.Max(0f, Finite(knockdownDuration));
+            getUpDuration = Mathf.Max(0f, Finite(getUpDuration));
             verticalCheeseThreshold = Mathf.Max(0f, Finite(verticalCheeseThreshold));
             verticalCheeseGraceSeconds = Mathf.Max(0f, Finite(verticalCheeseGraceSeconds));
             throwRange = Mathf.Max(0f, Finite(throwRange));

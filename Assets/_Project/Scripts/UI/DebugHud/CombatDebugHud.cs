@@ -23,8 +23,9 @@ namespace PixelSoul.UI.DebugHud
         private Texture2D _panel, _ink, _red, _teal, _ochre;
         private Vector3 _spawn;
         private Vector3[] _enemySpawns;
-        private float _parryUntil;
-        private const string Controls = "A/D Move | S Crouch | W/K Jump | S+W Drop | LMB Light/Air | Shift+LMB Heavy/Plunge | RMB Guard/Parry | Space Roll | Q Swap | E Stairs | R Heal | F1-F3 | F4 Roll tier";
+        private float _bannerUntil;
+        private string _bannerText = string.Empty;
+        private const string Controls = "A/D Move | S Crouch | W/K Jump | S+W Drop | LMB Light/Air | Shift+LMB Heavy/Plunge | RMB Guard/Parry | Space Roll | Q Swap | E Exec/Stairs | R Heal | F1-F4";
 
         private void Awake()
         {
@@ -52,15 +53,29 @@ namespace PixelSoul.UI.DebugHud
             return tex;
         }
 
-        private void OnEnable() => player.OnParrySucceeded += Parry;
-        private void OnDisable() => player.OnParrySucceeded -= Parry;
-        private void Parry() => _parryUntil = Time.time + 1f;
+        private void OnEnable()
+        {
+            player.OnParrySucceeded += Parry;
+            player.OnBackstabLanded += Backstab;
+            player.OnExecutionStarted += Execution;
+        }
+        private void OnDisable()
+        {
+            player.OnParrySucceeded -= Parry;
+            player.OnBackstabLanded -= Backstab;
+            player.OnExecutionStarted -= Execution;
+        }
+        private void ShowBanner(string text, float duration) { _bannerText = text; _bannerUntil = Time.time + duration; }
+        private void Parry() => ShowBanner("PARRY! 1.5x VULNERABLE", 1f);
+        private void Backstab() => ShowBanner("BACKSTAB! 1.75x", .9f);
+        private void Execution() => ShowBanner("EXECUTE! 2.6x", 1f);
 
         private void Update()
         {
             if (input.DebugResetPressed)
             {
-                _parryUntil = 0;
+                _bannerUntil = 0;
+                _bannerText = string.Empty;
                 player.TeleportTo(_spawn);
                 player.ResetForSandbox(1);
                 for (int i = 0; i < enemies.Length; i++) enemies[i].ResetForSandbox(_enemySpawns[i], enemies[i].InitialFacingSign);
@@ -90,10 +105,10 @@ namespace PixelSoul.UI.DebugHud
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             PlayerPanel();
             for (int i = 0; i < enemies.Length; i++) EnemyPanel(enemies[i], 12 + i * 86);
-            if (Time.time < _parryUntil)
+            if (Time.time < _bannerUntil && !string.IsNullOrEmpty(_bannerText))
             {
                 GUI.DrawTexture(new Rect(350, 16, 260, 30), _ink);
-                Label(350, 22, "PARRY! 1.5x VULNERABLE", _banner, 260);
+                Label(350, 22, _bannerText, _banner, 260);
             }
             if (!string.IsNullOrEmpty(player.CurrentInteractPrompt))
             {
@@ -153,7 +168,10 @@ namespace PixelSoul.UI.DebugHud
             Label(692, y + 4, enemy.DisplayName, _gold);
             Bar(692, y + 22, "HP", enemy.Health.Normalized, _red);
             Bar(692, y + 37, "POISE", enemy.Poise.CurrentPoise / enemy.Poise.MaxPoise, _ochre);
-            if (enemy.IsParriedStagger) Label(692, y + 55, "PARRIED 1.5x!", _gold);
+            if (enemy.CurrentStateId == EnemyStateId.Executed) Label(692, y + 55, "DOWNED (PROTECTED)", _gold);
+            else if (enemy.CurrentStateId == EnemyStateId.GetUp) Label(692, y + 55, "GETTING UP (PROTECTED)", _gold);
+            else if (enemy.IsParriedStagger) Label(692, y + 55, "PARRIED! [E] EXECUTE", _gold);
+            else if (enemy.IsPoiseBroken) Label(692, y + 55, "BROKEN! [E] EXECUTE", _gold);
             else Label(692, y + 55, _enemyStates[(int)enemy.CurrentStateId]);
         }
 

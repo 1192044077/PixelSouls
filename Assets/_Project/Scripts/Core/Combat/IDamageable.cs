@@ -5,6 +5,11 @@ namespace PixelSoul.Core.Combat
         None = 0, Hit = 1, Guarded = 2, GuardBroken = 3, Parried = 4, Invulnerable = 5, Dead = 6
     }
 
+    public enum DamageSpecial : byte
+    {
+        None = 0, StealthAttempt = 1, Backstab = 2, Execution = 3
+    }
+
     public readonly struct DamagePayload
     {
         public readonly float HealthDamage;
@@ -14,9 +19,11 @@ namespace PixelSoul.Core.Combat
         public readonly float HitstopDuration;
         public readonly bool CanBeParried;
         public readonly object Source;
+        public readonly DamageSpecial Special;
 
         public DamagePayload(float healthDamage, float poiseDamage, float knockbackImpulse,
-            int attackDirection, float hitstopDuration, bool canBeParried, object source = null)
+            int attackDirection, float hitstopDuration, bool canBeParried, object source = null,
+            DamageSpecial special = DamageSpecial.None)
         {
             HealthDamage = Sanitize(healthDamage);
             PoiseDamage = Sanitize(poiseDamage);
@@ -25,6 +32,7 @@ namespace PixelSoul.Core.Combat
             HitstopDuration = Sanitize(hitstopDuration);
             CanBeParried = canBeParried;
             Source = source;
+            Special = special;
         }
 
         internal static float Sanitize(float value) => value > 0f && value <= float.MaxValue ? value : 0f;
@@ -37,13 +45,16 @@ namespace PixelSoul.Core.Combat
         public readonly float AppliedPoiseDamage;
         public readonly float StaminaDrain;
         public readonly float HitstopDuration;
+        public readonly DamageSpecial Special;
         public bool TriggeredParry => Outcome == DamageOutcome.Parried;
         public readonly bool TriggeredStagger;
         public bool TriggeredGuardBreak => Outcome == DamageOutcome.GuardBroken;
         public bool TriggeredDeath => Outcome == DamageOutcome.Dead;
+        public bool TriggeredBackstab => Special == DamageSpecial.Backstab;
+        public bool TriggeredExecution => Special == DamageSpecial.Execution;
 
         private DamageResult(DamageOutcome outcome, float health = 0f, float poise = 0f,
-            float drain = 0f, float hitstop = 0f, bool stagger = false)
+            float drain = 0f, float hitstop = 0f, bool stagger = false, DamageSpecial special = DamageSpecial.None)
         {
             Outcome = outcome;
             AppliedHealthDamage = DamagePayload.Sanitize(health);
@@ -51,6 +62,7 @@ namespace PixelSoul.Core.Combat
             StaminaDrain = DamagePayload.Sanitize(drain);
             HitstopDuration = DamagePayload.Sanitize(hitstop);
             TriggeredStagger = stagger;
+            Special = special;
         }
 
         public static DamageResult None() => default;
@@ -59,8 +71,8 @@ namespace PixelSoul.Core.Combat
             => new(DamageOutcome.Parried, hitstop: hitstopDuration);
 
         public static DamageResult Hit(float healthDamage, float poiseDamage, float hitstopDuration,
-            bool triggeredStagger = false)
-            => new(DamageOutcome.Hit, healthDamage, poiseDamage, hitstop: hitstopDuration, stagger: triggeredStagger);
+            bool triggeredStagger = false, DamageSpecial special = DamageSpecial.None)
+            => new(DamageOutcome.Hit, healthDamage, poiseDamage, hitstop: hitstopDuration, stagger: triggeredStagger, special: special);
 
         public static DamageResult Guarded(float healthDamage, float staminaDrain, float hitstopDuration)
             => new(DamageOutcome.Guarded, healthDamage, drain: staminaDrain, hitstop: hitstopDuration);
@@ -68,8 +80,9 @@ namespace PixelSoul.Core.Combat
         public static DamageResult GuardBroken(float healthDamage, float staminaDrain, float hitstopDuration)
             => new(DamageOutcome.GuardBroken, healthDamage, drain: staminaDrain, hitstop: hitstopDuration, stagger: true);
 
-        public static DamageResult Dead(float healthDamage, float poiseDamage, float hitstopDuration, float staminaDrain = 0f)
-            => new(DamageOutcome.Dead, healthDamage, poiseDamage, staminaDrain, hitstopDuration);
+        public static DamageResult Dead(float healthDamage, float poiseDamage, float hitstopDuration,
+            float staminaDrain = 0f, DamageSpecial special = DamageSpecial.None)
+            => new(DamageOutcome.Dead, healthDamage, poiseDamage, staminaDrain, hitstopDuration, special: special);
     }
 
     public interface IDamageable

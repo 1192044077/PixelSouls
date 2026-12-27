@@ -144,7 +144,7 @@ namespace PixelSoul.Tests.EditMode
             Assert.IsFalse(_enemy.Motion.HasOverrideVelocity);
             Assert.AreEqual(0, _enemy.StepFixed(.12f, 1, true));
             Assert.AreEqual(30, Hit(20, 35).AppliedHealthDamage);
-            Tick(16);
+            Tick(28);
             Assert.IsTrue(_enemy.IsParriedStagger);
             Tick();
             Assert.AreEqual(20, Hit(20).AppliedHealthDamage);
@@ -166,15 +166,21 @@ namespace PixelSoul.Tests.EditMode
 
         [Test] public void PoiseBreakAndDeathReset()
         {
+            var actions = new List<string>();
+            _enemy.OnActionStarted += (name, _) => actions.Add(name);
             Tick(); Tick(5);
-            Assert.IsTrue(Hit(10, 35, .1f).TriggeredStagger);
+            Assert.IsTrue(Hit(10, 42, .1f).TriggeredStagger);
             Assert.AreEqual(StaggerReason.PoiseBreak, _enemy.CurrentStaggerReason);
+            Assert.IsTrue(_enemy.IsPoiseBroken);
+            Assert.IsTrue(_enemy.IsExecutable);
+            CollectionAssert.Contains(actions, "Stagger_Break");
             Assert.AreEqual(0, _enemy.StepFixed(.1f, 1, true));
-            Tick(8);
+            Tick(26);
             Assert.AreEqual(Stagger, _enemy.CurrentStateId);
-            Assert.AreEqual(10, Hit(10).AppliedHealthDamage);
+            Assert.AreEqual(12.5f, Hit(10).AppliedHealthDamage, .001f);
             Tick();
             Assert.AreEqual(Idle, _enemy.CurrentStateId);
+            Assert.IsFalse(_enemy.IsExecutable);
             Assert.IsTrue(Hit(100).TriggeredDeath);
             Tick();
             Assert.AreEqual(Dead, _enemy.CurrentStateId);
@@ -183,10 +189,47 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(DamageOutcome.None, Hit(1).Outcome);
             _enemy.ResetForSandbox(-1);
             Assert.AreEqual(120, _enemy.Health.CurrentHealth);
-            Assert.AreEqual(35, _enemy.Poise.CurrentPoise);
+            Assert.AreEqual(42, _enemy.Poise.CurrentPoise);
             Assert.AreEqual(-1, _enemy.FacingSign);
             Tick();
             Assert.AreEqual("Enemy_Slash_Fast", _enemy.ActiveAttackStep.AnimationStateName);
+        }
+
+        [Test] public void StealthBackstabOnlyTriggersOnceFromBehindUnalerted()
+        {
+            // Enemy idle facing right (+1): crouching attack from behind (+1) triggers 1.75x damage & 1.6x poise.
+            _enemy.ResetForSandbox(1);
+            var backstab = _enemy.ApplyDamage(new DamagePayload(20f, 18f, 2f, 1, .045f, true, null, DamageSpecial.StealthAttempt));
+            Assert.IsTrue(backstab.TriggeredBackstab);
+            Assert.AreEqual(35f, backstab.AppliedHealthDamage, .001f);
+            Assert.AreEqual(28.8f, backstab.AppliedPoiseDamage, .001f);
+            Assert.AreEqual(.12f, backstab.HitstopDuration, .001f);
+            Assert.AreNotEqual(Idle, _enemy.CurrentStateId);
+
+            // Second stealth attempt on same enemy cannot backstab (no longer Idle).
+            var second = _enemy.ApplyDamage(new DamagePayload(20f, 5f, 2f, 1, .045f, true, null, DamageSpecial.StealthAttempt));
+            Assert.IsFalse(second.TriggeredBackstab);
+            Assert.AreEqual(20f, second.AppliedHealthDamage, .001f);
+
+            // Frontal stealth attempt on Idle enemy is normal hit.
+            _enemy.ResetForSandbox(1);
+            var front = _enemy.ApplyDamage(new DamagePayload(20f, 10f, 2f, -1, .045f, true, null, DamageSpecial.StealthAttempt));
+            Assert.IsFalse(front.TriggeredBackstab);
+            Assert.AreEqual(20f, front.AppliedHealthDamage, .001f);
+
+            // Standing (non-stealth) hit from behind is normal hit.
+            _enemy.ResetForSandbox(1);
+            var standing = _enemy.ApplyDamage(new DamagePayload(20f, 10f, 2f, 1, .045f, true));
+            Assert.IsFalse(standing.TriggeredBackstab);
+            Assert.AreEqual(20f, standing.AppliedHealthDamage, .001f);
+
+            // Alerted enemy hit from behind with StealthAttempt is normal hit.
+            _enemy.ResetForSandbox(1);
+            Tick(dx: 5f);
+            Assert.AreEqual(Chase, _enemy.CurrentStateId);
+            var alerted = _enemy.ApplyDamage(new DamagePayload(20f, 10f, 2f, 1, .045f, true, null, DamageSpecial.StealthAttempt));
+            Assert.IsFalse(alerted.TriggeredBackstab);
+            Assert.AreEqual(20f, alerted.AppliedHealthDamage, .001f);
         }
     }
 }

@@ -10,7 +10,7 @@ using MotionModel = PixelSoul.Gameplay.Movement.FlatGroundMotionModel;
 
 namespace PixelSoul.Gameplay.Enemy
 {
-    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7 }
+    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7, Executed = 8, GetUp = 9 }
 
     public readonly struct EnemyProjectileSpawnRequest
     {
@@ -40,13 +40,15 @@ namespace PixelSoul.Gameplay.Enemy
         event Action<bool> OnParriedStaggerChanged;
     }
 
-    public sealed class EnemyCombatBrain : IDamageable, IParryReactionTarget, IEnemyCombatEventSource
+    public sealed class EnemyCombatBrain : IDamageable, IParryReactionTarget, IEnemyCombatEventSource, IExecutableTarget
     {
         private readonly IHitboxScanner _scanner;
         private readonly List<DamageResult> _results = new(16);
         private readonly List<AttackStepSpec> _patterns = new();
         private readonly float _speed, _detect, _range, _spacing, _damage, _poiseDamage;
-        private readonly float _stagger, _parried, _multiplier, _recover, _cooldown;
+        private readonly float _stagger, _parried, _multiplier, _poiseBreakMultiplier, _recover, _cooldown;
+        private readonly float _backstabDamageMultiplier, _backstabPoiseMultiplier, _knockdownDuration, _getUpDuration;
+        private readonly bool _canBeExecuted;
         private readonly EnemyAntiCheeseMode _mode;
         private readonly float _threshold, _grace, _throwRange, _throwCooldown, _retreatTol;
         private readonly float _projectileSpeed, _throwDamage, _throwPoise;
@@ -56,22 +58,27 @@ namespace PixelSoul.Gameplay.Enemy
         public float ThrowCooldownRemaining { get; private set; }
         public event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested;
         private double _elapsed;
-        private float _flinchCooldown, _staggerDuration;
+        private float _flinchCooldown, _staggerDuration, _executionLockDuration;
         private int _nextPattern;
-        private bool _impactStopped, _swingStarted;
+        private bool _impactStopped, _swingStarted, _executionImpactReceived;
         public HealthModel Health { get; }
         public PoiseModel Poise { get; }
         public MotionModel Motion { get; } = new();
         public int FacingSign => Motion.FacingSign;
-        public bool CanReceiveDamage => !Health.IsDead;
+        public bool CanReceiveDamage => !Health.IsDead && CurrentStateId != Executed && CurrentStateId != GetUp;
+        public bool IsKnockdownProtected => !Health.IsDead && (CurrentStateId == Executed || CurrentStateId == GetUp);
         public EnemyStateId CurrentStateId { get; private set; }
         public int CurrentStateFrame { get; private set; }
         public AttackStepSpec ActiveAttackStep { get; private set; }
         public float CurrentActionDurationSeconds => CurrentStateId == Stagger
-            ? _staggerDuration : ActiveAttackStep?.DurationSeconds ?? 0f;
+            ? _staggerDuration : CurrentStateId == Executed ? (_executionImpactReceived ? _knockdownDuration : _executionLockDuration)
+            : CurrentStateId == GetUp ? _getUpDuration : ActiveAttackStep?.DurationSeconds ?? 0f;
         public float AttackCooldownRemaining { get; private set; }
         public StaggerReason? CurrentStaggerReason { get; private set; }
         public bool IsParriedStagger => CurrentStaggerReason == StaggerReason.Parried;
+        public bool IsPoiseBroken => CurrentStateId == Stagger && CurrentStaggerReason == StaggerReason.PoiseBreak;
+        public bool IsExecutable => _canBeExecuted && !Health.IsDead && CurrentStateId == Stagger &&
+            (CurrentStaggerReason == StaggerReason.Parried || CurrentStaggerReason == StaggerReason.PoiseBreak);
         public event Action<int> OnFacingChanged;
         public event Action<string, bool> OnActionStarted;
         public event Action<float> OnHitstopStarted;
@@ -98,14 +105,20 @@ namespace PixelSoul.Gameplay.Enemy
             _recover = CombatMath.Positive(recoverDuration);
             _cooldown = CombatMath.Positive(attackCooldown);
             Health = new HealthModel(config?.MaxHealth ?? 120f);
-            Poise = new PoiseModel(config?.MaxPoise ?? 35f, config?.PoiseRegenDelay ?? 3.5f,
+            Poise = new PoiseModel(config?.MaxPoise ?? 42f, config?.PoiseRegenDelay ?? 3.5f,
                 config?.PoiseRegenPerSecond ?? 12f);
             (_speed, _detect) = (config?.MoveSpeed ?? 2.4f, config?.DetectRange ?? 7.5f);
-            (_crouchFrontDetect, _crouchBackDetect) = (config?.CrouchFrontDetectRange ?? 3.6f, config?.CrouchBackDetectRange ?? 1.6f);
+            (_crouchFrontDetect, _crouchBackDetect) = (config?.CrouchFrontDetectRange ?? 3.6f, config?.CrouchBackDetectRange ?? .95f);
             (_range, _spacing) = (config?.AttackRange ?? 1.65f, config?.PreferredSpacing ?? 1.35f);
             (_damage, _poiseDamage) = (config?.BaseDamage ?? 20f, config?.BasePoiseDamage ?? 20f);
-            (_stagger, _parried) = (config?.StaggerDuration ?? .7f, config?.ParriedStaggerDuration ?? 1.4f);
+            (_stagger, _parried) = (config?.StaggerDuration ?? 2.2f, config?.ParriedStaggerDuration ?? 2.4f);
             _multiplier = config?.ParriedDamageMultiplier ?? 1.5f;
+            _poiseBreakMultiplier = config?.PoiseBreakDamageMultiplier ?? 1.25f;
+            _backstabDamageMultiplier = config?.BackstabDamageMultiplier ?? 1.75f;
+            _backstabPoiseMultiplier = config?.BackstabPoiseMultiplier ?? 1.6f;
+            _knockdownDuration = config?.KnockdownDuration ?? 1.9f;
+            _getUpDuration = config?.GetUpDuration ?? 2.2f;
+            _canBeExecuted = config?.CanBeExecuted ?? true;
             if (config != null)
                 foreach (var asset in config.AttackPatterns)
                     if (asset != null) _patterns.Add(AttackStepSpec.FromAsset(asset));
@@ -166,6 +179,29 @@ namespace PixelSoul.Gameplay.Enemy
                 case Stagger:
                     if (_elapsed + 1e-6 >= _staggerDuration)
                         Enter(Idle, "Idle");
+                    break;
+                case Executed:
+                    if (_executionImpactReceived)
+                    {
+                        if (_elapsed + 1e-6 >= _knockdownDuration)
+                        {
+                            if (_getUpDuration > 0f) Enter(GetUp, "GetUp");
+                            else
+                            {
+                                VulnerabilityChanged?.Invoke(true);
+                                Enter(Idle, "Idle");
+                            }
+                        }
+                    }
+                    else if (_elapsed + 1e-6 >= _executionLockDuration + .25f)
+                        EndExecution(true);
+                    break;
+                case GetUp:
+                    if (_elapsed + 1e-6 >= _getUpDuration)
+                    {
+                        VulnerabilityChanged?.Invoke(true);
+                        Enter(Idle, "Idle");
+                    }
                     break;
                 case Recover:
                     if (_elapsed + 1e-6 >= _recover) Enter(Idle, "Idle");
@@ -305,14 +341,27 @@ namespace PixelSoul.Gameplay.Enemy
         }
         public void OnParriedByDefender(float hitstopDuration)
         {
-            if (Health.IsDead || IsParriedStagger) return;
+            if (Health.IsDead || IsParriedStagger || IsKnockdownProtected) return;
             Hitstop(hitstopDuration);
-            Enter(Stagger, "Stagger", StaggerReason.Parried);
+            Enter(Stagger, "Stagger_Break", StaggerReason.Parried);
         }
-        public DamageResult ApplyDamage(in DamagePayload payload)
+        public bool TryBeginExecution(int attackerFacingSign, float lockDurationSeconds)
         {
-            if (Health.IsDead) return DamageResult.None();
-            float hp = Health.ApplyDamage(payload.HealthDamage * (IsParriedStagger ? _multiplier : 1f));
+            if (!IsExecutable) return false;
+            Face(-attackerFacingSign);
+            _executionImpactReceived = false;
+            _executionLockDuration = Math.Max(.1f, CombatMath.Positive(lockDurationSeconds));
+            Motion.ResetMotion(FacingSign);
+            VulnerabilityChanged?.Invoke(false);
+            // Hold staggered posture during attacker's thrust windup; collapse starts on impact frame.
+            Enter(Executed, "Stagger_Break");
+            return true;
+        }
+        public DamageResult ApplyExecutionDamage(in DamagePayload payload)
+        {
+            if (Health.IsDead || CurrentStateId != Executed) return DamageResult.None();
+            _executionImpactReceived = true;
+            float hp = Health.ApplyDamage(payload.HealthDamage);
             float stop = payload.HitstopDuration;
             DamageResult result;
             if (Health.IsDead)
@@ -320,25 +369,76 @@ namespace PixelSoul.Gameplay.Enemy
                 Motion.ResetMotion(FacingSign);
                 VulnerabilityChanged?.Invoke(false);
                 Enter(Dead, "Dead");
-                result = DamageResult.Dead(hp, payload.PoiseDamage, stop);
+                result = DamageResult.Dead(hp, payload.PoiseDamage, stop, special: DamageSpecial.Execution);
+            }
+            else
+            {
+                Poise.ResetFull();
+                _elapsed = CurrentStateFrame = 0;
+                _executionLockDuration = _knockdownDuration;
+                OnActionStarted?.Invoke("Executed", true);
+                result = DamageResult.Hit(hp, payload.PoiseDamage, stop, true, DamageSpecial.Execution);
+            }
+            Hitstop(stop);
+            OnDamaged?.Invoke(result);
+            return result;
+        }
+        public void EndExecution(bool cancelled = false)
+        {
+            if (CurrentStateId != Executed) return;
+            if (Health.IsDead)
+            {
+                VulnerabilityChanged?.Invoke(false);
+                Enter(Dead, "Dead");
+                return;
+            }
+            // Normal post-impact exit lets the enemy finish its full knockdown + get-up cycle.
+            if (!cancelled && _executionImpactReceived) return;
+            _executionImpactReceived = false;
+            VulnerabilityChanged?.Invoke(true);
+            Enter(Idle, "Idle");
+        }
+        public DamageResult ApplyDamage(in DamagePayload payload)
+        {
+            if (Health.IsDead || IsKnockdownProtected) return DamageResult.None();
+            bool backstab = payload.Special == DamageSpecial.StealthAttempt &&
+                CurrentStateId == Idle && payload.AttackDirection == FacingSign;
+            float dmgMult = backstab ? _backstabDamageMultiplier :
+                IsParriedStagger ? _multiplier : IsPoiseBroken ? _poiseBreakMultiplier : 1f;
+            float poiseDmg = payload.PoiseDamage * (backstab ? _backstabPoiseMultiplier : 1f);
+            float hp = Health.ApplyDamage(payload.HealthDamage * dmgMult);
+            float stop = backstab ? Math.Max(payload.HitstopDuration, .12f) : payload.HitstopDuration;
+            var special = backstab ? DamageSpecial.Backstab : DamageSpecial.None;
+            DamageResult result;
+            if (Health.IsDead)
+            {
+                Motion.ResetMotion(FacingSign);
+                VulnerabilityChanged?.Invoke(false);
+                Enter(Dead, "Dead");
+                result = DamageResult.Dead(hp, poiseDmg, stop, special: special);
             }
             else
             {
                 float impulse = payload.KnockbackImpulse * payload.AttackDirection;
                 Motion.ApplyKnockback(impulse);
                 KnockbackApplied?.Invoke(impulse);
-                bool broken = Poise.ApplyPoiseDamage(payload.PoiseDamage);
-                if (broken && !IsParriedStagger) Enter(Stagger, "Stagger", StaggerReason.PoiseBreak);
-                bool flinch = !broken && hp > 0f && payload.PoiseDamage > 0f &&
+                bool broken = Poise.ApplyPoiseDamage(poiseDmg);
+                if (broken && !IsParriedStagger) Enter(Stagger, "Stagger_Break", StaggerReason.PoiseBreak);
+                bool flinch = !broken && hp > 0f && poiseDmg > 0f &&
                     CurrentStateId != Stagger && _flinchCooldown <= 0f &&
                     ActiveAttackStep?.IsHyperArmorFrame(CurrentStateFrame) != true;
                 if (flinch)
                 {
                     _flinchCooldown = CombatEvents.FlinchCooldown;
-                    _staggerDuration = CombatEvents.FlinchDuration(payload.PoiseDamage);
+                    _staggerDuration = CombatEvents.FlinchDuration(poiseDmg);
                     Enter(Stagger, "Stagger", StaggerReason.Flinch);
                 }
-                result = DamageResult.Hit(hp, payload.PoiseDamage, stop, broken || flinch);
+                else if (!broken && CurrentStateId == Idle)
+                {
+                    Face(-payload.AttackDirection);
+                    Enter(Chase, "Run");
+                }
+                result = DamageResult.Hit(hp, poiseDmg, stop, broken || flinch, special);
             }
             Hitstop(stop);
             OnDamaged?.Invoke(result);
@@ -349,7 +449,8 @@ namespace PixelSoul.Gameplay.Enemy
         {
             int previous = FacingSign;
             Motion.ResetMotion(facingSign);
-            _flinchCooldown = 0f;
+            _flinchCooldown = _executionLockDuration = 0f;
+            _executionImpactReceived = false;
             Health.ResetFull();
             Poise.ResetFull();
             _verticalCheeseElapsed = 0;

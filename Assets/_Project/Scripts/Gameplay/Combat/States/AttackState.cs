@@ -12,27 +12,30 @@ namespace PixelSoul.Gameplay.Combat.States
         private bool _activeStarted;
         private bool _impactStopped;
         private bool _parried;
+        private bool _startedFromCrouch;
         private WeaponSpec _weapon;
 
         public AttackStepSpec CurrentStep { get; private set; }
         public bool IsHeavy { get; private set; }
         public int ComboIndex { get; private set; }
+        public bool IsStealthWindup => _startedFromCrouch && CurrentStep != null && CurrentFrame < CurrentStep.ActiveStartFrame;
         public override bool IsHyperArmorActive => CurrentStep != null && CurrentStep.IsHyperArmorFrame(CurrentFrame);
 
-        internal void Configure(AttackStepSpec step, bool isHeavy, int comboIndex)
+        internal void Configure(AttackStepSpec step, bool isHeavy, int comboIndex, bool startedFromCrouch = false)
         {
             CurrentStep = step;
             IsHeavy = isHeavy;
             ComboIndex = comboIndex;
+            _startedFromCrouch = startedFromCrouch;
         }
 
         internal void MarkParried() => _parried = true;
-        public override void Enter() => BeginStep(CurrentStep, IsHeavy, ComboIndex);
+        public override void Enter() => BeginStep(CurrentStep, IsHeavy, ComboIndex, _startedFromCrouch);
         public override void Exit() => Brain.Motion.ClearOverrideVelocity();
 
-        public void BeginStep(AttackStepSpec step, bool isHeavy, int comboIndex)
+        public void BeginStep(AttackStepSpec step, bool isHeavy, int comboIndex, bool startedFromCrouch = false)
         {
-            Configure(step, isHeavy, comboIndex);
+            Configure(step, isHeavy, comboIndex, startedFromCrouch);
             _weapon = Brain.Equipment.ActiveWeapon;
             _activeStarted = _impactStopped = _parried = false;
             ResetClock();
@@ -82,7 +85,8 @@ namespace PixelSoul.Gameplay.Combat.States
             if (Brain.HitboxScanner == null) return;
             var payload = new DamagePayload(_weapon.BaseDamage * CurrentStep.DamageMultiplier,
                 _weapon.PoiseDamage * CurrentStep.PoiseDamageMultiplier, CurrentStep.KnockbackImpulse,
-                Brain.FacingSign, CurrentStep.HitstopDuration, CurrentStep.CanBeParried, Brain);
+                Brain.FacingSign, CurrentStep.HitstopDuration, CurrentStep.CanBeParried, Brain,
+                _startedFromCrouch ? DamageSpecial.StealthAttempt : DamageSpecial.None);
             _results.Clear();
             Brain.HitboxScanner.ScanAndApplyDamage(CurrentStep.HitboxOffset, CurrentStep.HitboxSize,
                 Brain.FacingSign, in payload, _results);
@@ -91,6 +95,7 @@ namespace PixelSoul.Gameplay.Combat.States
             // A synchronous defender callback already handled the reaction in that case.
             if (_parried || Brain.CurrentState != this) return;
             bool hit = false;
+            float hitstop = CurrentStep.HitstopDuration;
             foreach (var result in _results)
             {
                 if (result.TriggeredParry)
@@ -98,13 +103,18 @@ namespace PixelSoul.Gameplay.Combat.States
                     Brain.OnAttackParried(result.HitstopDuration);
                     return;
                 }
+                if (result.TriggeredBackstab)
+                {
+                    Brain.NotifyBackstabLanded();
+                    if (result.HitstopDuration > hitstop) hitstop = result.HitstopDuration;
+                }
                 if (result.Outcome is DamageOutcome.Hit or DamageOutcome.Guarded or
                     DamageOutcome.GuardBroken or DamageOutcome.Dead) hit = true;
             }
             if (hit && !_impactStopped)
             {
                 _impactStopped = true;
-                Brain.TriggerHitstop(CurrentStep.HitstopDuration);
+                Brain.TriggerHitstop(hitstop);
             }
         }
 
@@ -133,7 +143,7 @@ namespace PixelSoul.Gameplay.Combat.States
             int index = heavy ? 0 : ComboIndex + 1;
             var step = heavy ? _weapon.HeavyAttackStep : _weapon.LightComboSteps[index];
             if (step == null || !Brain.SpendAction(step.StaminaCost)) return false;
-            BeginStep(step, heavy, index);
+            BeginStep(step, heavy, index, false);
             return true;
         }
     }

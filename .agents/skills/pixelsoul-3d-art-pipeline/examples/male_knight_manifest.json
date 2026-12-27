@@ -446,6 +446,62 @@
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Walk.fbx",
       "overrideSource": "Animation/Great Sword Pack/great sword walk.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Walk.fbx"
+    },
+    {
+      "state": "Execute",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "ownAvatar": true,
+      "startOffset": 10,
+      "endOffset": 12,
+      "maxJumpM": 0.3,
+      "baseSource": "Animation/Stabbing.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Execute.fbx",
+      "overrideSource": "Animation/Stabbing.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Execute.fbx"
+    },
+    {
+      "state": "Stagger_Break",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "ownAvatar": false,
+      "startOffset": 0,
+      "endOffset": 0,
+      "maxJumpM": 0.3,
+      "baseSource": "Animation/Great Sword Pack/great sword impact (2).fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_StaggerBreak.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword impact (2).fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_StaggerBreak.fbx"
+    },
+    {
+      "state": "Executed",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "ownAvatar": true,
+      "startOffset": 0,
+      "endOffset": 0,
+      "maxJumpM": 1.0,
+      "baseSource": "Animation/Stunned.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Executed.fbx",
+      "overrideSource": "Animation/Stunned.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Executed.fbx"
+    },
+    {
+      "state": "GetUp",
+      "loop": false,
+      "qaKind": "other",
+      "overrideQaKind": "",
+      "ownAvatar": true,
+      "startOffset": 0,
+      "endOffset": 4,
+      "maxJumpM": 1.0,
+      "baseSource": "Animation/Getting Up.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_GetUp.fbx",
+      "overrideSource": "Animation/Getting Up.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_GetUp.fbx"
     }
   ]
 }

@@ -131,6 +131,13 @@ namespace PixelSoul.Presentation.PixelRig
             if (comboChain) startNorm = Mathf.Max(startNorm, .14f);
             else if (isAttack && startNorm <= 0f) startNorm = .05f;
 
+            // Keep holding the staggered posture when execution locks an already-broken enemy.
+            if (state == "Stagger_Break" && _lastState == "Stagger_Break")
+            {
+                anim.speed = .15f;
+                return;
+            }
+
             if (state == "Stagger" && targetDurationSeconds > 0f && targetDurationSeconds <= .25f)
                 startNorm = .14f;
             if (req is "PlungeFall" or "PlungeLand")
@@ -139,12 +146,18 @@ namespace PixelSoul.Presentation.PixelRig
             {
                 anim.speed = fixedSpeed;
             }
+            else if (state == "Stagger_Break")
+            {
+                // Snap briskly into the deep bent-over pose, then hold via AdvancePose.
+                anim.speed = 1.35f;
+            }
             else if (targetDurationSeconds > .01f && _lengths.TryGetValue(state, out float length))
             {
                 float span = Mathf.Max(.15f, length * (1f - startNorm));
                 // Reach the drinking pose on the heal commit frame, then ease back to idle.
                 float speed = span / (state == "Heal" ? targetDurationSeconds * .6f : targetDurationSeconds);
-                anim.speed = state is "Heal" or "Roll" or "Stagger" ? speed : Mathf.Clamp(speed, .60f, 4.5f);
+                anim.speed = state is "Heal" or "Roll" or "Stagger" or "Execute" or "Executed" or "GetUp"
+                    ? speed : Mathf.Clamp(speed, .60f, 4.5f);
             }
             else
             {
@@ -154,16 +167,19 @@ namespace PixelSoul.Presentation.PixelRig
 
             var weapon = _slot.Equiper.CurrentWeaponObject;
             if (weapon)
-                weapon.transform.localRotation = state == "Guard" && _oneHanded && !_slot.Equiper.IsOffhandVisible
-                    ? Quaternion.Euler(-35, 0, 0) : Quaternion.identity;
+                weapon.transform.localRotation = state == "Execute"
+                    ? Quaternion.Euler(180f, 0f, 0f)
+                    : state == "Guard" && _oneHanded && !_slot.Equiper.IsOffhandVisible
+                        ? Quaternion.Euler(-35, 0, 0) : Quaternion.identity;
 
             bool guardHold = state is "Guard" or "Guard_Shield" && _lastState is "Parry" or "Parry_Shield";
-            bool blend = req == "Heal" || comboChain || guardHold ||
+            bool getUpBlend = state == "GetUp" && _lastState == "Executed";
+            bool blend = req == "Heal" || comboChain || guardHold || getUpBlend ||
                 state is "Idle" or "Run" or "CrouchIdle" or "CrouchWalk" or "Jump" &&
                 !string.IsNullOrEmpty(_lastState) && _lastState != "Dead";
             if (blend && req != "PlungeLand" && req != "Fall")
             {
-                float fade = req == "Heal" ? .38f : comboChain ? .055f : .08f;
+                float fade = req == "Heal" ? .38f : getUpBlend ? .14f : comboChain ? .055f : .08f;
                 if (_airSpeed > 0f)
                 {
                     // Keep the takeoff pose independent of the clip playback speed.
@@ -172,8 +188,8 @@ namespace PixelSoul.Presentation.PixelRig
                 }
                 else
                 {
-                    if (previousPlunge || _lastState == "Jump" || _groundSneak) fade = .16f;
-                    else if (_lastState == "Stagger" || _lastState == "Roll") fade = .1f;
+                    if (previousPlunge || _lastState == "Jump" || _groundSneak || _lastState == "GetUp") fade = .16f;
+                    else if (_lastState is "Stagger" or "Stagger_Break" or "Roll" or "Execute") fade = .12f;
                     else if (!_oneHanded && state == "Idle" && _lastState.StartsWith("Attack_", System.StringComparison.Ordinal))
                         fade = .15f;
                     float offset = _lengths.TryGetValue(state, out float seconds) ? startNorm * seconds : 0f;
@@ -209,7 +225,7 @@ namespace PixelSoul.Presentation.PixelRig
             _slot.Stepper.ForceRefresh();
         }
 
-        private static bool HidesShield(string state) => state is "Roll" or "Heal" or "Plunge" or "PlungeWindup" or "PlungeFall" or "PlungeLand";
+        private static bool HidesShield(string state) => state is "Roll" or "Heal" or "Plunge" or "PlungeWindup" or "PlungeFall" or "PlungeLand" or "Execute" or "Stagger_Break" or "Executed" or "GetUp";
 
         public void EquipWeaponVisual(WeaponDataSO weapon)
         {
@@ -256,6 +272,13 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void AdvancePose(float dt)
         {
+            // Hold the staggered open-chest apex so the long execution window reads naturally.
+            if (_lastState == "Stagger_Break" && dt > 0f)
+            {
+                var info = _slot.Animator.GetCurrentAnimatorStateInfo(0);
+                if (info.IsName("Stagger_Break") && info.normalizedTime >= .46f)
+                    _slot.Animator.speed = info.normalizedTime < .72f ? .14f : .55f;
+            }
             // Hold the last airborne pose over long drops until gameplay reports landing.
             if (_airSpeed > 0f && dt > 0f)
             {

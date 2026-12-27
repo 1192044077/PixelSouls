@@ -89,7 +89,7 @@
 * **背面受击**：攻击来自角色背后时绕过格挡与弹反，全额结算伤害与削韧。
 
 ### 3.5 基础近战小怪（`enemy.ruin_sentinel`）
-* **基底属性**：`HP = 120`、`Poise = 35`、`MoveSpeed = 2.4 u/s`、`DetectRange = 7.5`、`AttackRange = 1.65`、`PreferredSpacing = 1.35`。
+* **基底属性**：`HP = 120`、`Poise = 42`（1C-4 由 35 微调，防直剑 2 轻无限破韧压死）、`MoveSpeed = 2.4 u/s`、`DetectRange = 7.5`、`AttackRange = 1.65`、`PreferredSpacing = 1.35`、`StaggerDuration = 2.20s`（破韧 `1.25×` 易伤）、`ParriedStaggerDuration = 2.40s`（弹反 `1.50×` 易伤）、潜行背刺首击 `1.75×` 伤害 / `1.60×` 削韧、处决倍率 `2.60×`（14 帧 / 第 5 帧提交，存活目标播完整 `1.90s` 倒地 + `2.20s` 起身并享倒地保护）。
 * **招式表（复用 `AttackStepSO`）**：
   * 快砍（`Enemy_Slash_Fast`）：`W5 / A2 / R6`（13帧），伤害 `18`，削韧 `20`，顿帧 `0.06s`，前冲 `2.6`，可弹反。
   * 慢刀重劈（`Enemy_Cleave_Slow`）：`W9 / A3 / R8`（20帧），伤害 `34`，削韧 `38`，顿帧 `0.10s`，前冲 `3.4`，可弹反（清晰抬手预警，专供练习抓快慢刀弹反与穿身滚）。

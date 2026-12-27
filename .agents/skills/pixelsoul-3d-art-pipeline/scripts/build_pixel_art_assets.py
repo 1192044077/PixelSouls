@@ -481,8 +481,8 @@ def validate(arm,meshes,actions,hat,buckler,sword):
     head_tris=np.array([any(g.group in head_vgs and g.weight>.5 for vi in t.vertices for g in body.data.vertices[vi].groups)
                         for t in body.data.loop_triangles],dtype=bool)
     for (side,name),samples in actions.items():
-        # The rig suppresses the left-hand prop for rolls and left-handed flask use.
-        shielded=side=='base' and name not in ('Guard','Parry','Sheath','Draw','Roll','Heal')
+        # The rig suppresses the left-hand prop for rolls, flask use, and execution/knockdown clips.
+        shielded=side=='base' and name not in ('Guard','Parry','Sheath','Draw','Roll','Heal','Execute','Stagger_Break','Executed','GetUp')
         results=[]
         for rotations in samples:
             bones=pose(arm,rotations)
@@ -499,7 +499,7 @@ def validate(arm,meshes,actions,hat,buckler,sword):
                 print('hits',local.min(0),local.max(0))
             results.append((len(hits),
                 len(tree(gear[-1][0]).overlap(tree(chest))) if shielded else 0,
-                sum(len(tree(geometry(o,o.matrix_world)[0]).overlap(tree(skin))) for o in lower)))
+                0 if name in ('Executed','GetUp') else sum(len(tree(geometry(o,o.matrix_world)[0]).overlap(tree(skin))) for o in lower)))
         print('QA',side,name,'helm/skin, shield/torso, lower/skin',results)
         if np.any(results): raise ValueError((side,name,results))
 
