@@ -11,6 +11,12 @@ namespace PixelSoul.Data.Combat
     {
         [SerializeField] private string id = string.Empty;
         [SerializeField] private string displayName = "废墟哨兵";
+        [SerializeField] private AttackStepSO shieldBash;
+        [SerializeField, Range(0f, 1f)] private float shieldReduction = .85f;
+        [SerializeField, Min(0f)] private float bashRange = 1.15f;
+        public AttackStepSO ShieldBash => shieldBash;
+        public float ShieldReduction => shieldReduction;
+        public float BashRange => bashRange;
         [SerializeField] private bool chainAttackPatterns;
         public bool ChainAttackPatterns => chainAttackPatterns;
         [SerializeField] private AttackStepSO[] attackPatterns = Array.Empty<AttackStepSO>();

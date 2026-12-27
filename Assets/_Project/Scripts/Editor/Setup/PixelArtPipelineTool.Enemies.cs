@@ -72,14 +72,24 @@ namespace PixelSoul.Editor.Setup
                 if (name=="Idle") sm.defaultState=st;
                 EditorUtility.SetDirty(st);
             }
-            var shared = role == Duelist
+            var shared = role == Warden
+                ? new[] { "Idle","Guard_Shield","Attack_Light_01","Attack_Heavy","Stagger","Dead","Executed","GetUp","Stagger_Break" }
+                : role == Duelist
                 ? new[] { "Idle","Run","Attack_Light_01","Attack_Light_02","Stagger","Dead","Executed","GetUp","Stagger_Break" }
                 : role == Guard
                 ? new[] { "Idle","Attack_Light_01","Stagger","Dead","Executed","GetUp","Stagger_Break" }
                 : new[] { "Executed","GetUp","Stagger_Break" };
             foreach (string name in shared)
                 Add(name,baseCtrl.layers[0].stateMachine.states.Single(x=>x.state.name==name).state.motion);
-            if (role==Guard)
+            if (role==Warden)
+            {
+                var guard = (AnimationClip)sm.states.Single(x => x.state.name=="Guard_Shield").state.motion;
+                var walk = LoadClip(Models+"GuardWalk.fbx");
+                Add("Run", walk);
+                Add("Shield_Walk", ShieldMotion(guard, walk));
+                Add("Shield_Bash", ShieldMotion(guard, null));
+            }
+            else if (role==Guard)
             {
                 var walk=Models+"GuardWalk.fbx";
                 ConfigureClipFbx(walk,LoadAvatar(Default.sharedAvatarFbxPath),new Clip {state="Run",loop=true});

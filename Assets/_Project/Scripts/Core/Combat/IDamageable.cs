@@ -80,6 +80,10 @@ namespace PixelSoul.Core.Combat
         public static DamageResult GuardBroken(float healthDamage, float staminaDrain, float hitstopDuration)
             => new(DamageOutcome.GuardBroken, healthDamage, drain: staminaDrain, hitstop: hitstopDuration, stagger: true);
 
+        public static DamageResult ShieldBlock(float healthDamage, float poiseDamage, float hitstop, bool broken)
+            => new(broken ? DamageOutcome.GuardBroken : DamageOutcome.Guarded,
+                healthDamage, poiseDamage, hitstop: hitstop, stagger: broken);
+
         public static DamageResult Dead(float healthDamage, float poiseDamage, float hitstopDuration,
             float staminaDrain = 0f, DamageSpecial special = DamageSpecial.None)
             => new(DamageOutcome.Dead, healthDamage, poiseDamage, staminaDrain, hitstopDuration, special: special);

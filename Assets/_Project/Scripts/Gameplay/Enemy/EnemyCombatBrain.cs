@@ -10,7 +10,7 @@ using MotionModel = PixelSoul.Gameplay.Movement.FlatGroundMotionModel;
 
 namespace PixelSoul.Gameplay.Enemy
 {
-    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7, Executed = 8, GetUp = 9, Backstep = 10 }
+    public enum EnemyStateId { Idle, Chase, Attack, Recover, Stagger, Dead, Throw = 6, Retreat = 7, Executed = 8, GetUp = 9, Backstep = 10, ShieldAdvance = 11, ShieldGuard = 12 }
 
     public readonly struct EnemyProjectileSpawnRequest
     {
@@ -40,7 +40,7 @@ namespace PixelSoul.Gameplay.Enemy
         event Action<bool> OnParriedStaggerChanged;
     }
 
-    public sealed class EnemyCombatBrain : IDamageable, IParryReactionTarget, IEnemyCombatEventSource, IExecutableTarget
+    public sealed partial class EnemyCombatBrain : IDamageable, IParryReactionTarget, IEnemyCombatEventSource, IExecutableTarget
     {
         private readonly IHitboxScanner _scanner;
         private readonly List<DamageResult> _results = new(16);
@@ -81,9 +81,10 @@ namespace PixelSoul.Gameplay.Enemy
         public float AttackCooldownRemaining { get; private set; }
         public StaggerReason? CurrentStaggerReason { get; private set; }
         public bool IsParriedStagger => CurrentStaggerReason == StaggerReason.Parried;
-        public bool IsPoiseBroken => CurrentStateId == Stagger && CurrentStaggerReason == StaggerReason.PoiseBreak;
+        public bool IsPoiseBroken => CurrentStateId == Stagger &&
+            CurrentStaggerReason is StaggerReason.PoiseBreak or StaggerReason.GuardBreak;
         public bool IsExecutable => _canBeExecuted && !Health.IsDead && CurrentStateId == Stagger &&
-            (CurrentStaggerReason == StaggerReason.Parried || CurrentStaggerReason == StaggerReason.PoiseBreak);
+            (IsParriedStagger || IsPoiseBroken);
         public event Action<int> OnFacingChanged;
         public event Action<string, bool> OnActionStarted;
         public event Action<float> OnHitstopStarted;
@@ -104,7 +105,10 @@ namespace PixelSoul.Gameplay.Enemy
             (_throwRange, _throwCooldown) = (config?.ThrowRange ?? 9.5f, config?.ThrowCooldownSeconds ?? 2.2f);
             (_windup, _recovery) = (config?.ThrowWindupFrames ?? 6, config?.ThrowRecoveryFrames ?? 5);
             (_throwDamage, _throwPoise) = (config?.ThrowDamage ?? 14f, config?.ThrowPoiseDamage ?? 12f);
-            _chain = config?.ChainAttackPatterns == true;
+            _bash = AttackStepSpec.FromAsset(config?.ShieldBash);
+            _shieldReduction = Mathf.Clamp01(config?.ShieldReduction ?? 0f);
+            _bashRange = config?.BashRange ?? 0f;
+            _chain = _bash == null && config?.ChainAttackPatterns == true;
             _archer = config?.UsesLongbow == true && _mode == EnemyAntiCheeseMode.RangedThrow;
             if (_archer)
             {
@@ -149,10 +153,11 @@ namespace PixelSoul.Gameplay.Enemy
         {
             var previous = CurrentStateId;
             bool wasParried = IsParriedStagger;
+            if (state != ShieldAdvance && state != ShieldGuard) _turnDelay = 0;
             CurrentStateId = state;
             CurrentStaggerReason = reason;
             if (reason == StaggerReason.Parried) _staggerDuration = _parried;
-            if (reason == StaggerReason.PoiseBreak) _staggerDuration = _stagger;
+            if (reason is StaggerReason.PoiseBreak or StaggerReason.GuardBreak) _staggerDuration = _stagger;
             if (state != Attack) ActiveAttackStep = null;
             _elapsed = CurrentStateFrame = 0;
             Motion.SetDesiredMoveVelocity(0f);
@@ -274,7 +279,7 @@ namespace PixelSoul.Gameplay.Enemy
             }
             if (CurrentStateId != Retreat)
             {
-                if (!detected || !elevated) { Track(dx, alive, detectRange); return; }
+                if (!detected || !elevated) { Track(dx, alive, detectRange, dt); return; }
                 Face(dx);
                 if (CurrentStateId != Idle) Enter(Idle, "Idle");
                 _verticalCheeseElapsed += dt;
@@ -316,12 +321,17 @@ namespace PixelSoul.Gameplay.Enemy
             else if (CurrentStateId != Idle) Enter(Idle, "Idle");
         }
 
-        private void Track(float dx, bool alive, float detectRange)
+        private void Track(float dx, bool alive, float detectRange, float dt)
         {
             float distance = Math.Abs(dx);
             if (!alive || !(distance <= detectRange))
             {
                 if (CurrentStateId != Idle) Enter(Idle, "Idle");
+                return;
+            }
+            if (_bash != null)
+            {
+                TrackShield(dx, dt);
                 return;
             }
             Face(dx);
@@ -336,8 +346,13 @@ namespace PixelSoul.Gameplay.Enemy
 
         private void StartSwing(int index, float dx)
         {
-            ActiveAttackStep = _patterns[index];
             _nextPattern = (index + 1) % _patterns.Count;
+            BeginSwing(_patterns[index], dx);
+        }
+
+        private void BeginSwing(AttackStepSpec step, float dx)
+        {
+            ActiveAttackStep = step;
             _impactStopped = _swingStarted = false;
             Enter(Attack, ActiveAttackStep.AnimationStateName);
             if (ActiveAttackStep.IsActiveFrame(0)) Scan(dx);
@@ -379,7 +394,7 @@ namespace PixelSoul.Gameplay.Enemy
             {
                 _swingStarted = true;
                 _scanner?.BeginSwing();
-                OnSlashVfxTriggered?.Invoke(step.SlashVfxId, FacingSign);
+                if (step != _bash) OnSlashVfxTriggered?.Invoke(step.SlashVfxId, FacingSign);
             }
             float lunge = _chain && dx * FacingSign <= _spacing ? 0f : step.ForwardLungeSpeed;
             Motion.SetOverrideVelocity(lunge * FacingSign);
@@ -475,6 +490,8 @@ namespace PixelSoul.Gameplay.Enemy
         public DamageResult ApplyDamage(in DamagePayload payload)
         {
             if (Health.IsDead || IsKnockdownProtected) return DamageResult.None();
+            if (IsShieldRaised && payload.AttackDirection == -FacingSign)
+                return BlockWithShield(in payload);
             bool backstab = payload.Special == DamageSpecial.StealthAttempt &&
                 CurrentStateId == Idle && payload.AttackDirection == FacingSign;
             float dmgMult = backstab ? _backstabDamageMultiplier :
@@ -529,6 +546,7 @@ namespace PixelSoul.Gameplay.Enemy
             Poise.ResetFull();
             _verticalCheeseElapsed = 0;
             ThrowCooldownRemaining = AttackCooldownRemaining = 0f;
+            _lastWasBash = false;
             _nextPattern = 0;
             Enter(Idle, "Idle");
             VulnerabilityChanged?.Invoke(true);

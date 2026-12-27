@@ -59,6 +59,13 @@
 - IronWarden uses the straight sword with IronKite and the base controller. CinderKnight uses CinderBlade and the greatsword override. The procedural plate, helms and mantles use the shared 65-bone male manifest. The capes are skinned, without cloth simulation. No external animation packs or knight meshes were imported.
 - Regenerate with the 6A1 Blender command substituting `build_armored_enemies.py` and use `PixelSoul/Phase 1C/Configure armoured enemy art` in Edit Mode. Verified 218 EditMode tests and 308 live RT samples across both rigs.
 
+### Phase 1C-6B2 Iron Warden (accepted)
+
+- In `Sandbox_Dungeon` go upstairs at the west portal, defeat the duelist and head east. The warden starts at (8, 5), faces left and notices standing players within 4.5 m. The armour preview menu is unnecessary for combat.
+- 160 HP, 65 poise. Front hits during ShieldAdvance / ShieldGuard deal 15% HP damage and full poise damage. Guard break allows execution. Crossing behind a raised shield gives seven ticks before the pivot. After eight guard ticks the warden chooses bash within 1.15 m (never twice in a row), otherwise alternating slash and cleave. Bash can be blocked or rolled but cannot be parried. Attack and recovery leave the guard open.
+- Rebuild with `PixelSoul/Phase 1C/Configure Iron Warden combat`. The shield walk and bash are baked from the existing guard stance and walk cycle. The dungeon builder includes the actor and HUD reset list. No scene rebuild required for play.
+- 226/226 EditMode tests passed. Scripted Play Mode checks covered 10/19/32 damage, shield hits, rolling through bash, rear damage, execution and recovery. All 12 warden states passed 156 RT samples.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`

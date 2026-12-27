@@ -372,11 +372,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 393772978152459482, guid: d5ae834801e7a8343bac4aa850b73bd1, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.000002273185
+      value: -0.0000022731851
       objectReference: {fileID: 0}
     - target: {fileID: 393772978152459482, guid: d5ae834801e7a8343bac4aa850b73bd1, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.0033870693
+      value: -0.0033870696
       objectReference: {fileID: 0}
     - target: {fileID: 741808593568725213, guid: d5ae834801e7a8343bac4aa850b73bd1, type: 3}
       propertyPath: m_Layer
@@ -501,7 +501,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: d5ae834801e7a8343bac4aa850b73bd1, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: c1378f11b2fc81343b383db7411486ba, type: 2}
+      objectReference: {fileID: 9100000, guid: bd647686ffda9ce4dba205ec7dd787ab, type: 2}
     - target: {fileID: 5866666021909216657, guid: d5ae834801e7a8343bac4aa850b73bd1, type: 3}
       propertyPath: m_CullingMode
       value: 0

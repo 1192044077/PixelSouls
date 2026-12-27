@@ -36,12 +36,13 @@ namespace PixelSoul.Editor.Setup
                 var avatar = LoadAvatar(c.outputFbxPath);
                 if (!avatar || !avatar.isValid || !avatar.isHuman) throw new InvalidDataException(role);
                 c.sockets.Single(x => x.name == "HeadSocket").defaultChildPrefab = Prefabs+role+"Helm.prefab";
+                var controller = role == Warden ? AssetDatabase.LoadAssetAtPath<AnimatorController>(Models+Warden+".controller") : null;
                 BuildHeroPrefab(c, new Dictionary<string,Material>
                 {
                     ["base"] = Required<Material>(c.baseMaterialPath),
                     ["eyes"] = Required<Material>(c.eyesMaterialPath),
                     ["outfit"] = palette
-                }, Required<AnimatorController>(manifest.baseControllerPath), layer);
+                }, controller ? controller : Required<AnimatorController>(manifest.baseControllerPath), layer);
                 var root = PrefabUtility.LoadPrefabContents(c.prefabPath);
                 try
                 {

@@ -190,7 +190,9 @@ namespace PixelSoul.Presentation.PixelRig
             bool guardHold = state is "Guard" or "Guard_Shield" && _lastState is "Parry" or "Parry_Shield";
             bool getUpBlend = state == "GetUp" && _lastState == "Executed";
             bool reaction = _broken || state is "Execute" or "Executed" || (fromBreak && state == "Dead");
-            bool blend = req is "Bow_Draw" or "Bow_Back" || req == "Heal" || reaction || comboChain || guardHold || getUpBlend ||
+            bool shieldTransition = req is "Shield_Walk" or "Shield_Bash" ||
+                req == "Guard_Shield" && _lastState == "Shield_Walk";
+            bool blend = shieldTransition || req is "Bow_Draw" or "Bow_Back" || req == "Heal" || reaction || comboChain || guardHold || getUpBlend ||
                 state is "Idle" or "Run" or "CrouchIdle" or "CrouchWalk" or "Jump" &&
                 !string.IsNullOrEmpty(_lastState) && _lastState != "Dead";
             string previousState = _lastState;
