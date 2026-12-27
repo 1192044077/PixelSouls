@@ -19,12 +19,89 @@ namespace PixelSoul.Tests.EditMode
         private DamageResult _result;
         private IDamageable _target;
 
-        private static EnemyCombatBrain DungeonEnemy(string role)
+        private static EnemyCombatBrain DungeonEnemy(string role, IHitboxScanner scanner = null)
         {
             var cfg = UnityEditor.AssetDatabase.LoadAssetAtPath<PixelSoul.Data.Combat.EnemyConfigSO>(
                 "Assets/_Project/Data/Enemies/Enemy_" + role + ".asset");
             Assert.NotNull(cfg);
-            return new EnemyCombatBrain(cfg);
+            return new EnemyCombatBrain(cfg, scanner);
+        }
+
+        [Test] public void DuelistControllerContainsEveryCombatPose()
+        {
+            var controller = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(
+                "Assets/_Project/Art/Models/Enemies/AshDuelist.controller");
+            var poses = new HashSet<string>();
+            foreach (var child in controller.layers[0].stateMachine.states)
+                if (child.state.motion) poses.Add(child.state.name);
+            CollectionAssert.IsSubsetOf(new[] { "Idle", "Run", "Attack_Light_01", "Attack_Light_02",
+                "Stagger", "Dead", "Executed", "GetUp", "Stagger_Break" }, poses);
+        }
+
+        [Test] public void DuelistCommitsTwoSwingsAndLeavesRecoveryWindow()
+        {
+            var enemy = DungeonEnemy("AshDuelist", this);
+            enemy.StepFixed(Frame, -2.3f, true);
+            enemy.StepFixed(5 * Frame, -2.3f, true);
+            Assert.Zero(_swings);
+            Assert.IsFalse(enemy.Motion.HasOverrideVelocity);
+            enemy.StepFixed(Frame, -2.3f, true);
+            Assert.AreEqual(-6f, enemy.Motion.OverrideVelocityX);
+            Assert.AreEqual(13f, _payload.HealthDamage, .001f);
+            enemy.StepFixed(5 * Frame, 1f, true);
+            Assert.AreEqual(1, _swings);
+            Assert.AreEqual("Attack_Light_02", enemy.ActiveAttackStep.AnimationStateName);
+            enemy.StepFixed(4 * Frame, 1f, true);
+            Assert.AreEqual(2, _swings);
+            Assert.AreEqual(-1, enemy.FacingSign);
+            Assert.Zero(enemy.Motion.OverrideVelocityX);
+            Assert.AreEqual(17f, _payload.HealthDamage, .001f);
+            enemy.StepFixed(9 * Frame, 1f, true);
+            Assert.AreEqual(Attack, enemy.CurrentStateId);
+            Assert.IsFalse(enemy.Motion.HasOverrideVelocity);
+            enemy.StepFixed(Frame, 1f, true);
+            Assert.AreEqual(Recover, enemy.CurrentStateId);
+            Assert.Greater(enemy.AttackCooldownRemaining, 0f);
+        }
+
+        [TestCase(false, 0f)]
+        [TestCase(true, 5f)]
+        public void DuelistDropsFollowUpWhenTargetDiesOrChangesFloor(bool alive, float dy)
+        {
+            var enemy = DungeonEnemy("AshDuelist", this);
+            enemy.StepFixed(Frame, 1f, true);
+            enemy.StepFixed(11 * Frame, 1f, alive, dy);
+            Assert.AreEqual(Recover, enemy.CurrentStateId);
+            Assert.AreEqual(1, _swings);
+        }
+
+        [Test] public void DuelistFlinchClearsLungeAndRestartsFromOpener()
+        {
+            var enemy = DungeonEnemy("AshDuelist", this);
+            enemy.StepFixed(Frame, 2f, true);
+            enemy.StepFixed(6 * Frame, 2f, true);
+            enemy.ApplyDamage(new DamagePayload(3, 5, 0, -1, 0, false));
+            Assert.AreEqual(Stagger, enemy.CurrentStateId);
+            Assert.IsFalse(enemy.Motion.HasOverrideVelocity);
+            enemy.StepFixed(1f, 1f, true);
+            enemy.StepFixed(Frame, 1f, true);
+            Assert.AreEqual("Attack_Light_01", enemy.ActiveAttackStep.AnimationStateName);
+            Assert.AreEqual(1, _swings);
+        }
+
+        [Test] public void DuelistParryIntoExecutionCancelsSecondSwing()
+        {
+            var enemy = DungeonEnemy("AshDuelist", this);
+            enemy.StepFixed(Frame, 1f, true);
+            enemy.StepFixed(6 * Frame, 1f, true);
+            enemy.OnParriedByDefender(0);
+            Assert.IsTrue(enemy.TryBeginExecution(-1, 1f));
+            enemy.ApplyExecutionDamage(new DamagePayload(20, 10, 0, -1, 0, false));
+            enemy.StepFixed(2f, 1f, true);
+            Assert.AreEqual(GetUp, enemy.CurrentStateId);
+            enemy.StepFixed(2.3f, 1f, true);
+            Assert.AreEqual(Idle, enemy.CurrentStateId);
+            Assert.AreEqual(1, _swings);
         }
 
         [Test] public void GuardUsesOneTelegraphedSlash()

@@ -72,7 +72,9 @@ namespace PixelSoul.Editor.Setup
                 if (name=="Idle") sm.defaultState=st;
                 EditorUtility.SetDirty(st);
             }
-            var shared = role == Guard
+            var shared = role == Duelist
+                ? new[] { "Idle","Run","Attack_Light_01","Attack_Light_02","Stagger","Dead","Executed","GetUp","Stagger_Break" }
+                : role == Guard
                 ? new[] { "Idle","Attack_Light_01","Stagger","Dead","Executed","GetUp","Stagger_Break" }
                 : new[] { "Executed","GetUp","Stagger_Break" };
             foreach (string name in shared)
@@ -83,7 +85,7 @@ namespace PixelSoul.Editor.Setup
                 ConfigureClipFbx(walk,LoadAvatar(Default.sharedAvatarFbxPath),new Clip {state="Run",loop=true});
                 Add("Run",LoadClip(walk));
             }
-            else
+            else if (role==Archer)
             {
                 foreach (string name in new[] {"Idle","Run","Bow_Back","Bow_Draw","Bow_Aim","Bow_Release","Stagger","Dead"})
                 {
@@ -92,6 +94,7 @@ namespace PixelSoul.Editor.Setup
                     Add(name,LoadClip(fbx));
                 }
             }
+            EditorUtility.SetDirty(sm);
             EditorUtility.SetDirty(controller);
             return controller;
         }

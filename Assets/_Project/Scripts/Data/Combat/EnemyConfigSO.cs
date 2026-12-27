@@ -11,6 +11,8 @@ namespace PixelSoul.Data.Combat
     {
         [SerializeField] private string id = string.Empty;
         [SerializeField] private string displayName = "废墟哨兵";
+        [SerializeField] private bool chainAttackPatterns;
+        public bool ChainAttackPatterns => chainAttackPatterns;
         [SerializeField] private AttackStepSO[] attackPatterns = Array.Empty<AttackStepSO>();
         [SerializeField, Min(1f)] private float maxHealth = 120f;
         [SerializeField, Min(1f)] private float maxPoise = 42f;

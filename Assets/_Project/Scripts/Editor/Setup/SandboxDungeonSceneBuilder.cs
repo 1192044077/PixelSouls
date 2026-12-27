@@ -56,6 +56,7 @@ namespace PixelSoul.Editor.Setup
             archer.transform.position=new Vector3(9.5f,0,0);
             PixelArtPipelineTool.BindDungeonEnemy(guard,false);
             PixelArtPipelineTool.BindDungeonEnemy(archer,true);
+            PixelArtPipelineTool.PlaceDuelist(guard,archer);
             var camera=roots.Single(x=>x.name=="Main Camera").transform;
             camera.GetComponent<PixelPerfectCamera>().cropFrame=PixelPerfectCamera.CropFrame.Windowbox;
             var follow=new SerializedObject(camera.GetComponent<PixelCameraFollow2D>());

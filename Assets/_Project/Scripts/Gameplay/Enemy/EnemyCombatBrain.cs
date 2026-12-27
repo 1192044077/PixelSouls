@@ -54,7 +54,7 @@ namespace PixelSoul.Gameplay.Enemy
         private readonly float _projectileSpeed, _throwDamage, _throwPoise;
         private readonly float _crouchFrontDetect, _crouchBackDetect;
         private readonly int _windup, _recovery, _draw;
-        private readonly bool _archer;
+        private readonly bool _archer, _chain;
         private float _aimX, _aimY;
         private double _verticalCheeseElapsed;
         public float ThrowCooldownRemaining { get; private set; }
@@ -104,6 +104,7 @@ namespace PixelSoul.Gameplay.Enemy
             (_throwRange, _throwCooldown) = (config?.ThrowRange ?? 9.5f, config?.ThrowCooldownSeconds ?? 2.2f);
             (_windup, _recovery) = (config?.ThrowWindupFrames ?? 6, config?.ThrowRecoveryFrames ?? 5);
             (_throwDamage, _throwPoise) = (config?.ThrowDamage ?? 14f, config?.ThrowPoiseDamage ?? 12f);
+            _chain = config?.ChainAttackPatterns == true;
             _archer = config?.UsesLongbow == true && _mode == EnemyAntiCheeseMode.RangedThrow;
             if (_archer)
             {
@@ -207,7 +208,9 @@ namespace PixelSoul.Gameplay.Enemy
                         Enter(Recover, "Idle");
                     }
                     break;
-                case Attack: AdvanceAttack(before); break;
+                case Attack:
+                    AdvanceAttack(before, targetDeltaX, targetAlive && Math.Abs(targetDeltaY) <= _threshold);
+                    break;
                 case Stagger:
                     if (_elapsed + 1e-6 >= _staggerDuration)
                         Enter(Idle, "Idle");
@@ -325,17 +328,22 @@ namespace PixelSoul.Gameplay.Enemy
             if (CurrentStateId == Idle) Enter(Chase, "Run");
             if (distance <= _range && AttackCooldownRemaining <= 0f)
             {
-                ActiveAttackStep = _patterns[_nextPattern];
-                _nextPattern = (_nextPattern + 1) % _patterns.Count;
-                _impactStopped = _swingStarted = false;
-                Enter(Attack, ActiveAttackStep.AnimationStateName);
-                if (ActiveAttackStep?.IsActiveFrame(0) == true) Scan();
+                StartSwing(_chain ? 0 : _nextPattern, dx);
                 return;
             }
             Motion.SetDesiredMoveVelocity(distance > _spacing ? _speed * FacingSign : 0f);
         }
 
-        private void AdvanceAttack(int before)
+        private void StartSwing(int index, float dx)
+        {
+            ActiveAttackStep = _patterns[index];
+            _nextPattern = (index + 1) % _patterns.Count;
+            _impactStopped = _swingStarted = false;
+            Enter(Attack, ActiveAttackStep.AnimationStateName);
+            if (ActiveAttackStep.IsActiveFrame(0)) Scan(dx);
+        }
+
+        private void AdvanceAttack(int before, float dx, bool canContinue)
         {
             var step = ActiveAttackStep;
             int end = CurrentStateFrame;
@@ -344,7 +352,7 @@ namespace PixelSoul.Gameplay.Enemy
                  frame <= end && frame < step.ActiveEndFrameExclusive; frame++)
             {
                 CurrentStateFrame = frame;
-                Scan();
+                Scan(dx);
                 if (CurrentStateId != Attack) return;
                 if (Motion.IsFrozenByHitstop)
                 {
@@ -355,10 +363,16 @@ namespace PixelSoul.Gameplay.Enemy
             CurrentStateFrame = end;
             if (!step.IsActiveFrame(end)) Motion.ClearOverrideVelocity();
             if (end < step.TotalFrames) return;
+            // Keep facing through the chain so rolling behind the attacker is safe.
+            if (_chain && _nextPattern != 0 && canContinue)
+            {
+                StartSwing(_nextPattern, dx);
+                return;
+            }
             AttackCooldownRemaining = _cooldown;
             Enter(Recover, "Idle");
         }
-        private void Scan()
+        private void Scan(float dx)
         {
             var step = ActiveAttackStep;
             if (!_swingStarted)
@@ -367,7 +381,8 @@ namespace PixelSoul.Gameplay.Enemy
                 _scanner?.BeginSwing();
                 OnSlashVfxTriggered?.Invoke(step.SlashVfxId, FacingSign);
             }
-            Motion.SetOverrideVelocity(step.ForwardLungeSpeed * FacingSign);
+            float lunge = _chain && dx * FacingSign <= _spacing ? 0f : step.ForwardLungeSpeed;
+            Motion.SetOverrideVelocity(lunge * FacingSign);
             if (_scanner == null) return;
             var payload = new DamagePayload(_damage * step.DamageMultiplier, _poiseDamage * step.PoiseDamageMultiplier,
                 step.KnockbackImpulse, FacingSign, step.HitstopDuration, step.CanBeParried, this);

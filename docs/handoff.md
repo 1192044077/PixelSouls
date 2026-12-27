@@ -46,6 +46,13 @@
 - Rebuild only when changing sources. Run Blender in background from the repo root with `--factory-startup --python-exit-code 1 --python .agents/skills/pixelsoul-3d-art-pipeline/scripts/build_dungeon_enemies.py`, then use `PixelSoul/Phase 1C/Configure guard and archer assets`. This reuses the base humanoid and reads the Peasant and Ranger sets, Wooden bow and Pro Longbow Pack. The separate dungeon rebuild menu replaces scene edits.
 - 212 EditMode tests passed. Play Mode checks covered both humanoid controllers, the draw/release frame sequence, damage (13 HP), roll immunity and flinch interruption. Recheck encounter difficulty during player review.
 
+### Phase 1C-6A2 upper gallery (accepted)
+
+- In `Sandbox_Dungeon`, use E at the west stairs, then walk right. `Enemy_AshDuelist` starts at (2.5, 5), facing left. The adult 65-bone Ranger wears a bone mask and torn mantle, with the existing straight sword and nine shared humanoid clips.
+- `enemy.ash_duelist` has 82 HP, 26 poise and 2.35 m engagement range. Only configs with `chainAttackPatterns` enabled play their steps consecutively. The opener (6/2/3 at 12 Hz) lunges at 6 m/s, followed by a locked-facing cut (4/2/8). A roll through can evade both. Flinch, parry or poise break ends the chain. A dead target or a floor change prevents the follow-up.
+- 218/218 EditMode tests passed. Play Mode verified both hits (13 + 17), rolling through without damage, and all nine controller states after test execution.
+- For source changes append `-- --duelist-only` to the Blender command above, then run `PixelSoul/Phase 1C/Configure ash duelist assets`. The sandbox builder binds the duelist and HUD reset list. No rebuild is needed for play.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`
