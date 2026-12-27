@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace PixelSoul.Presentation.PixelRig
 {
-    public sealed class Rig3DPixelPresenter : MonoBehaviour, IActorVisual
+    public sealed partial class Rig3DPixelPresenter : MonoBehaviour, IActorVisual
     {
         [SerializeField] private PixelQuadController quadController = null;
         [SerializeField] private RigStudioPool pool = null;
@@ -81,6 +81,7 @@ namespace PixelSoul.Presentation.PixelRig
             var anim = _slot.Animator;
             if (!anim.runtimeAnimatorController) return;
             string req = stateName ?? "Idle";
+            _slam = req == "Cinder_Slam" ? GetComponent<PixelSoul.Gameplay.Enemy.EnemyCombatController>() : null;
             bool previousPlunge = _plunging;
             _plungeLanding = req == "PlungeLand";
             _plunging = req is "PlungeWindup" or "PlungeFall" or "PlungeLand";
@@ -107,7 +108,7 @@ namespace PixelSoul.Presentation.PixelRig
             string state = req switch
             {
                 "Enemy_Slash_Fast" or "Enemy_Throw" or "AirAttack" => "Attack_Light_01",
-                "Enemy_Cleave_Slow" => "Attack_Heavy",
+                "Enemy_Cleave_Slow" or "Cinder_Slam" => "Attack_Heavy",
                 "PlungeWindup" or "PlungeFall" or "PlungeLand" => _oneHanded ? "Plunge" : "Attack_Heavy",
                 "Fall" => "Jump",
                 "Stagger_Parried" => "Stagger",
@@ -230,6 +231,11 @@ namespace PixelSoul.Presentation.PixelRig
         // window opens first, then the rig renders this pose before hitstop begins.
         public void AlignSwing(float remainingSeconds)
         {
+            if (_slam)
+            {
+                _slot.Stepper.ForceRefresh();
+                return;
+            }
             float contact = _plunging ? (_oneHanded ? .54f : .646f) : _lastState switch
             {
                 "Attack_Light_01" => _oneHanded ? .43f : .55f,
@@ -284,7 +290,8 @@ namespace PixelSoul.Presentation.PixelRig
         // Offset the isolated camera only, after retargeting and before rendering.
         private void AlignFeet()
         {
-            AlignBlade();
+            if (_slam) GroundSlamBlade();
+            else AlignBlade();
             if (_groundSneak && !_slot.Animator.IsInTransition(0))
             {
                 var state = _slot.Animator.GetCurrentAnimatorStateInfo(0);
@@ -337,6 +344,7 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void AdvancePose(float dt)
         {
+            if (_slam) SampleSlam();
             if (_broken && dt > 0f)
             {
                 _breakRemaining -= dt;

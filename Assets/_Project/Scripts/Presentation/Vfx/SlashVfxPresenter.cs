@@ -35,11 +35,12 @@ namespace PixelSoul.Presentation.Vfx
 
         public void PlaySlash(string vfxId, int facingSign, string action = null, bool greatsword = false)
         {
-            bool plunge = vfxId == "vfx.slash.plunge";
+            bool slam = action == "Cinder_Slam";
+            bool plunge = slam || vfxId == "vfx.slash.plunge";
             bool heavy = action is "Attack_Heavy" or "Enemy_Cleave_Slow";
             bool reverse = action == "Attack_Light_03" ||
                 action == "Attack_Light_02" && vfxId == "vfx.slash.greatsword";
-            if (plunge) _impact.Land(transform.position);
+            if (plunge) _impact.Land(transform.position + (slam ? Vector3.right * (1.4f * facingSign) : Vector3.zero));
             SlashVfxDataSO data = null;
             if (vfxLibrary != null)
                 foreach (var entry in vfxLibrary)
@@ -58,7 +59,7 @@ namespace PixelSoul.Presentation.Vfx
             else
             {
                 string key = data ? data.VfxId : "vfx.slash.straight";
-                string variant = plunge ? vfxId + (greatsword ? ".great" : ".straight") :
+                string variant = slam ? "cinder.slam" : plunge ? vfxId + (greatsword ? ".great" : ".straight") :
                     heavy ? key + ".heavy" : key;
                 if (!_generated.TryGetValue(variant, out var sprites))
                 {
@@ -68,7 +69,7 @@ namespace PixelSoul.Presentation.Vfx
                         ColorUtility.TryParseHtmlString(data.TintHex, out var tint)) trail = tint;
                     sprites = new Sprite[3];
                     for (int i = 0; i < sprites.Length; i++) sprites[i] = plunge
-                        ? Downstroke(i, great, trail) : Crescent(i, great, heavy, trail);
+                        ? Downstroke(i, great, trail, slam) : Crescent(i, great, heavy, trail);
                     _generated.Add(variant, sprites);
                 }
                 _frames = sprites;
@@ -80,6 +81,7 @@ namespace PixelSoul.Presentation.Vfx
                 offset.x -= 14f / PixelConstants.PixelsPerUnit;
             if (plunge && !(data && data.HasSpriteFrames))
                 offset = new Vector2(48f, 80f) / PixelConstants.PixelsPerUnit;
+            if (slam) offset = new Vector2(1.015625f, 1.171875f);
             arc.flipX = facingSign < 0;
             arc.flipY = reverse && !(data && data.HasSpriteFrames);
             _offset = new Vector3(arc.flipX ? -offset.x : offset.x, offset.y, 0);
@@ -122,13 +124,13 @@ namespace PixelSoul.Presentation.Vfx
 
         // Blade-tip arc in pixels from the feet. The bright leading edge arrives
         // with the hit, then the upper ribbon breaks up towards the ground.
-        private static Sprite Downstroke(int frame, bool great, Color32 trail)
+        private static Sprite Downstroke(int frame, bool great, Color32 trail, bool slam)
         {
             const int w = 160, h = 160;
             var pixels = new Color32[w * h];
             Color32 bone = PixelConstants.ParseHex(PixelConstants.HexBoneWhiteHighlight);
-            float radius = great ? 101f : 58f;
-            float end = great ? -.31f : -.51f;
+            float radius = slam ? 87f : great ? 101f : 58f;
+            float end = slam ? -.82f : great ? -.31f : -.51f;
             float start = frame == 0 ? 1.68f : frame == 1 ? .85f : .08f;
             for (int y = 2; y < h - 2; y++)
             for (int x = 2; x < w - 2; x++)

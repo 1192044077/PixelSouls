@@ -66,6 +66,13 @@
 - Rebuild with `PixelSoul/Phase 1C/Configure Iron Warden combat`. The shield walk and bash are baked from the existing guard stance and walk cycle. The dungeon builder includes the actor and HUD reset list. No scene rebuild required for play.
 - 226/226 EditMode tests passed. Scripted Play Mode checks covered 10/19/32 damage, shield hits, rolling through bash, rear damage, execution and recovery. All 12 warden states passed 156 RT samples.
 
+### Phase 1C-6B3 Cinder Knight first phase (pending player review)
+
+- Open `Assets/_Project/Scenes/Sandbox_CinderKnight.scene` and press Play. F1 resets both actors. The room has one floor, two walls, a fixed camera and no stairs or one-way platforms. The source dungeon remains separate.
+- 420 HP and 100 poise. Sweep, delayed cleave, stride with a locked-facing follow-up, then a non-parryable slam (18/3/20). The slam uses the combat frame to sample the existing greatsword motion. No second phase or travelling shockwave yet.
+- Use `PixelSoul/Phase 1C/Configure Cinder Knight combat` to regenerate attack data. `Build Cinder Knight arena` replaces the test scene from the dungeon template.
+- 232 EditMode tests passed. Scripted Play Mode confirmed damage 24, 36, 18+24 and 45, an uninterrupted flask after rolling the slam, 265 RT samples without clipping and reset after death.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`

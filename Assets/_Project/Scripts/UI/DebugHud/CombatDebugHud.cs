@@ -162,8 +162,37 @@ namespace PixelSoul.UI.DebugHud
             return true;
         }
 
+        private void BossPanel(EnemyCombatController boss)
+        {
+            GUI.DrawTexture(new Rect(198, 439, 564, 56), _panel);
+            Label(214, 443, boss.DisplayName, _gold);
+            string hint = boss.Health.IsDead ? "胜利    F1 重新挑战" :
+                player.Health.IsDead ? "阵亡    F1 重试" :
+                boss.IsExecutable ? "破绽    E 处决" : "";
+            var step = boss.ActiveAttackStep;
+            if (hint.Length == 0 && step?.AnimationStateName == "Cinder_Slam")
+            {
+                if (boss.CurrentStateFrame < step.ActiveStartFrame) hint = "重砸    不可弹反";
+                else if (boss.CurrentStateFrame >= step.ActiveEndFrameExclusive) hint = "收招";
+            }
+            Label(500, 443, hint, _gold, 200);
+            Number(741, 443, Mathf.CeilToInt(boss.Health.CurrentHealth));
+            GUI.DrawTexture(new Rect(212, 465, 536, 13), _ink);
+            int hp = Mathf.RoundToInt(532 * boss.Health.Normalized);
+            if (hp > 0) GUI.DrawTexture(new Rect(214, 467, hp, 9), _red);
+            GUI.DrawTexture(new Rect(212, 480, 536, 7), _ink);
+            int poise = Mathf.RoundToInt(532 * boss.Poise.CurrentPoise / boss.Poise.MaxPoise);
+            if (poise > 0 && !boss.Health.IsDead && !boss.IsExecutable)
+                GUI.DrawTexture(new Rect(214, 482, poise, 3), _ochre);
+        }
+
         private void EnemyPanel(EnemyCombatController enemy, int y)
         {
+            if (enemy.IsArenaBoss)
+            {
+                BossPanel(enemy);
+                return;
+            }
             GUI.DrawTexture(new Rect(684, y, 264, 78), _panel);
             Label(692, y + 4, enemy.DisplayName, _gold);
             Bar(692, y + 22, "HP", enemy.Health.Normalized, _red);

@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e07ed81c47221bc46809a9c18e5bfee5, type: 3}
+  m_Name: Enemy_CinderKnight
+  m_EditorClassIdentifier: 
+  id: enemy.cinder_knight
+  displayName: "\u7070\u70EC\u9A91\u58EB"
+  shieldBash: {fileID: 0}
+  shieldReduction: 0.85
+  bashRange: 1.15
+  comboOpener: {fileID: 11400000, guid: 134eef611d490484db4a6bcdf3b0c0d3, type: 2}
+  comboFinisher: {fileID: 11400000, guid: fc7e087c24a1c1e4dbc6b087e3d1070f, type: 2}
+  chainAttackPatterns: 0
+  attackPatterns:
+  - {fileID: 11400000, guid: 477708d8300d3de49880b32e6f9c5c30, type: 2}
+  - {fileID: 11400000, guid: 089b38e46fff52a41976a8be9541b842, type: 2}
+  - {fileID: 11400000, guid: 134eef611d490484db4a6bcdf3b0c0d3, type: 2}
+  - {fileID: 11400000, guid: 70ea52195457af641a33e1a9e8ef2b85, type: 2}
+  maxHealth: 420
+  maxPoise: 100
+  poiseRegenDelay: 3.5
+  poiseRegenPerSecond: 12
+  moveSpeed: 2.6
+  detectRange: 15
+  attackRange: 1.98
+  preferredSpacing: 1.55
+  baseDamage: 20
+  basePoiseDamage: 20
+  staggerDuration: 1.8
+  parriedStaggerDuration: 1.8
+  parriedDamageMultiplier: 1.5
+  poiseBreakDamageMultiplier: 1.25
+  backstabDamageMultiplier: 1.75
+  backstabPoiseMultiplier: 1.6
+  knockdownDuration: 1.9
+  getUpDuration: 2.2
+  canBeExecuted: 1
+  isBossFlatArenaOnly: 1
+  antiCheeseMode: 0
+  verticalCheeseThreshold: 1.15
+  verticalCheeseGraceSeconds: 0.65
+  throwRange: 6.8
+  throwCooldownSeconds: 1.55
+  throwWindupFrames: 17
+  throwRecoveryFrames: 9
+  throwProjectileSpeed: 10
+  throwDamage: 13
+  throwPoiseDamage: 11
+  retreatArriveTolerance: 0.25
+  crouchFrontDetectRange: 15
+  crouchBackDetectRange: 15
+  usesLongbow: 0
+  drawFrames: 11

@@ -44,6 +44,7 @@ namespace PixelSoul.Gameplay.Enemy
     {
         private readonly IHitboxScanner _scanner;
         private readonly List<DamageResult> _results = new(16);
+        private readonly AttackStepSpec _comboOpener, _comboFinisher;
         private readonly List<AttackStepSpec> _patterns = new();
         private readonly float _speed, _detect, _range, _spacing, _damage, _poiseDamage;
         private readonly float _stagger, _parried, _multiplier, _poiseBreakMultiplier, _recover, _cooldown;
@@ -137,7 +138,16 @@ namespace PixelSoul.Gameplay.Enemy
             _canBeExecuted = config?.CanBeExecuted ?? true;
             if (config != null)
                 foreach (var asset in config.AttackPatterns)
-                    if (asset != null) _patterns.Add(AttackStepSpec.FromAsset(asset));
+                {
+                    if (asset == null) continue;
+                    var step = AttackStepSpec.FromAsset(asset);
+                    _patterns.Add(step);
+                    if (!_chain && asset == config.ComboOpener)
+                    {
+                        _comboOpener = step;
+                        _comboFinisher = AttackStepSpec.FromAsset(config.ComboFinisher);
+                    }
+                }
             if (_patterns.Count == 0)
             {
                 _patterns.Add(SentinelStep("Enemy_Slash_Fast", 5, 2, 6, .9f, 1f, .06f, 2.6f));
@@ -214,7 +224,8 @@ namespace PixelSoul.Gameplay.Enemy
                     }
                     break;
                 case Attack:
-                    AdvanceAttack(before, targetDeltaX, targetAlive && Math.Abs(targetDeltaY) <= _threshold);
+                    AdvanceAttack(before, targetDeltaX, targetAlive &&
+                        (_mode == EnemyAntiCheeseMode.None || Math.Abs(targetDeltaY) <= _threshold));
                     break;
                 case Stagger:
                     if (_elapsed + 1e-6 >= _staggerDuration)
@@ -379,6 +390,11 @@ namespace PixelSoul.Gameplay.Enemy
             if (!step.IsActiveFrame(end)) Motion.ClearOverrideVelocity();
             if (end < step.TotalFrames) return;
             // Keep facing through the chain so rolling behind the attacker is safe.
+            if (step == _comboOpener && _comboFinisher != null && canContinue)
+            {
+                BeginSwing(_comboFinisher, dx);
+                return;
+            }
             if (_chain && _nextPattern != 0 && canContinue)
             {
                 StartSwing(_nextPattern, dx);

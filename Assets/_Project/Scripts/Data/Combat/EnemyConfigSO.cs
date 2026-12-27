@@ -17,6 +17,10 @@ namespace PixelSoul.Data.Combat
         public AttackStepSO ShieldBash => shieldBash;
         public float ShieldReduction => shieldReduction;
         public float BashRange => bashRange;
+        [SerializeField] private AttackStepSO comboOpener;
+        [SerializeField] private AttackStepSO comboFinisher;
+        public AttackStepSO ComboOpener => comboOpener;
+        public AttackStepSO ComboFinisher => comboFinisher;
         [SerializeField] private bool chainAttackPatterns;
         public bool ChainAttackPatterns => chainAttackPatterns;
         [SerializeField] private AttackStepSO[] attackPatterns = Array.Empty<AttackStepSO>();
