@@ -56,6 +56,7 @@ namespace PixelSoul.Gameplay.Enemy
         public float ThrowCooldownRemaining { get; private set; }
         public event Action<EnemyProjectileSpawnRequest> OnProjectileSpawnRequested;
         private double _elapsed;
+        private float _flinchCooldown, _staggerDuration;
         private int _nextPattern;
         private bool _impactStopped, _swingStarted;
         public HealthModel Health { get; }
@@ -66,7 +67,8 @@ namespace PixelSoul.Gameplay.Enemy
         public EnemyStateId CurrentStateId { get; private set; }
         public int CurrentStateFrame { get; private set; }
         public AttackStepSpec ActiveAttackStep { get; private set; }
-        public float CurrentActionDurationSeconds => ActiveAttackStep?.DurationSeconds ?? 0f;
+        public float CurrentActionDurationSeconds => CurrentStateId == Stagger
+            ? _staggerDuration : ActiveAttackStep?.DurationSeconds ?? 0f;
         public float AttackCooldownRemaining { get; private set; }
         public StaggerReason? CurrentStaggerReason { get; private set; }
         public bool IsParriedStagger => CurrentStaggerReason == StaggerReason.Parried;
@@ -124,6 +126,8 @@ namespace PixelSoul.Gameplay.Enemy
             bool wasParried = IsParriedStagger;
             CurrentStateId = state;
             CurrentStaggerReason = reason;
+            if (reason == StaggerReason.Parried) _staggerDuration = _parried;
+            if (reason == StaggerReason.PoiseBreak) _staggerDuration = _stagger;
             if (state != Attack) ActiveAttackStep = null;
             _elapsed = CurrentStateFrame = 0;
             Motion.SetDesiredMoveVelocity(0f);
@@ -139,6 +143,7 @@ namespace PixelSoul.Gameplay.Enemy
         {
             Motion.Step(fixedDt, out float dt);
             if (dt <= 0f || Health.IsDead) return 0f;
+            _flinchCooldown = Math.Max(0f, _flinchCooldown - dt);
             Poise.Tick(dt);
             AttackCooldownRemaining = Math.Max(0f, AttackCooldownRemaining - dt);
             ThrowCooldownRemaining = Math.Max(0f, ThrowCooldownRemaining - dt);
@@ -159,7 +164,7 @@ namespace PixelSoul.Gameplay.Enemy
                     break;
                 case Attack: AdvanceAttack(before); break;
                 case Stagger:
-                    if (_elapsed + 1e-6 >= (IsParriedStagger ? _parried : _stagger))
+                    if (_elapsed + 1e-6 >= _staggerDuration)
                         Enter(Idle, "Idle");
                     break;
                 case Recover:
@@ -324,7 +329,16 @@ namespace PixelSoul.Gameplay.Enemy
                 KnockbackApplied?.Invoke(impulse);
                 bool broken = Poise.ApplyPoiseDamage(payload.PoiseDamage);
                 if (broken && !IsParriedStagger) Enter(Stagger, "Stagger", StaggerReason.PoiseBreak);
-                result = DamageResult.Hit(hp, payload.PoiseDamage, stop, broken);
+                bool flinch = !broken && hp > 0f && payload.PoiseDamage > 0f &&
+                    CurrentStateId != Stagger && _flinchCooldown <= 0f &&
+                    ActiveAttackStep?.IsHyperArmorFrame(CurrentStateFrame) != true;
+                if (flinch)
+                {
+                    _flinchCooldown = CombatEvents.FlinchCooldown;
+                    _staggerDuration = CombatEvents.FlinchDuration(payload.PoiseDamage);
+                    Enter(Stagger, "Stagger", StaggerReason.Flinch);
+                }
+                result = DamageResult.Hit(hp, payload.PoiseDamage, stop, broken || flinch);
             }
             Hitstop(stop);
             OnDamaged?.Invoke(result);
@@ -335,6 +349,7 @@ namespace PixelSoul.Gameplay.Enemy
         {
             int previous = FacingSign;
             Motion.ResetMotion(facingSign);
+            _flinchCooldown = 0f;
             Health.ResetFull();
             Poise.ResetFull();
             _verticalCheeseElapsed = 0;

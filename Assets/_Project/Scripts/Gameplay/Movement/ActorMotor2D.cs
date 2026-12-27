@@ -28,6 +28,15 @@ namespace PixelSoul.Gameplay.Movement
         public bool HasVerticalOverride { get; private set; }
         public float OverrideVelocityY { get; private set; }
 
+        // A capsule can balance indefinitely on another capsule. Keep the target in
+        // front on a centred drop and limit downward pressure until the bodies clear.
+        public static Vector2 SlideOffEnemy(float dx, int facing, Vector2 velocity, float movingFraction)
+        {
+            float side = Mathf.Abs(dx) > .025f ? Mathf.Sign(dx) : -facing;
+            float speed = Mathf.Max(velocity.x * side, 3.6f * movingFraction);
+            return new Vector2(side * speed, Mathf.Max(velocity.y, -2f * movingFraction));
+        }
+
         private static float Positive(float value) => Math.Max(0f, Finite(value));
 
         public void SetGroundedState(bool grounded, bool onOneWayPlatform, float currentY,

@@ -297,12 +297,16 @@ for side,label in [('l','Left'),('r','Right')]:
     for finger in ['index','middle','pinky','ring','thumb']:
         for i in range(1,4): MAP[f'{finger}_0{i}_{side}']=label+'Hand'+finger.title()+str(i)
 
-def poses(path,kind,limit,idle_hips_z=None):
+def poses(path,kind,limit,idle_hips_z=None,start_offset=0,end_offset=0):
     objs=load(path)
     a=next(o for o in objs if o.type=='ARMATURE')
     bones={p.name.split(':')[-1]:p for p in a.pose.bones}
     def point(key): return a.matrix_world@bones[key].head
     start,end=map(int,a.animation_data.action.frame_range)
+    start+=start_offset
+    end-=end_offset
+    if start_offset<0 or end_offset<0 or end<=start:
+        raise ValueError(f'Invalid frame range for {path}')
     flip=Matrix.Rotation(pi,3,'Z')
     samples=[]
     track=[]
@@ -358,7 +362,8 @@ def audit():
             kind=clip['qaKind']
             if side=='override':
                 kind=clip.get('overrideQaKind') or kind
-            samples,start_z=poses(src,kind,clip['maxJumpM'],idle_hips_z.get(side))
+            samples,start_z=poses(src,kind,clip['maxJumpM'],idle_hips_z.get(side),
+                                  clip.get('startOffset',0),clip.get('endOffset',0))
             if clip['state']=='Idle':
                 idle_hips_z[side]=start_z
             actions[side,clip['state']]=samples
@@ -476,7 +481,8 @@ def validate(arm,meshes,actions,hat,buckler,sword):
     head_tris=np.array([any(g.group in head_vgs and g.weight>.5 for vi in t.vertices for g in body.data.vertices[vi].groups)
                         for t in body.data.loop_triangles],dtype=bool)
     for (side,name),samples in actions.items():
-        shielded=side=='base' and name not in ('Guard','Parry','Sheath','Draw')
+        # The rig suppresses the left-hand prop for rolls and left-handed flask use.
+        shielded=side=='base' and name not in ('Guard','Parry','Sheath','Draw','Roll','Heal')
         results=[]
         for rotations in samples:
             bones=pose(arm,rotations)

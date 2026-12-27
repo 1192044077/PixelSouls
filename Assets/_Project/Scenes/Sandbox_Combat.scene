@@ -327,6 +327,7 @@ MonoBehaviour:
   enemy: {fileID: 0}
   presenter: {fileID: 125492075}
   slashVfxPresenter: {fileID: 1586100680}
+  view: {fileID: 1526762634}
 --- !u!114 &125492075
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1167,6 +1168,7 @@ MonoBehaviour:
   vfxLibrary:
   - {fileID: 11400000, guid: 842f794b8e8199543867fba8a2ae7cb3, type: 2}
   - {fileID: 11400000, guid: 78218cc2f684c4946838e067ad8ce80e, type: 2}
+  - {fileID: 11400000, guid: a40921ff695df0b498ca2493d127998b, type: 2}
   - {fileID: 11400000, guid: 9294f0489ab55f84aa0770819982e8cb, type: 2}
   arc: {fileID: 1028968277}
 --- !u!1 &1457289426
@@ -1511,7 +1513,7 @@ MonoBehaviour:
   minY: 1.5
   maxY: 6.5
   offsetY: 1.6
-  teleportSource: {fileID: 0}
+  teleportSource: {fileID: 125492067}
 --- !u!114 &1526762635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1713,6 +1715,7 @@ MonoBehaviour:
   vfxLibrary:
   - {fileID: 11400000, guid: 842f794b8e8199543867fba8a2ae7cb3, type: 2}
   - {fileID: 11400000, guid: 78218cc2f684c4946838e067ad8ce80e, type: 2}
+  - {fileID: 11400000, guid: a40921ff695df0b498ca2493d127998b, type: 2}
   - {fileID: 11400000, guid: 9294f0489ab55f84aa0770819982e8cb, type: 2}
   arc: {fileID: 1797658266}
 --- !u!1 &1797658264
@@ -2126,6 +2129,7 @@ MonoBehaviour:
   enemy: {fileID: 2100945236}
   presenter: {fileID: 2100945239}
   slashVfxPresenter: {fileID: 1454260972}
+  view: {fileID: 1526762634}
 --- !u!114 &2100945239
 MonoBehaviour:
   m_ObjectHideFlags: 0

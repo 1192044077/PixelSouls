@@ -79,7 +79,7 @@
 
 - **Mixamo Animation Packs**:
   - `Pro Sword and Shield Pack/` & `Great Sword Pack/` (already wired via `.agents/skills/pixelsoul-3d-art-pipeline/examples/male_knight_manifest.json`).
-  - *Known gap*: No true forward roll FBX in these two packs yet (`SnS_Roll_Placeholder.fbx` / `GS_Roll_Placeholder.fbx` are placeholders).
+  - Sources now live under `Animation/`. Both loadouts use `Stand To Roll.fbx`, `Drinking.fbx`, and `Crouch Walk Forward.fbx`. Roll and Heal retain their historical asset paths for GUID stability. See the [motion and execution notes](specs/phase1c_combat_design.md).
 - **3D Character & Equipment Packs** (for new enemies, bosses, NPCs via `pixelsoul-3d-art-pipeline`):
   - `Universal Base Characters[Standard]/`
   - `Modular Character Outfits - Fantasy[Standard]/` (Knight / Ranger / Peasant outfits)
@@ -101,7 +101,7 @@ Use the [Phase 1C combat and Demo acceptance guide](specs/phase1c_combat_design.
    - Pixel-crisp hit sparks, guard/parry flashes, weapon swing trails (Waldgeist palette `#E3DDD1` / `#A6884A` / `#3B6D62`), and pixel-snapped micro screen shake in `Presentation` (driven purely by existing C# combat events).
    - Stealth backstab / unaware critical damage bonus (building directly on Phase 1C-1 crouch stealth).
    - Sound effect hooks (`Presentation/Audio/`) with placeholder synthesized/retro SFX.
-   - Replace `SnS_Roll_Placeholder` / `GS_Roll_Placeholder` once a real Mixamo roll FBX is provided (or improve roll presentation/dust VFX).
+   - Playtest the three roll speeds, overlap exit, 15-frame Heal and the dedicated crouch walk cycle.
 2. **Track 2 — Dungeon Environment Art & Lighting**:
    - Batch-quantize `Pixel Crawler - Free Pack` tiles & props to the Waldgeist 39-color palette (`Point`, `Uncompressed`, `PPU=64` or clean integer-scaled grid).
    - Replace untextured greybox quads with layered dungeon floor/walls, one-way wooden bridges, torches (`#A6884A` / `#3B6D62` 2D lights), and parallax silhouettes.

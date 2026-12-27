@@ -22,6 +22,19 @@ namespace PixelSoul.Tests.EditMode
             brain.StepFixed(.02f);
         }
 
+        [TestCase(0f, 1, -1)]
+        [TestCase(0f, -1, 1)]
+        [TestCase(.18f, 1, 1)]
+        [TestCase(-.18f, -1, -1)]
+        public void EnemyHeadSlideClearsCapsuleWithoutBouncing(float dx, int facing, int side)
+        {
+            var slide = FlatGroundMotionModel.SlideOffEnemy(dx, facing, new Vector2(-side, -14.5f), 1f);
+            Assert.Greater(slide.x * side * .25f, .66f);
+            Assert.Less(slide.y, 0f);
+            var partial = FlatGroundMotionModel.SlideOffEnemy(dx, facing, Vector2.down * 7f, .5f);
+            Assert.AreEqual(slide * .5f, partial);
+        }
+
         [Test]
         public void LoadNeverChangesLaunchVelocityOrPeak()
         {

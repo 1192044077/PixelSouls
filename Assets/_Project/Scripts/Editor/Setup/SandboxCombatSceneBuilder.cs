@@ -57,7 +57,7 @@ namespace PixelSoul.Editor.Setup
 
             var player = Actor(true, pool, hero, material, null).GetComponent<PlayerCombatController>();
             var enemy = Actor(false, pool, hero, material, player.transform).GetComponent<EnemyCombatController>();
-            CameraAndArena(player.transform, tile);
+            CameraAndArena(player.transform, tile, enemy);
             var hud = new GameObject("CombatDebugHud").AddComponent<CombatDebugHud>();
             Set(hud, ("player", player), ("input", player.GetComponent<UnityInputSource>()),
                 ("enemies", new[] { enemy }));
@@ -150,6 +150,7 @@ namespace PixelSoul.Editor.Setup
             {
                 DataAsset<SlashVfxDataSO>("Config/SlashVfx_Straight"),
                 DataAsset<SlashVfxDataSO>("Config/SlashVfx_Greatsword"),
+                DataAsset<SlashVfxDataSO>("Config/SlashVfx_Plunge"),
                 DataAsset<SlashVfxDataSO>("Config/SlashVfx_Enemy")
             }));
             var presenter = root.AddComponent<Rig3DPixelPresenter>();
@@ -161,7 +162,7 @@ namespace PixelSoul.Editor.Setup
             return root;
         }
 
-        private static void CameraAndArena(Transform target, Sprite tile)
+        private static void CameraAndArena(Transform target, Sprite tile, params EnemyCombatController[] enemies)
         {
             var camera = new GameObject("Main Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";
@@ -179,8 +180,12 @@ namespace PixelSoul.Editor.Setup
             pixels.refResolutionX = PixelConstants.VirtualWidth;
             pixels.refResolutionY = PixelConstants.VirtualHeight;
             pixels.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
-            Set(camera.gameObject.AddComponent<PixelCameraFollow2D>(), ("target", target),
-                ("minX", -6.5f), ("maxX", 6.5f));
+            var view = camera.gameObject.AddComponent<PixelCameraFollow2D>();
+            Set(target.GetComponent<ActorVisualBridge>(), ("view", view));
+            foreach (var enemy in enemies)
+                Set(enemy.GetComponent<ActorVisualBridge>(), ("view", view));
+            Set(view, ("target", target),
+                ("minX", -6.5f), ("maxX", 6.5f), ("teleportSource", target.GetComponent<PlayerCombatController>()));
 
             var arena = new GameObject("Environment2D").transform;
             var ambient = Child(arena, "Global Light 2D").AddComponent<Light2D>();

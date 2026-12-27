@@ -30,8 +30,8 @@ MonoBehaviour:
   maxCarryWeight: 40
   maxFlasks: 3
   flaskHealAmount: 45
-  healTotalFrames: 10
-  healApplyFrame: 6
+  healTotalFrames: 15
+  healApplyFrame: 9
   parryWindowFrames: 2
   parryCooldownSeconds: 0.25
   parryHitstopDuration: 0.12

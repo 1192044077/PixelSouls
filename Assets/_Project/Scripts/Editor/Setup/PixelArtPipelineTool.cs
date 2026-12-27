@@ -50,6 +50,8 @@ namespace PixelSoul.Editor.Setup
         {
             public string state, qaKind, overrideQaKind, baseSource, baseFbxPath, overrideSource, overrideFbxPath;
             public bool loop;
+            public bool ownAvatar;
+            public int startOffset, endOffset;
             public float maxJumpM;
         }
 #pragma warning restore CS0649
@@ -91,7 +93,7 @@ namespace PixelSoul.Editor.Setup
             var configured = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
             foreach (var clip in m.clips)
                 foreach (var path in new[] { clip.baseFbxPath, clip.overrideFbxPath })
-                    if (configured.Add(path)) ConfigureClipFbx(path, avatar, clip.state, clip.loop);
+                    if (configured.Add(path)) ConfigureClipFbx(path, avatar, clip);
 
             var shader = Shader.Find("PixelSoul/URP/SteppedToonPalette3D");
             if (shader == null) throw new InvalidDataException("Missing SteppedToonPalette3D shader");
@@ -137,30 +139,41 @@ namespace PixelSoul.Editor.Setup
             importer.SaveAndReimport();
         }
 
-        private static void ConfigureClipFbx(string path, Avatar sourceAvatar, string clipName, bool loop)
+        private static void ConfigureClipFbx(string path, Avatar sourceAvatar, Clip spec)
         {
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null) throw new FileNotFoundException(path);
             importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-            importer.sourceAvatar = sourceAvatar;
+            importer.avatarSetup = spec.ownAvatar
+                ? ModelImporterAvatarSetup.CreateFromThisModel : ModelImporterAvatarSetup.CopyFromOther;
+            importer.sourceAvatar = spec.ownAvatar ? null : sourceAvatar;
             importer.importAnimation = true;
+            // A mismatched shared skeleton can leave the replacement FBX with no readable take.
+            if (spec.ownAvatar && importer.defaultClipAnimations.Length == 0)
+            {
+                importer.SaveAndReimport();
+                importer = (ModelImporter)AssetImporter.GetAtPath(path);
+            }
             ModelImporterClipAnimation[] clips = importer.clipAnimations;
             var takes = importer.defaultClipAnimations;
             if (takes.Length != 1) throw new InvalidDataException(path);
             if (clips == null || clips.Length != 1) clips = takes;
             // A replaced Mixamo take can have a different length than its saved import settings.
             clips[0].takeName = takes[0].takeName;
-            clips[0].firstFrame = takes[0].firstFrame;
-            clips[0].lastFrame = takes[0].lastFrame;
+            clips[0].firstFrame = takes[0].firstFrame + spec.startOffset;
+            clips[0].lastFrame = takes[0].lastFrame - spec.endOffset;
+            if (spec.startOffset < 0 || spec.endOffset < 0 || clips[0].lastFrame <= clips[0].firstFrame)
+                throw new InvalidDataException($"Invalid frame range for {path}");
             for (int i = 0; i < clips.Length; i++)
             {
-                clips[i].name = clipName;
-                clips[i].loopTime = loop;
+                clips[i].name = spec.state;
+                clips[i].loopTime = spec.loop;
                 clips[i].lockRootRotation = true;
                 clips[i].keepOriginalOrientation = true;
-                clips[i].lockRootHeightY = true;
+                // The motor supplies the vertical arc. Discard authored root lift on jumps.
+                clips[i].lockRootHeightY = spec.state != "Jump" && spec.state != "Plunge";
                 clips[i].keepOriginalPositionY = true;
+                if (spec.state == "CrouchWalk") clips[i].heightFromFeet = false;
                 // CRITICAL: Keep XZ unlocked so Unity extracts Mixamo root displacement into root motion,
                 // which Animator.applyRootMotion = false discards — keeping the character centered in RigCamera!
                 clips[i].lockRootPositionXZ = false;
@@ -218,6 +231,36 @@ namespace PixelSoul.Editor.Setup
             finally { if (exists) PrefabUtility.UnloadPrefabContents(inst); else Object.DestroyImmediate(inst); }
         }
 
+        // Preserve breathing and planted feet. Sample both arms together so the
+        // two-handed grip stays rigid as the chest moves through the idle loop.
+        private static AnimationClip ShoulderIdle(AnimationClip idle, AnimationClip run, string path)
+        {
+            var baked = Object.Instantiate(idle);
+            baked.name = idle.name;
+            var bindings = new List<EditorCurveBinding>();
+            var curves = new List<AnimationCurve>();
+            foreach (var binding in AnimationUtility.GetCurveBindings(run))
+            {
+                string key = binding.propertyName;
+                if (!key.Contains(" Shoulder ") && !key.Contains(" Arm ") &&
+                    !key.Contains(" Forearm ") && !key.Contains(" Hand ")) continue;
+                float pose = AnimationUtility.GetEditorCurve(run, binding).Evaluate(run.length / 6f);
+                bindings.Add(binding);
+                curves.Add(AnimationCurve.Constant(0, idle.length, pose));
+            }
+            if (bindings.Count < 18) throw new InvalidDataException("Missing humanoid arm curves");
+            AnimationUtility.SetEditorCurves(baked, bindings.ToArray(), curves.ToArray());
+            var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (!existing)
+            {
+                AssetDatabase.CreateAsset(baked, path);
+                return baked;
+            }
+            EditorUtility.CopySerializedIfDifferent(baked, existing);
+            Object.DestroyImmediate(baked);
+            return existing;
+        }
+
         private static AnimatorController BuildAnimators(ArtPipelineManifest m)
         {
             AnimatorController ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(m.baseControllerPath);
@@ -234,6 +277,12 @@ namespace PixelSoul.Editor.Setup
                 AnimationClip snsClip = LoadClip(spec.baseFbxPath);
                 AnimationClip gsClip = LoadClip(spec.overrideFbxPath);
                 if (snsClip == null || gsClip == null) throw new FileNotFoundException(spec.state);
+                if (spec.state == "Idle")
+                {
+                    var run = System.Array.Find(m.clips, clip => clip.state == "Run");
+                    gsClip = ShoulderIdle(gsClip, LoadClip(run.overrideFbxPath),
+                        Path.ChangeExtension(spec.overrideFbxPath, "Shoulder.anim"));
+                }
                 if (spec.state == "CrouchIdle") crouchIdleClip = snsClip;
                 if (spec.state == "Walk") walkClip = snsClip;
                 AnimatorState st = null;
@@ -246,7 +295,7 @@ namespace PixelSoul.Editor.Setup
                 if (snsClip != null && gsClip != null)
                     overrides.Add(new KeyValuePair<AnimationClip, AnimationClip>(snsClip, gsClip));
             }
-            if (crouchIdleClip != null && walkClip != null)
+            if (crouchIdleClip != null && walkClip != null && !System.Array.Exists(m.clips, c => c.state == "CrouchWalk"))
                 EnsureCrouchWalkBlendState(ctrl, sm, crouchIdleClip, walkClip, m.clips.Length);
             EditorUtility.SetDirty(ctrl);
 

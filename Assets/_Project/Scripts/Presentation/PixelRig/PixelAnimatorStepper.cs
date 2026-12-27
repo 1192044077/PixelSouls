@@ -26,6 +26,7 @@ namespace PixelSoul.Presentation.PixelRig
         /// 每次执行 12 FPS 步进前回调（供 M0 占位骨架或程序化微动画与抽帧同步）。
         /// </summary>
         public event Action<float> OnBeforeStepRender;
+        public event Action OnPoseSampled;
 
         public bool IsInHitstop => _hitstopTimer > 0f;
         public float TargetFps => targetFps;
@@ -122,6 +123,7 @@ namespace PixelSoul.Presentation.PixelRig
 
             if (rigAnimator != null && rigAnimator.runtimeAnimatorController != null)
                 rigAnimator.Update(dt);
+            OnPoseSampled?.Invoke();
         }
 
         private void RenderPose()

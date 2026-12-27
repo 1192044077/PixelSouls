@@ -66,7 +66,7 @@ namespace PixelSoul.Editor.Setup
             };
             Set(new GameObject("ProjectileVisualBridge").AddComponent<ProjectileVisualBridge>(),
                 ("enemies", enemies), ("spriteMaterial", Load<Material>(Materials + "Sprite-Unlit-Default.mat")));
-            CameraAndArena(player.transform, tile);
+            CameraAndArena(player.transform, tile, enemies);
             var hud = new GameObject("CombatDebugHud").AddComponent<CombatDebugHud>();
             Set(hud, ("player", player), ("input", player.GetComponent<UnityInputSource>()),
                 ("enemies", enemies));
@@ -176,7 +176,7 @@ namespace PixelSoul.Editor.Setup
             return root;
         }
 
-        private static void CameraAndArena(Transform target, Sprite tile)
+        private static void CameraAndArena(Transform target, Sprite tile, params EnemyCombatController[] enemies)
         {
             var camera = new GameObject("Main Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";
@@ -194,7 +194,11 @@ namespace PixelSoul.Editor.Setup
             pixels.refResolutionX = PixelConstants.VirtualWidth;
             pixels.refResolutionY = PixelConstants.VirtualHeight;
             pixels.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
-            Set(camera.gameObject.AddComponent<PixelCameraFollow2D>(), ("target", target),
+            var view = camera.gameObject.AddComponent<PixelCameraFollow2D>();
+            Set(target.GetComponent<ActorVisualBridge>(), ("view", view));
+            foreach (var enemy in enemies)
+                Set(enemy.GetComponent<ActorVisualBridge>(), ("view", view));
+            Set(view, ("target", target),
                 ("minX", -6.5f), ("maxX", 6.5f), ("followY", true), ("minY", 1.6f), ("maxY", 6.5f),
                 ("offsetY", 1.6f), ("teleportSource", target.GetComponent<PlayerCombatController>()));
 

@@ -66,6 +66,51 @@ namespace PixelSoul.Tests.EditMode
             => _brain.ApplyDamage(new DamagePayload(hp, poise, 4, dir, stop, parry));
         private void State(CombatStateId id) => Assert.AreEqual(id, _brain.CurrentStateId);
 
+        [TestCase(0, 7, 8.2f)]
+        [TestCase(10, 9, 6.6f)]
+        [TestCase(30, 12, 4.6f)]
+        public void RollTravelIsPreservedAcrossPhysicsSteps(int bag, int frames, float speed)
+        {
+            _brain.Equipment.SetExtraBagWeight(bag);
+            Tick(roll: true);
+            float travel = 0f, peak = 0f;
+            for (int i = 0; i < 60 && _brain.CurrentStateId == Roll; i++)
+            {
+                _brain.StepFixed(.02f);
+                travel += _brain.Motion.CurrentVelocityX * .02f;
+                peak = Mathf.Max(peak, _brain.Motion.CurrentVelocityX);
+            }
+            Assert.AreEqual(frames * Frame * speed, travel, .001f);
+            Assert.Greater(peak, speed);
+            Assert.Less(_brain.Motion.CurrentVelocityX, speed);
+        }
+
+        [Test] public void LightHitInterruptsHealingWithoutRepeatedFlinch()
+        {
+            Tick(heal: true);
+            Assert.IsTrue(Hit(5, 5).TriggeredStagger);
+            State(Stagger);
+            Tick();
+            Assert.IsFalse(Hit(5, 5).TriggeredStagger);
+            Tick();
+            State(Locomotion);
+            Assert.AreEqual(3, _brain.RemainingFlasks);
+            Assert.AreEqual(90, _brain.Health.CurrentHealth);
+            Assert.IsTrue(Hit(5, 20).TriggeredStagger);
+            Assert.AreEqual(StaggerReason.PoiseBreak, ((StaggerState)_brain.CurrentState).Reason);
+        }
+
+        [Test] public void FlinchAfterHealCommitPreservesSpentFlaskAndHealth()
+        {
+            Hit(70);
+            Tick(heal: true);
+            Tick(9);
+            Assert.IsTrue(Hit(5, 5).TriggeredStagger);
+            State(Stagger);
+            Assert.AreEqual(2, _brain.RemainingFlasks);
+            Assert.AreEqual(70, _brain.Health.CurrentHealth);
+        }
+
         [Test] public void MovementAndLatestInput()
         {
             var names = new List<string>();
@@ -157,7 +202,7 @@ namespace PixelSoul.Tests.EditMode
             Tick(); Tick();
             Assert.AreEqual(1, stops);
             Assert.AreEqual(1, arcs);
-            Hit(1, 1, stop: .12f);
+            Hit(0, 1, stop: .12f); // Isolate hitstop from damaging interruptions.
             Tick(roll: true);
             Assert.AreEqual(5, _brain.CurrentStateFrame);
             Assert.AreEqual(3, _brain.Poise.RegenDelayRemaining);
@@ -172,6 +217,7 @@ namespace PixelSoul.Tests.EditMode
             _brain.Equipment.SetExtraBagWeight(bag);
             Tick(x: -1, roll: true);
             _brain.Equipment.SetExtraBagWeight(0);
+            Assert.AreEqual(total * Frame, _brain.CurrentActionDurationSeconds, .0001f);
             Assert.AreEqual(100 - cost, _brain.Stamina.CurrentStamina);
             _overlap = true;
             for (int i = 0; i < total; i++)
@@ -289,7 +335,8 @@ namespace PixelSoul.Tests.EditMode
         [TestCase(true), TestCase(false)]
         public void HealCommit(bool interrupt)
         {
-            Hit(70); Tick(heal: true); Tick(5, roll: true);
+            Hit(70); Tick(heal: true); Tick(8, roll: true);
+            Assert.AreEqual(15 * Frame, _brain.CurrentActionDurationSeconds, .0001f);
             Assert.AreEqual(30, _brain.Health.CurrentHealth);
             if (interrupt) Hit(0, 30);
             Tick();
@@ -297,8 +344,8 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(interrupt ? 30 : 75, _brain.Health.CurrentHealth);
             State(interrupt ? Stagger : Heal);
             if (interrupt) return;
-            Tick(4); State(Locomotion);
-            for (int i = 0; i < 2; i++) { Tick(heal: true); Tick(10); }
+            Tick(6); State(Locomotion);
+            for (int i = 0; i < 2; i++) { Tick(heal: true); Tick(15); }
             Tick(heal: true); State(Locomotion);
         }
 

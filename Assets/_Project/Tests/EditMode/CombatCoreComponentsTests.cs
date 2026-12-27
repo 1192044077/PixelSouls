@@ -286,7 +286,7 @@ namespace PixelSoul.Tests.EditMode
         {
             var actor = Create<CombatActorConfigSO>();
             Assert.AreEqual(-25f, actor.MaxStaminaDebt);
-            Assert.AreEqual(6, actor.HealApplyFrame);
+            Assert.AreEqual(9, actor.HealApplyFrame);
             Set("maxStaminaDebt", 10f);
             Set("exhaustedRegenDelay", .1f);
             Set("healTotalFrames", 0);

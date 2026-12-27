@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PixelSoul.Core;
+using PixelSoul.Core.Combat;
 using PixelSoul.Data.Combat;
 using UnityEngine;
 
@@ -12,11 +13,33 @@ namespace PixelSoul.Presentation.Vfx
         private readonly Dictionary<string, Sprite[]> _generated = new();
         private IReadOnlyList<Sprite> _frames;
         private float _elapsed, _fps, _pause;
+        private CombatImpactVfx _impact;
+        private Vector3 _offset;
+
+        private void Awake() => _impact = new CombatImpactVfx(arc);
+
+        public int PlayImpact(DamageResult result, int facing) =>
+            _impact.Play(result, facing, transform.position);
+
+        public void Clear()
+        {
+            _frames = null;
+            _pause = _elapsed = 0f;
+            arc.sprite = null;
+            _impact?.Clear();
+        }
+
+        private void OnDisable() => Clear();
 
         public void TriggerHitstop(float duration) => _pause = Mathf.Max(_pause, duration);
 
-        public void PlaySlash(string vfxId, int facingSign)
+        public void PlaySlash(string vfxId, int facingSign, string action = null, bool greatsword = false)
         {
+            bool plunge = vfxId == "vfx.slash.plunge";
+            bool heavy = action is "Attack_Heavy" or "Enemy_Cleave_Slow";
+            bool reverse = action == "Attack_Light_03" ||
+                action == "Attack_Light_02" && vfxId == "vfx.slash.greatsword";
+            if (plunge) _impact.Land(transform.position);
             SlashVfxDataSO data = null;
             if (vfxLibrary != null)
                 foreach (var entry in vfxLibrary)
@@ -35,24 +58,49 @@ namespace PixelSoul.Presentation.Vfx
             else
             {
                 string key = data ? data.VfxId : "vfx.slash.straight";
-                if (!_generated.TryGetValue(key, out var sprites))
+                string variant = plunge ? vfxId + (greatsword ? ".great" : ".straight") :
+                    heavy ? key + ".heavy" : key;
+                if (!_generated.TryGetValue(variant, out var sprites))
                 {
-                    bool great = key == "vfx.slash.greatsword";
+                    bool great = plunge ? greatsword : key == "vfx.slash.greatsword";
                     var trail = PixelConstants.ParseHex(great ? PixelConstants.HexAntiqueGold : "#879EA3");
                     if (data && data.TintHex != PixelConstants.HexBoneWhiteHighlight &&
                         ColorUtility.TryParseHtmlString(data.TintHex, out var tint)) trail = tint;
                     sprites = new Sprite[3];
-                    for (int i = 0; i < sprites.Length; i++) sprites[i] = Crescent(i, great, trail);
-                    _generated.Add(key, sprites);
+                    for (int i = 0; i < sprites.Length; i++) sprites[i] = plunge
+                        ? Downstroke(i, great, trail) : Crescent(i, great, heavy, trail);
+                    _generated.Add(variant, sprites);
                 }
                 _frames = sprites;
             }
 
             var offset = data ? data.LocalOffset : new Vector2(.85f, .8f);
+            // The overhead cleave passes closer to the body than the wide light sweep.
+            if (heavy && vfxId == "vfx.slash.greatsword" && !(data && data.HasSpriteFrames))
+                offset.x -= 14f / PixelConstants.PixelsPerUnit;
+            if (plunge && !(data && data.HasSpriteFrames))
+                offset = new Vector2(48f, 80f) / PixelConstants.PixelsPerUnit;
             arc.flipX = facingSign < 0;
-            arc.transform.localPosition = new Vector3(arc.flipX ? -offset.x : offset.x, offset.y, 0);
+            arc.flipY = reverse && !(data && data.HasSpriteFrames);
+            _offset = new Vector3(arc.flipX ? -offset.x : offset.x, offset.y, 0);
             _elapsed = 0;
             arc.sprite = _frames[0];
+            AlignArc();
+        }
+
+        private void LateUpdate()
+        {
+            _impact.Tick();
+            if (_frames != null) AlignArc();
+        }
+
+        private void AlignArc()
+        {
+            const float ppu = PixelConstants.PixelsPerUnit;
+            var position = transform.position + _offset;
+            position.x = Mathf.Round(position.x * ppu) / ppu;
+            position.y = Mathf.Round(position.y * ppu) / ppu;
+            arc.transform.position = position;
         }
 
         private void Update()
@@ -71,22 +119,50 @@ namespace PixelSoul.Presentation.Vfx
             }
         }
 
-        private static Sprite Crescent(int frame, bool great, Color32 trail)
+        // Blade-tip arc in pixels from the feet. The bright leading edge arrives
+        // with the hit, then the upper ribbon breaks up towards the ground.
+        private static Sprite Downstroke(int frame, bool great, Color32 trail)
         {
-            int w = great ? 192 : 128, h = great ? 128 : 96;
+            const int w = 160, h = 160;
             var pixels = new Color32[w * h];
             Color32 bone = PixelConstants.ParseHex(PixelConstants.HexBoneWhiteHighlight);
-            Color32 edge = PixelConstants.ParseHex(PixelConstants.HexOutlineAndFog);
+            float radius = great ? 101f : 58f;
+            float end = great ? -.31f : -.51f;
+            float start = frame == 0 ? 1.68f : frame == 1 ? .85f : .08f;
+            for (int y = 2; y < h - 2; y++)
+            for (int x = 2; x < w - 2; x++)
+            {
+                float u = (x - 32f) / radius;
+                float v = (y - (great ? 69f : 65f)) / (great ? 86f : 72f);
+                float t = (Mathf.Atan2(v, u) - end) / (start - end);
+                if (t <= 0 || t >= 1) continue;
+                float depth = (1f - Mathf.Sqrt(u * u + v * v)) * radius;
+                float width = Mathf.Sin(Mathf.PI * Mathf.Pow(t, .68f)) * (great ? 10 : 7) * (1f - frame * .35f);
+                if (depth >= 0 && depth < width)
+                    pixels[y * w + x] = depth < width * .55f && frame < 2 ? bone : trail;
+                else if (frame == 0 && depth > width + 4 && depth < width + 6 && t > .1f && t < .64f)
+                    pixels[y * w + x] = trail;
+            }
+            return OutlinedSprite(pixels, w, h);
+        }
+
+        private static Sprite Crescent(int frame, bool great, bool heavy, Color32 trail)
+        {
+            int w = great ? 152 : 96;
+            int h = great ? 124 : 88;
+            if (heavy) { w += 20; h += 24; }
+            var pixels = new Color32[w * h];
+            Color32 bone = PixelConstants.ParseHex(PixelConstants.HexBoneWhiteHighlight);
             // Sweep the tips down an ellipse. Taper the ribbon and leave a detached inner streak.
-            float top = frame == 2 ? .32f : .94f;
-            float bottom = frame == 0 ? -.1f : -.94f;
+            float top = frame switch { 0 => .97f, 1 => .76f, _ => .12f };
+            float bottom = frame == 0 ? -.25f : -.94f;
             for (int y = 1; y < h - 1; y++)
             {
                 float v = (y + .5f) * 2 / h - 1;
                 if (v <= bottom || v >= top) continue;
                 float taper = Mathf.Sin(Mathf.PI * (v - bottom) / (top - bottom));
-                float outer = w * (.9f * Mathf.Sqrt(1 - v * v) - .07f * v);
-                float width = taper * w * (frame == 1 ? .105f : .058f);
+                float outer = w * (.07f + .75f * Mathf.Sqrt(1 - v * v) - .07f * v);
+                float width = taper * (heavy ? 11 : great ? 8 : 5) * (frame == 2 ? .38f : 1f);
                 for (int x = 1; x < w - 1; x++)
                 {
                     float d = outer - x;
@@ -96,6 +172,12 @@ namespace PixelSoul.Presentation.Vfx
                         pixels[y * w + x] = trail;
                 }
             }
+            return OutlinedSprite(pixels, w, h);
+        }
+
+        private static Sprite OutlinedSprite(Color32[] pixels, int w, int h)
+        {
+            Color32 edge = PixelConstants.ParseHex(PixelConstants.HexOutlineAndFog);
             var filled = (Color32[])pixels.Clone();
             for (int i = w + 1; i < pixels.Length - w - 1; i++)
             {
@@ -117,6 +199,7 @@ namespace PixelSoul.Presentation.Vfx
 
         private void OnDestroy()
         {
+            _impact?.Dispose();
             foreach (var sprites in _generated.Values)
                 foreach (var sprite in sprites)
                 {

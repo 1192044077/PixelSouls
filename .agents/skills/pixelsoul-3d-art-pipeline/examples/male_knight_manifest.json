@@ -5,7 +5,7 @@
   "paletteHexPath": "Assets/Art/Palettes/waldgeist.hex",
   "palettePngPath": "Assets/Art/Palettes/waldgeist.png",
   "weaponMaterialPath": "Assets/_Project/Art/Materials/MAT_Weapons_Waldgeist_Toon.mat",
-  "sharedAvatarFbxSource": "Pro Sword and Shield Pack/X Bot.fbx",
+  "sharedAvatarFbxSource": "Animation/Pro Sword and Shield Pack/X Bot.fbx",
   "sharedAvatarFbxPath": "Assets/_Project/Art/Models/Player/Animations/Mixamo_XBot_Avatar.fbx",
   "baseControllerPath": "Assets/_Project/Art/Models/Player/Animations/AC_Hero_StraightSword.controller",
   "overrideControllerPath": "Assets/_Project/Art/Models/Player/Animations/AOC_Hero_Greatsword.overrideController",
@@ -216,9 +216,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield idle.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield idle.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Idle.fbx",
-      "overrideSource": "Great Sword Pack/great sword idle.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword idle.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Idle.fbx"
     },
     {
@@ -227,9 +227,9 @@
       "qaKind": "run",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield run.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield run.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Run.fbx",
-      "overrideSource": "Great Sword Pack/great sword run (2).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword run (2).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Run.fbx"
     },
     {
@@ -238,9 +238,9 @@
       "qaKind": "grounded_attack",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield slash.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield slash.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_01.fbx",
-      "overrideSource": "Great Sword Pack/great sword slash.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword slash.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_01.fbx"
     },
     {
@@ -249,9 +249,9 @@
       "qaKind": "grounded_attack",
       "overrideQaKind": "grounded_attack",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield attack (2).fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield attack (2).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_02.fbx",
-      "overrideSource": "Great Sword Pack/great sword slash (3).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword slash (3).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_02.fbx"
     },
     {
@@ -260,9 +260,9 @@
       "qaKind": "grounded_attack",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield slash (3).fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield slash (3).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Light_03.fbx",
-      "overrideSource": "Great Sword Pack/great sword slash (3).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword slash (3).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Light_03.fbx"
     },
     {
@@ -271,9 +271,9 @@
       "qaKind": "grounded_attack",
       "overrideQaKind": "grounded_attack",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield attack (3).fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield attack (3).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Attack_Heavy.fbx",
-      "overrideSource": "Great Sword Pack/great sword high spin attack.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword high spin attack.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Attack_Heavy.fbx"
     },
     {
@@ -282,9 +282,12 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield crouch.fbx",
+      "ownAvatar": true,
+      "startOffset": 8,
+      "endOffset": 15,
+      "baseSource": "Animation/Stand To Roll.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Roll_Placeholder.fbx",
-      "overrideSource": "Great Sword Pack/great sword slide attack.fbx",
+      "overrideSource": "Animation/Stand To Roll.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Roll_Placeholder.fbx"
     },
     {
@@ -293,9 +296,9 @@
       "qaKind": "guard_hold",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Great Sword Pack/great sword blocking (2).fbx",
+      "baseSource": "Animation/Great Sword Pack/great sword blocking (2).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Guard_Sword.fbx",
-      "overrideSource": "Great Sword Pack/great sword blocking (2).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword blocking (2).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Guard.fbx"
     },
     {
@@ -304,9 +307,9 @@
       "qaKind": "parry_onset",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Great Sword Pack/great sword blocking.fbx",
+      "baseSource": "Animation/Great Sword Pack/great sword blocking.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Parry_Sword.fbx",
-      "overrideSource": "Great Sword Pack/great sword blocking.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword blocking.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Parry.fbx"
     },
     {
@@ -315,9 +318,9 @@
       "qaKind": "guard_hold",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield block idle.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield block idle.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Guard.fbx",
-      "overrideSource": "Great Sword Pack/great sword blocking (2).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword blocking (2).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Guard.fbx"
     },
     {
@@ -326,9 +329,9 @@
       "qaKind": "parry_onset",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield block.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield block.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Parry.fbx",
-      "overrideSource": "Great Sword Pack/great sword blocking.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword blocking.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Parry.fbx"
     },
     {
@@ -337,9 +340,12 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield power up.fbx",
+      "ownAvatar": true,
+      "startOffset": 72,
+      "endOffset": 134,
+      "baseSource": "Animation/Drinking.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Heal_Placeholder.fbx",
-      "overrideSource": "Great Sword Pack/great sword power up.fbx",
+      "overrideSource": "Animation/Drinking.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Heal_Placeholder.fbx"
     },
     {
@@ -348,9 +354,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield impact.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield impact (3).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Stagger.fbx",
-      "overrideSource": "Great Sword Pack/great sword impact.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword impact (3).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Stagger.fbx"
     },
     {
@@ -359,9 +365,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield death.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield death.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Dead.fbx",
-      "overrideSource": "Great Sword Pack/two handed sword death.fbx",
+      "overrideSource": "Animation/Great Sword Pack/two handed sword death.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Dead.fbx"
     },
     {
@@ -370,9 +376,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 1.5,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield jump (2).fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield jump (2).fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Jump.fbx",
-      "overrideSource": "Great Sword Pack/great sword jump (2).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword jump (2).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Jump.fbx"
     },
     {
@@ -381,9 +387,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 2.0,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield attack.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield attack.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Plunge.fbx",
-      "overrideSource": "Great Sword Pack/great sword jump attack.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword jump attack.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Plunge.fbx"
     },
     {
@@ -392,9 +398,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sheath sword 1.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sheath sword 1.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Sheath.fbx",
-      "overrideSource": "Great Sword Pack/draw a great sword 1.fbx",
+      "overrideSource": "Animation/Great Sword Pack/draw a great sword 1.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Sheath.fbx"
     },
     {
@@ -403,9 +409,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/draw sword 2.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/draw sword 2.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Draw.fbx",
-      "overrideSource": "Great Sword Pack/draw a great sword 2.fbx",
+      "overrideSource": "Animation/Great Sword Pack/draw a great sword 2.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Draw.fbx"
     },
     {
@@ -414,10 +420,21 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield crouch idle.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield crouch idle.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_CrouchIdle.fbx",
-      "overrideSource": "Great Sword Pack/great sword crouching (3).fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword crouching (3).fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_CrouchIdle.fbx"
+    },
+    {
+      "state": "CrouchWalk",
+      "loop": true,
+      "qaKind": "other",
+      "ownAvatar": true,
+      "maxJumpM": 0.2,
+      "baseSource": "Animation/Crouch Walk Forward.fbx",
+      "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_CrouchWalk.fbx",
+      "overrideSource": "Animation/Crouch Walk Forward.fbx",
+      "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_CrouchWalk.fbx"
     },
     {
       "state": "Walk",
@@ -425,9 +442,9 @@
       "qaKind": "other",
       "overrideQaKind": "",
       "maxJumpM": 0.2,
-      "baseSource": "Pro Sword and Shield Pack/sword and shield walk.fbx",
+      "baseSource": "Animation/Pro Sword and Shield Pack/sword and shield walk.fbx",
       "baseFbxPath": "Assets/_Project/Art/Models/Player/Animations/StraightSword/SnS_Walk.fbx",
-      "overrideSource": "Great Sword Pack/great sword walk.fbx",
+      "overrideSource": "Animation/Great Sword Pack/great sword walk.fbx",
       "overrideFbxPath": "Assets/_Project/Art/Models/Player/Animations/Greatsword/GS_Walk.fbx"
     }
   ]

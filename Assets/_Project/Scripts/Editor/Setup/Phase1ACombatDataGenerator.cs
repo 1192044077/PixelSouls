@@ -47,7 +47,7 @@ namespace PixelSoul.Editor.Setup
                 ("maxPoise", 30f), ("poiseRegenDelay", 3f), ("poiseRegenPerSecond", 15f),
                 ("moveSpeed", 4.2f), ("guardMoveSpeedMultiplier", .45f), ("healMoveSpeedMultiplier", .25f),
                 ("knockbackDamping", 18f), ("maxCarryWeight", 40f), ("maxFlasks", 3),
-                ("flaskHealAmount", 45f), ("healTotalFrames", 10), ("healApplyFrame", 6),
+                ("flaskHealAmount", 45f), ("healTotalFrames", 15), ("healApplyFrame", 9),
                 ("parryWindowFrames", 2), ("parryCooldownSeconds", .25f), ("parryHitstopDuration", .12f),
                 ("staggerDuration", .65f), ("guardBreakStaggerDuration", 1.1f));
 

@@ -1,4 +1,5 @@
 using System;
+using PixelSoul.Core;
 using PixelSoul.Core.Combat;
 using PixelSoul.Core.StateMachine;
 using PixelSoul.Data.Combat;
@@ -22,6 +23,7 @@ namespace PixelSoul.Gameplay.Combat
         private readonly GuardParryState _guard;
         private readonly HealState _heal;
         private readonly StaggerState _stagger;
+        private float _flinchCooldown;
         private readonly DeadState _dead;
         private readonly Command[] _commands = { Command.Roll, Command.HeavyAttack, Command.LightAttack,
             Command.Heal, Command.SwapWeapon, Command.Jump, Command.Interact, Command.Parry };
@@ -48,6 +50,9 @@ namespace PixelSoul.Gameplay.Combat
         public float CurrentActionDurationSeconds => CurrentState == _attack ? _attack.CurrentStep.DurationSeconds :
             CurrentState == _plunge ? _plunge.LandingDuration :
             CurrentState == _airAttack ? (_airAttack.CurrentStep?.DurationSeconds ?? 0f) :
+            CurrentState == _roll ? _roll.DurationSeconds :
+            CurrentState == _stagger ? _stagger.RemainingDuration :
+            CurrentState == _heal ? Config.HealTotalFrames / PixelConstants.CombatTargetFps :
             CurrentState == _swapWeapon ? _swapWeapon.PhaseDurationSeconds : 0f;
         public int CurrentStateFrame => CurrentState.CurrentFrame;
         public bool CanReceiveDamage => !Health.IsDead && CurrentState != _dead && !CurrentState.IsInvulnerable;
@@ -149,8 +154,10 @@ namespace PixelSoul.Gameplay.Combat
             // Update supplies unscaled timestamps. Also age inputs across consecutive fixed ticks.
             if (!_captured) InputClockTime += CombatMath.Positive(fixedDt);
             _captured = false;
+            if (CurrentState == _roll) _roll.PrepareVelocity(fixedDt);
             Motion.Step(fixedDt, out float dt);
             if (dt <= 0f) return 0f;
+            _flinchCooldown = Math.Max(0f, _flinchCooldown - dt);
             Motion.TickVerticalTimers(dt);
             if (Motion.IsGrounded && CurrentState == _plunge) Motion.ClearVerticalOverride();
             Motion.StepVertical(dt, Config.Gravity, Config.FallGravityMultiplier, Config.MaxFallSpeed);
@@ -342,11 +349,19 @@ namespace PixelSoul.Gameplay.Combat
             float multiplier = CurrentState.IsHyperArmorActive ? .5f : 1f;
             bool staggered = Poise.ApplyPoiseDamage(payload.PoiseDamage, multiplier);
             if (staggered) Stagger(StaggerReason.PoiseBreak, Config.StaggerDuration);
+            else if (hp > 0f && payload.PoiseDamage > 0f && _flinchCooldown <= 0f &&
+                     CurrentState != _stagger && !CurrentState.IsHyperArmorActive)
+            {
+                _flinchCooldown = CombatEvents.FlinchCooldown;
+                Stagger(StaggerReason.Flinch, CombatEvents.FlinchDuration(payload.PoiseDamage));
+                staggered = true;
+            }
             return DamageResult.Hit(hp, payload.PoiseDamage * multiplier, stop, staggered);
         }
 
         public void ResetForSandbox(int facingSign = 1)
         {
+            _flinchCooldown = 0f;
             Health.ResetFull();
             Stamina.ResetFull();
             Poise.ResetFull();

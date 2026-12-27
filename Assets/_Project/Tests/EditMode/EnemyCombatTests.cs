@@ -151,6 +151,19 @@ namespace PixelSoul.Tests.EditMode
             CollectionAssert.AreEqual(new[] { true, false }, flags);
         }
 
+        [TestCase(18, 2)]
+        [TestCase(32, 3)]
+        public void FlinchEndsOnFrameAndDoesNotChain(int poise, int frames)
+        {
+            Assert.IsTrue(Hit(5, poise).TriggeredStagger);
+            Assert.AreEqual(StaggerReason.Flinch, _enemy.CurrentStaggerReason);
+            Tick(frames - 1);
+            Assert.AreEqual(Stagger, _enemy.CurrentStateId);
+            Tick();
+            Assert.AreEqual(Idle, _enemy.CurrentStateId);
+            Assert.IsFalse(Hit(5, 1).TriggeredStagger);
+        }
+
         [Test] public void PoiseBreakAndDeathReset()
         {
             Tick(); Tick(5);

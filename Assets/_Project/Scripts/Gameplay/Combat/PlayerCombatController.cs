@@ -42,6 +42,7 @@ namespace PixelSoul.Gameplay.Combat
         public event Action<Vector2> OnTeleported;
         private IPlayerInputSource _inputSource;
         private PlayerCombatBrain _brain;
+        private readonly ContactPoint2D[] _bodyContacts = new ContactPoint2D[12];
         private int _playerLayer, _rollingLayer, _enemyMask;
         private Collider2D _overlap;
         public CombatStateId CurrentStateId => _brain.CurrentStateId;
@@ -179,6 +180,7 @@ namespace PixelSoul.Gameplay.Combat
         private void FixedUpdate()
         {
             var motion = _brain.Motion;
+            if (_brain.CurrentState is States.RollState roll) roll.PrepareVelocity(Time.fixedDeltaTime);
             motor.SetDesiredMoveVelocity(motion.DesiredMoveVelocityX);
             if (motion.HasOverrideVelocity) motor.SetOverrideVelocity(motion.OverrideVelocityX);
             else motor.ClearOverrideVelocity();
@@ -188,7 +190,21 @@ namespace PixelSoul.Gameplay.Combat
                 RestorePlatforms();
             ProbeGround();
             _brain.StepFixed(dt);
-            motor.StepFixedVertical(dt, motion.CurrentVelocityY);
+            float movingDt = motor.StepFixedVertical(dt, motion.CurrentVelocityY);
+            if (!motion.IsGrounded && movingDt > 0f && motion.CurrentVelocityY < 0f)
+            {
+                int count = bodyCollider.GetContacts(_bodyContacts);
+                for (int i = 0; i < count; i++)
+                {
+                    var contact = _bodyContacts[i];
+                    if (contact.normal.y < .35f || (_enemyMask & (1 << contact.collider.gameObject.layer)) == 0)
+                        continue;
+                    float dx = bodyCollider.bounds.center.x - contact.collider.bounds.center.x;
+                    _body.velocity = FlatGroundMotionModel.SlideOffEnemy(dx, FacingSign,
+                        _body.velocity, movingDt / dt);
+                    break;
+                }
+            }
         }
 
         private void ProbeGround()

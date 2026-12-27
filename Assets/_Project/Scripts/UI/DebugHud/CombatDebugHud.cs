@@ -120,13 +120,15 @@ namespace PixelSoul.UI.DebugHud
             Label(142, 84, _tiers[(int)equipment.CurrentLoadTier], _gold);
             Label(20, 102, "Flasks [R]");
             Number(108, 102, player.RemainingFlasks);
+            Label(226, 102, "12 FPS");
             Label(20, 120, _states[(int)player.CurrentStateId]);
             bool hidden = player.IsCrouching && AllEnemiesIdle();
             string stance = player.IsCrouching ? (hidden ? "STEALTH" : "CROUCH") :
                 player.IsOnOneWayPlatform ? "1-WAY" : player.IsGrounded ? "GROUND" : "AIR";
-            Label(126, 120, stance, _gold);
-            Label(192, 120, "12 FPS  F");
-            Number(264, 120, player.CurrentStateFrame);
+            Label(110, 120, stance, _gold);
+            // Leave ten 8px digits for long-running states.
+            int frameLeft = Number(268, 120, player.CurrentStateFrame);
+            Label(frameLeft - 12, 120, "F");
         }
 
         private bool AllEnemiesIdle()
@@ -156,7 +158,7 @@ namespace PixelSoul.UI.DebugHud
             if (width > 0) GUI.DrawTexture(new Rect(x + 49, y + 5, width, 8), fill);
         }
 
-        private void Number(int right, int y, int value)
+        private int Number(int right, int y, int value)
         {
             value = Mathf.Max(0, value);
             do
@@ -165,6 +167,7 @@ namespace PixelSoul.UI.DebugHud
                 Label(right, y, _digits[value % 10]);
                 value /= 10;
             } while (value > 0);
+            return right;
         }
 
         private void Label(int x, int y, string text, GUIStyle style = null, int width = 160)

@@ -1,8 +1,10 @@
+using PixelSoul.Core;
 using PixelSoul.Core.Combat;
 using PixelSoul.Data.Combat;
 using PixelSoul.Gameplay.Combat;
 using PixelSoul.Gameplay.Enemy;
 using PixelSoul.Presentation.Vfx;
+using PixelSoul.Presentation.Cameras;
 using UnityEngine;
 
 namespace PixelSoul.Presentation.PixelRig
@@ -14,11 +16,13 @@ namespace PixelSoul.Presentation.PixelRig
         [SerializeField] private Rig3DPixelPresenter presenter = null;
         [SerializeField] private SlashVfxPresenter slashVfxPresenter = null;
         private IActorVisual _visual;
-        private int _parryFrame = -1;
+        [SerializeField] private PixelCameraFollow2D view = null;
+        private string _action;
 
         private void OnEnable()
         {
             _visual = presenter;
+            if (view) view.ViewReset += slashVfxPresenter.Clear;
             if (player)
             {
                 player.OnFacingChanged += Facing;
@@ -26,7 +30,6 @@ namespace PixelSoul.Presentation.PixelRig
                 player.OnHitstopStarted += Hitstop;
                 player.OnDamaged += Damaged;
                 player.OnSlashVfxTriggered += Slash;
-                player.OnParrySucceeded += Parry;
                 player.OnWeaponEquipped += Equip;
                 player.OnOffhandShieldChanged += Shield;
             }
@@ -42,6 +45,7 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void OnDisable()
         {
+            if (view) view.ViewReset -= slashVfxPresenter.Clear;
             if (player)
             {
                 player.OnFacingChanged -= Facing;
@@ -49,7 +53,6 @@ namespace PixelSoul.Presentation.PixelRig
                 player.OnHitstopStarted -= Hitstop;
                 player.OnDamaged -= Damaged;
                 player.OnSlashVfxTriggered -= Slash;
-                player.OnParrySucceeded -= Parry;
                 player.OnWeaponEquipped -= Equip;
                 player.OnOffhandShieldChanged -= Shield;
             }
@@ -64,9 +67,20 @@ namespace PixelSoul.Presentation.PixelRig
         }
 
         private void Facing(int sign) => _visual.SetFacing(sign);
-        private void ActionStarted(string state, bool force) => _visual.PlayAction(state, force,
-            player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds);
-        private void Slash(string id, int sign) => slashVfxPresenter.PlaySlash(id, sign);
+        private void ActionStarted(string state, bool force)
+        {
+            _action = state;
+            _visual.PlayAction(state, force,
+                player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds);
+        }
+
+        private void Slash(string id, int sign)
+        {
+            float duration = player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds;
+            int frame = player ? player.CurrentStateFrame : enemy.CurrentStateFrame;
+            presenter.AlignSwing(duration - (float)frame / PixelConstants.CombatTargetFps);
+            slashVfxPresenter.PlaySlash(id, sign, _action, presenter.UsesGreatsword);
+        }
         private void Hitstop(float duration)
         {
             _visual.TriggerHitstop(duration);
@@ -75,17 +89,17 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void Damaged(DamageResult result)
         {
-            // PlayerCombatBrain emits success before damage. Keep the longer success flash.
-            if (result.Outcome == DamageOutcome.Parried && _parryFrame == Time.frameCount) return;
-            if (result.Outcome == DamageOutcome.Guarded) _visual.TriggerHitFlash(.06f);
-            else if (result.Outcome is DamageOutcome.Hit or DamageOutcome.GuardBroken or
-                     DamageOutcome.Dead or DamageOutcome.Parried) _visual.TriggerHitFlash(.12f);
-        }
-
-        private void Parry()
-        {
-            _parryFrame = Time.frameCount;
-            _visual.TriggerHitFlash(.15f);
+            // OnDamaged carries the parry result too. Play each resolved contact once.
+            if (result.Outcome is DamageOutcome.None or DamageOutcome.Invulnerable) return;
+            _visual.TriggerHitFlash(result.Outcome switch
+            {
+                DamageOutcome.Guarded => .06f,
+                DamageOutcome.Parried => .15f,
+                _ => .12f
+            });
+            int facing = player ? player.FacingSign : enemy.FacingSign;
+            int kick = slashVfxPresenter.PlayImpact(result, facing);
+            if (view && kick > 0) view.Impact(kick, -facing);
         }
         private void Equip(WeaponDataSO weapon) => _visual.EquipWeaponVisual(weapon);
         private void Shield(ShieldDataSO shield, bool visible) =>

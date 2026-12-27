@@ -9,13 +9,19 @@ using static PixelSoul.Gameplay.Combat.CombatMath;
 namespace PixelSoul.Gameplay.Combat
 {
     public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7, AirAttack = 8, SwapWeapon = 9 }
-    public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, HardLanding = 3 }
+    public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, HardLanding = 3, Flinch = 4 }
     public enum WeaponSlot { Primary = 0, Secondary = 1 }
 
     public interface IInteractionHandler { bool TryInteract(); }
 
     public static class CombatEvents
     {
+        // Protection covers repeat flinches only. Damage and poise still resolve.
+        public const float FlinchCooldown = 6f / PixelConstants.CombatTargetFps;
+
+        public static float FlinchDuration(float poiseDamage)
+            => (poiseDamage >= 30f ? 3f : 2f) / PixelConstants.CombatTargetFps;
+
         public static AttackStepSpec CreateDefaultPlungeStep()
             => new AttackStepSpec("PlungeLand", 0, 3, 6, 9, 6, 1.8f, hitstopDuration: .11f,
                 poiseDamageMultiplier: 1.8f, knockbackImpulse: 3.2f, canBeParried: false,
@@ -293,8 +299,8 @@ namespace PixelSoul.Gameplay.Combat
             MaxCarryWeight = Math.Max(1f, Positive(a?.MaxCarryWeight ?? 40f));
             MaxFlasks = Math.Max(0, a?.MaxFlasks ?? 3);
             FlaskHealAmount = Positive(a?.FlaskHealAmount ?? 45f);
-            HealTotalFrames = Math.Max(1, a?.HealTotalFrames ?? 10);
-            HealApplyFrame = Math.Min(HealTotalFrames - 1, Math.Max(0, a?.HealApplyFrame ?? 6));
+            HealTotalFrames = Math.Max(1, a?.HealTotalFrames ?? 15);
+            HealApplyFrame = Math.Min(HealTotalFrames - 1, Math.Max(0, a?.HealApplyFrame ?? 9));
             ParryWindowFrames = Math.Max(1, a?.ParryWindowFrames ?? 2);
             ParryCooldownSeconds = Positive(a?.ParryCooldownSeconds ?? 0.25f);
             ParryHitstopDuration = Positive(a?.ParryHitstopDuration ?? 0.12f);

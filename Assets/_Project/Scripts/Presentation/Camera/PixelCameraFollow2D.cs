@@ -19,6 +19,18 @@ namespace PixelSoul.Presentation.Cameras
         private float _y, _velocityY;
         private float _x;
         private float _velocity;
+        [SerializeField, Range(0, 2)] private int maxImpactPixels = 2;
+        private int _kick;
+        private float _impactStart;
+        public event System.Action ViewReset;
+
+        public void Impact(int pixels, int direction)
+        {
+            int amplitude = Mathf.Min(maxImpactPixels, pixels);
+            if (amplitude <= 0 || amplitude < Mathf.Abs(_kick) && Time.time - _impactStart < .04f) return;
+            _kick = direction < 0 ? -amplitude : amplitude;
+            _impactStart = Time.time;
+        }
 
         private void OnEnable()
         {
@@ -29,11 +41,15 @@ namespace PixelSoul.Presentation.Cameras
 
         private void OnDisable()
         {
+            _kick = 0;
+            ApplyPosition();
             if (teleportSource) teleportSource.OnTeleported -= SnapToTarget;
         }
 
         private void SnapToTarget(Vector2 position)
         {
+            _kick = 0;
+            ViewReset?.Invoke();
             _velocity = _velocityY = 0;
             _x = Mathf.Clamp(position.x, minX, maxX);
             _y = Mathf.Clamp(position.y + offsetY, minY, maxY);
@@ -54,7 +70,10 @@ namespace PixelSoul.Presentation.Cameras
         {
             const float ppu = PixelConstants.PixelsPerUnit;
             var pos = transform.position;
-            pos.x = Mathf.Round(Mathf.Clamp(_x, minX, maxX) * ppu) / ppu;
+            float age = Time.time - _impactStart;
+            if (age >= .08f) _kick = 0;
+            int offset = age < .04f ? _kick : -System.Math.Sign(_kick);
+            pos.x = Mathf.Round(Mathf.Clamp(_x + offset / ppu, minX, maxX) * ppu) / ppu;
             if (followY) pos.y = Mathf.Round(_y * ppu) / ppu;
             transform.position = pos;
         }

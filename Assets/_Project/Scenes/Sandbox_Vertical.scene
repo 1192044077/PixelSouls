@@ -1367,6 +1367,7 @@ MonoBehaviour:
   enemy: {fileID: 665750991}
   presenter: {fileID: 665750994}
   slashVfxPresenter: {fileID: 1792513966}
+  view: {fileID: 243129611}
 --- !u!114 &665750994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2798,6 +2799,7 @@ MonoBehaviour:
   enemy: {fileID: 0}
   presenter: {fileID: 1205567943}
   slashVfxPresenter: {fileID: 1952778516}
+  view: {fileID: 243129611}
 --- !u!114 &1205567943
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3484,6 +3486,7 @@ MonoBehaviour:
   enemy: {fileID: 1384368776}
   presenter: {fileID: 1384368779}
   slashVfxPresenter: {fileID: 434454843}
+  view: {fileID: 243129611}
 --- !u!114 &1384368779
 MonoBehaviour:
   m_ObjectHideFlags: 0

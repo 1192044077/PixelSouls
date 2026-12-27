@@ -23,8 +23,8 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(1f)] private float maxCarryWeight = 40f;
         [SerializeField, Min(0)] private int maxFlasks = 3;
         [SerializeField, Min(0f)] private float flaskHealAmount = 45f;
-        [SerializeField, Min(1)] private int healTotalFrames = 10;
-        [SerializeField, Min(0)] private int healApplyFrame = 6;
+        [SerializeField, Min(1)] private int healTotalFrames = 15;
+        [SerializeField, Min(0)] private int healApplyFrame = 9;
         [SerializeField, Min(1)] private int parryWindowFrames = 2;
         [SerializeField, Min(0f)] private float parryCooldownSeconds = 0.25f;
         [SerializeField, Min(0f)] private float parryHitstopDuration = 0.12f;
