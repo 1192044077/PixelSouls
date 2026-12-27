@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Step_Straight_L2
   m_EditorClassIdentifier: 
   animationStateName: Attack_Light_02
-  windupFrames: 3
+  windupFrames: 2
   activeFrames: 2
   recoveryFrames: 4
-  comboCancelFromFrame: 5
-  rollCancelFromFrame: 6
+  comboCancelFromFrame: 4
+  rollCancelFromFrame: 5
   damageMultiplier: 1.05
   staminaCost: 16
   hitstopDuration: 0.045

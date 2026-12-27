@@ -360,6 +360,7 @@ namespace PixelSoul.Gameplay.Combat
             => EquipOffhandShield(Equipment.OffhandShield == null ? shield : null);
         public void CycleDebugBagWeight()
         {
+            Equipment.ClearRollPreview();
             float weight = Equipment.ExtraBagWeight;
             Equipment.SetExtraBagWeight(weight < 10f ? 10f : weight < 20f ? 20f : 0f);
         }

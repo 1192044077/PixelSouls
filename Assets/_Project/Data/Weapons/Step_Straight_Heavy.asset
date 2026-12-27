@@ -15,9 +15,9 @@ MonoBehaviour:
   animationStateName: Attack_Heavy
   windupFrames: 6
   activeFrames: 3
-  recoveryFrames: 7
-  comboCancelFromFrame: 16
-  rollCancelFromFrame: 11
+  recoveryFrames: 6
+  comboCancelFromFrame: 15
+  rollCancelFromFrame: 10
   damageMultiplier: 1.65
   staminaCost: 30
   hitstopDuration: 0.085

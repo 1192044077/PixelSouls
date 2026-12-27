@@ -66,6 +66,99 @@ namespace PixelSoul.Tests.EditMode
             => _brain.ApplyDamage(new DamagePayload(hp, poise, 4, dir, stop, parry));
         private void State(CombatStateId id) => Assert.AreEqual(id, _brain.CurrentStateId);
 
+        private static WeaponSpec SandboxWeapon(string name)
+        {
+            var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<WeaponDataSO>(
+                "Assets/_Project/Data/Weapons/Weapon_" + name + ".asset");
+            Assert.IsNotNull(asset);
+            return WeaponSpec.FromAsset(asset);
+        }
+
+        [TestCase("StraightSword", 0, 2, 4, 8, 4, 5, 16)]
+        [TestCase("StraightSword", 1, 2, 4, 8, 4, 5, 16)]
+        [TestCase("StraightSword", 2, 4, 6, 12, 12, 8, 20)]
+        [TestCase("StraightSword", -1, 6, 9, 15, 15, 10, 30)]
+        [TestCase("Greatsword", 0, 5, 8, 15, 9, 11, 28)]
+        [TestCase("Greatsword", 1, 7, 10, 18, 18, 13, 32)]
+        [TestCase("Greatsword", -1, 9, 12, 22, 22, 16, 42)]
+        public void SandboxAttackWindows(string name, int index, int first, int end, int total,
+            int combo, int dodge, int cost)
+        {
+            var weapon = SandboxWeapon(name);
+            _brain = new PlayerCombatBrain(null, new PlayerEquipmentModel(weapon), this, this);
+            Tick(light: index >= 0, heavy: index < 0);
+            for (int i = 0; i < index; i++)
+                Tick(weapon.LightComboSteps[i].ComboCancelFromFrame, light: true);
+            var attack = (AttackState)_brain.CurrentState;
+            var step = attack.CurrentStep;
+            Assert.AreEqual(index < 0 ? weapon.HeavyAttackStep : weapon.LightComboSteps[index], step);
+            Assert.AreEqual(total, step.TotalFrames);
+            Assert.AreEqual(combo, step.ComboCancelFromFrame);
+            Assert.AreEqual(dodge, step.RollCancelFromFrame);
+            Assert.AreEqual(cost, step.StaminaCost);
+            int swings = _swings;
+            Tick(first - 1);
+            Assert.AreEqual(swings, _swings);
+            Tick();
+            Assert.AreEqual(swings + 1, _swings);
+            Assert.IsTrue(_brain.Motion.HasOverrideVelocity);
+            Tick(end - first);
+            Assert.IsFalse(_brain.Motion.HasOverrideVelocity);
+            if (dodge > end + 1) Tick(dodge - end - 1);
+            State(Attack);
+            Assert.AreEqual(dodge - 1, _brain.CurrentStateFrame);
+            Tick(roll: true);
+            State(Roll);
+        }
+
+        [TestCase("StraightSword", 4, 54)]
+        [TestCase("Greatsword", 9, 30)]
+        public void SandboxBufferedHeavyChainsAtFirstLegalFrame(string name, int frame, int stamina)
+        {
+            var weapon = SandboxWeapon(name);
+            _brain = new PlayerCombatBrain(null, new PlayerEquipmentModel(weapon), this, this);
+            Tick(light: true);
+            Tick(frame - 1, heavy: true);
+            Assert.IsFalse(((AttackState)_brain.CurrentState).IsHeavy);
+            Tick();
+            Assert.IsTrue(((AttackState)_brain.CurrentState).IsHeavy);
+            Assert.AreEqual(0, _brain.CurrentStateFrame);
+            Assert.AreEqual(stamina, _brain.Stamina.CurrentStamina);
+        }
+
+        [TestCase(2, false), TestCase(3, true), TestCase(7, true), TestCase(8, false)]
+        public void GreatswordOpenerArmorTracksEarlierStrike(int frame, bool armored)
+        {
+            _brain = new PlayerCombatBrain(null, new PlayerEquipmentModel(SandboxWeapon("Greatsword")));
+            Tick(light: true);
+            Tick(frame);
+            Assert.AreEqual(armored, ((AttackState)_brain.CurrentState).IsHyperArmorActive);
+            Assert.AreEqual(!armored, Hit(5, 10).TriggeredStagger);
+        }
+
+        [TestCase(1, 7, 0, 20), TestCase(2, 9, 1, 24), TestCase(3, 12, 2, 32)]
+        public void RollPreviewDoesNotChangeWeight(int cycles, int frames, int start, int cost)
+        {
+            var equipment = new PlayerEquipmentModel(SandboxWeapon("StraightSword"), SandboxWeapon("Greatsword"));
+            equipment.SetExtraBagWeight(4);
+            _brain = new PlayerCombatBrain(null, equipment);
+            for (int i = 0; i < cycles; i++) equipment.CycleRollPreview();
+            Assert.AreEqual(26f, equipment.TotalLoadWeight);
+            Assert.AreEqual(LoadTier.Medium, equipment.CurrentLoadTier);
+            Tick(roll: true);
+            Assert.AreEqual(100 - cost, _brain.Stamina.CurrentStamina);
+            for (int i = 0; i < frames; i++)
+            {
+                State(Roll);
+                Assert.AreEqual(i >= start && i < 5, _brain.CurrentState.IsInvulnerable);
+                Tick();
+            }
+            State(Locomotion);
+            _brain.ResetForSandbox();
+            Assert.IsNull(equipment.RollPreview);
+            Assert.AreEqual(9, equipment.CurrentRollSpec.TotalFrames);
+        }
+
         [TestCase(0, 7, 8.2f)]
         [TestCase(10, 9, 6.6f)]
         [TestCase(30, 12, 4.6f)]

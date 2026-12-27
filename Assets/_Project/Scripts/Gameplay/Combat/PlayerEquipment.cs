@@ -26,7 +26,22 @@ namespace PixelSoul.Gameplay.Combat
         public float TotalEquippedWeight => TotalEquippedWeaponWeight + (OffhandShield?.EquipWeight ?? 0f);
         public float TotalLoadWeight => LoadTierCalculator.ComputeTotalLoadWeight(TotalEquippedWeight, ExtraBagWeight);
         public LoadTier CurrentLoadTier => RollTierTable.EvaluateTier(TotalLoadWeight, MaxCarryWeight);
-        public RollTierSpec CurrentRollSpec => RollTierTable.GetSpec(CurrentLoadTier);
+        public LoadTier? RollPreview { get; private set; }
+        public RollTierSpec CurrentRollSpec => RollTierTable.GetSpec(RollPreview ?? CurrentLoadTier);
+
+        // Only the sandbox HUD requests a preview. Weight and load events stay real.
+        public void CycleRollPreview()
+        {
+            RollPreview = RollPreview switch
+            {
+                null => LoadTier.Light,
+                LoadTier.Light => LoadTier.Medium,
+                LoadTier.Medium => LoadTier.Heavy,
+                _ => (LoadTier?)null
+            };
+        }
+
+        public void ClearRollPreview() => RollPreview = null;
 
         public event Action<WeaponSlot, WeaponSpec> OnWeaponSlotChanged;
         public event Action<ShieldDataSO, bool> OnOffhandShieldChanged;

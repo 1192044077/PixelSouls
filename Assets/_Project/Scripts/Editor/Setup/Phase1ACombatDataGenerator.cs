@@ -78,16 +78,16 @@ namespace PixelSoul.Editor.Setup
                 1.8f,1.8f,20,.10f,0,4, .35f,.5f,1.65f,1.25f, canBeParried: false);
             var gp = Step("Greatsword_Plunge", Plunge, "PlungeLand", 0,3,8, 11,8,
                 2,2.2f,24,.13f,0,6, .4f,.55f,2.1f,1.4f, canBeParried: false);
-            var s1 = Step("Straight_L1", Straight, "Attack_Light_01", 3,2,4, 5,6,
+            var s1 = Step("Straight_L1", Straight, "Attack_Light_01", 2,2,4, 4,5,
                 1,1,16,.045f,3.2f,2.4f, .85f,.8f,1.25f,.9f);
-            var s2 = Step("Straight_L2", Straight, "Attack_Light_02", 3,2,4, 5,6,
+            var s2 = Step("Straight_L2", Straight, "Attack_Light_02", 2,2,4, 4,5,
                 1.05f,1.05f,16,.045f,3.5f,2.6f, .9f,.8f,1.3f,.9f);
             var s3 = Step("Straight_L3", Straight, "Attack_Light_03", 4,2,6, 12,8,
                 1.25f,1.3f,20,.065f,4.2f,3.8f, 1,.8f,1.45f,.95f);
-            var sh = Step("Straight_Heavy", Straight, "Attack_Heavy", 6,3,7, 16,11,
+            var sh = Step("Straight_Heavy", Straight, "Attack_Heavy", 6,3,6, 15,10,
                 1.65f,1.8f,30,.085f,4.8f,5, 1.05f,.8f,1.55f,1.05f);
-            var g1 = Step("Greatsword_L1", Great, "Attack_Light_01", 6,3,7, 10,12,
-                1,1,28,.095f,3,4.8f, 1.15f,.85f,1.85f,1.15f, 4,9);
+            var g1 = Step("Greatsword_L1", Great, "Attack_Light_01", 5,3,7, 9,11,
+                1,1,28,.095f,3,4.8f, 1.15f,.85f,1.85f,1.15f, 3,8);
             var g2 = Step("Greatsword_L2", Great, "Attack_Light_02", 7,3,8, 18,13,
                 1.2f,1.2f,32,.11f,3.6f,5.5f, 1.2f,.85f,1.95f,1.2f, 5,10);
             var gh = Step("Greatsword_Heavy", Great, "Attack_Heavy", 9,3,10, 22,16,

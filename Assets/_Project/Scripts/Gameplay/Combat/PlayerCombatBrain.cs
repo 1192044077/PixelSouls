@@ -365,6 +365,7 @@ namespace PixelSoul.Gameplay.Combat
             Poise.ResetFull();
             int previous = FacingSign;
             Motion.ResetMotion(facingSign);
+            Equipment.ClearRollPreview();
             InputBuffer.Clear();
             HasUsedAirAttackThisJump = false;
             InputClockTime = 0;

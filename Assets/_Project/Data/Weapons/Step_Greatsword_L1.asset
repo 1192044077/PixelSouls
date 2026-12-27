@@ -13,18 +13,18 @@ MonoBehaviour:
   m_Name: Step_Greatsword_L1
   m_EditorClassIdentifier: 
   animationStateName: Attack_Light_01
-  windupFrames: 6
+  windupFrames: 5
   activeFrames: 3
   recoveryFrames: 7
-  comboCancelFromFrame: 10
-  rollCancelFromFrame: 12
+  comboCancelFromFrame: 9
+  rollCancelFromFrame: 11
   damageMultiplier: 1
   staminaCost: 28
   hitstopDuration: 0.095
   forwardLungeSpeed: 3
   poiseDamageMultiplier: 1
-  hyperArmorStartFrame: 4
-  hyperArmorEndFrameExclusive: 9
+  hyperArmorStartFrame: 3
+  hyperArmorEndFrameExclusive: 8
   knockbackImpulse: 4.8
   canBeParried: 1
   hitboxOffset: {x: 1.15, y: 0.85}

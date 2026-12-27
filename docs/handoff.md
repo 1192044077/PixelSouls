@@ -41,7 +41,7 @@
 | Swap Weapon (`Sheath → Draw`) | `Q` | `Y` (North) |
 | Interact / Stairs | `E` | D-Pad Up |
 | Heal Flask | `R` | `X` (West) |
-| Debug Keys | `F1` Reset · `F2` Cycle Bag Weight · `F3` Toggle Off-Hand Shield | — |
+| Debug Keys | `F1` Reset · `F2` Cycle Bag Weight · `F3` Toggle Off-Hand Shield · `F4` Preview roll tier (Light / Medium / Heavy / Auto, F1 or F2 clears) | — |
 
 ---
 

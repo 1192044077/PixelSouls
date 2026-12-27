@@ -24,7 +24,7 @@ namespace PixelSoul.UI.DebugHud
         private Vector3 _spawn;
         private Vector3[] _enemySpawns;
         private float _parryUntil;
-        private const string Controls = "A/D Move | S Crouch | W/K Jump | S+W Drop | LMB Light/Air | Shift+LMB Heavy/Plunge | RMB Guard/Parry | Space Roll | Q Swap | E Stairs | R Heal | F1-F3";
+        private const string Controls = "A/D Move | S Crouch | W/K Jump | S+W Drop | LMB Light/Air | Shift+LMB Heavy/Plunge | RMB Guard/Parry | Space Roll | Q Swap | E Stairs | R Heal | F1-F3 | F4 Roll tier";
 
         private void Awake()
         {
@@ -65,7 +65,9 @@ namespace PixelSoul.UI.DebugHud
                 player.ResetForSandbox(1);
                 for (int i = 0; i < enemies.Length; i++) enemies[i].ResetForSandbox(_enemySpawns[i], enemies[i].InitialFacingSign);
             }
-            if (input.DebugCycleLoadPressed) player.CycleDebugBagWeight();
+            else if (input.DebugCycleLoadPressed) player.CycleDebugBagWeight();
+            else if (input.DebugCycleRollPressed && player.CurrentStateId != CombatStateId.Roll)
+                player.Equipment.CycleRollPreview();
         }
 
         private void OnGUI()
@@ -120,7 +122,12 @@ namespace PixelSoul.UI.DebugHud
             Label(142, 84, _tiers[(int)equipment.CurrentLoadTier], _gold);
             Label(20, 102, "Flasks [R]");
             Number(108, 102, player.RemainingFlasks);
-            Label(226, 102, "12 FPS");
+            if (equipment.RollPreview.HasValue)
+            {
+                Label(142, 102, "F4 Roll");
+                Label(208, 102, _tiers[(int)equipment.RollPreview.Value], _gold);
+            }
+            else Label(226, 102, "12 FPS");
             Label(20, 120, _states[(int)player.CurrentStateId]);
             bool hidden = player.IsCrouching && AllEnemiesIdle();
             string stance = player.IsCrouching ? (hidden ? "STEALTH" : "CROUCH") :
