@@ -36,8 +36,6 @@ namespace PixelSoul.Data.Combat
         [SerializeField, Min(1f)] private float maxFallSpeed = 16f;
         [SerializeField, Min(0f)] private float coyoteTimeSeconds = .08f;
         [SerializeField, Min(.05f)] private float dropThroughDuration = .25f;
-        [SerializeField, Min(.5f)] private float hardLandingHeightThreshold = 3.5f;
-        [SerializeField, Min(0f)] private float hardLandingRecoveryDuration = .35f;
         [SerializeField, Min(0f)] private float plungeMinAirHeight = .35f;
         [SerializeField, Min(1)] private int plungeWindupFrames = 2;
         [SerializeField, Min(1f)] private float plungeFallSpeed = 14.5f;
@@ -58,8 +56,6 @@ namespace PixelSoul.Data.Combat
         public float MaxFallSpeed => maxFallSpeed;
         public float CoyoteTimeSeconds => coyoteTimeSeconds;
         public float DropThroughDuration => dropThroughDuration;
-        public float HardLandingHeightThreshold => hardLandingHeightThreshold;
-        public float HardLandingRecoveryDuration => hardLandingRecoveryDuration;
         public float PlungeMinAirHeight => plungeMinAirHeight;
         public int PlungeWindupFrames => plungeWindupFrames;
         public float PlungeFallSpeed => plungeFallSpeed;
@@ -125,8 +121,6 @@ namespace PixelSoul.Data.Combat
             maxFallSpeed = Mathf.Max(1f, Finite(maxFallSpeed));
             coyoteTimeSeconds = Mathf.Max(0f, Finite(coyoteTimeSeconds));
             dropThroughDuration = Mathf.Max(.05f, Finite(dropThroughDuration));
-            hardLandingHeightThreshold = Mathf.Max(.5f, Finite(hardLandingHeightThreshold));
-            hardLandingRecoveryDuration = Mathf.Max(0f, Finite(hardLandingRecoveryDuration));
             plungeMinAirHeight = Mathf.Max(0f, Finite(plungeMinAirHeight));
             plungeWindupFrames = Mathf.Max(1, plungeWindupFrames);
             plungeFallSpeed = Mathf.Max(1f, Finite(plungeFallSpeed));

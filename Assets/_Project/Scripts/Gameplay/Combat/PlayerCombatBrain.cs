@@ -144,9 +144,7 @@ namespace PixelSoul.Gameplay.Combat
             // A ground combo must not consume buffered cancels after walking off a ledge.
             if (!grounded && (CurrentState == _guard || CurrentState == _attack || CurrentState == _swapWeapon))
                 ReturnToLocomotion();
-            if (Motion.ConsumeJustLanded() && CurrentState != _plunge && CurrentState != _dead &&
-                Motion.LastLandingFallHeight >= Config.HardLandingHeightThreshold)
-                Stagger(StaggerReason.HardLanding, Config.HardLandingRecoveryDuration);
+            Motion.ConsumeJustLanded();
         }
 
         public float StepFixed(float fixedDt)

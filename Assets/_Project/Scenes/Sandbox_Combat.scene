@@ -144,6 +144,7 @@ GameObject:
   - component: {fileID: 125492067}
   - component: {fileID: 125492075}
   - component: {fileID: 125492074}
+  - component: {fileID: 125492077}
   m_Layer: 11
   m_HasEditorInfo: 1
   m_Name: PlayerRoot
@@ -376,6 +377,20 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 6
+--- !u!114 &125492077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 125492064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292e100a040d17d41987c8057d2f88e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  volume: 0.72
 --- !u!1 &341691544
 GameObject:
   m_ObjectHideFlags: 0
@@ -1514,6 +1529,7 @@ MonoBehaviour:
   maxY: 6.5
   offsetY: 1.6
   teleportSource: {fileID: 125492067}
+  maxImpactPixels: 2
 --- !u!114 &1526762635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2067,6 +2083,7 @@ GameObject:
   - component: {fileID: 2100945236}
   - component: {fileID: 2100945239}
   - component: {fileID: 2100945238}
+  - component: {fileID: 2100945245}
   m_Layer: 13
   m_HasEditorInfo: 1
   m_Name: Enemy_RuinSentinel_01
@@ -2253,6 +2270,20 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 6
+--- !u!114 &2100945245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100945235}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292e100a040d17d41987c8057d2f88e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  volume: 0.72
 --- !u!1 &2133510602
 GameObject:
   m_ObjectHideFlags: 0

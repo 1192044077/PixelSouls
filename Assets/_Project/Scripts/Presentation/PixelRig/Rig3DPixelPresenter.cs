@@ -157,9 +157,10 @@ namespace PixelSoul.Presentation.PixelRig
                 weapon.transform.localRotation = state == "Guard" && _oneHanded && !_slot.Equiper.IsOffhandVisible
                     ? Quaternion.Euler(-35, 0, 0) : Quaternion.identity;
 
-            bool blend = req == "Heal" || comboChain ||
+            bool guardHold = state is "Guard" or "Guard_Shield" && _lastState is "Parry" or "Parry_Shield";
+            bool blend = req == "Heal" || comboChain || guardHold ||
                 state is "Idle" or "Run" or "CrouchIdle" or "CrouchWalk" or "Jump" &&
-                !string.IsNullOrEmpty(_lastState) && _lastState != "Dead" && _lastState != "Stagger";
+                !string.IsNullOrEmpty(_lastState) && _lastState != "Dead";
             if (blend && req != "PlungeLand" && req != "Fall")
             {
                 float fade = req == "Heal" ? .38f : comboChain ? .055f : .08f;
@@ -172,7 +173,11 @@ namespace PixelSoul.Presentation.PixelRig
                 else
                 {
                     if (previousPlunge || _lastState == "Jump" || _groundSneak) fade = .16f;
-                    anim.CrossFadeInFixedTime(hash, fade, 0, startNorm);
+                    else if (_lastState == "Stagger" || _lastState == "Roll") fade = .1f;
+                    else if (!_oneHanded && state == "Idle" && _lastState.StartsWith("Attack_", System.StringComparison.Ordinal))
+                        fade = .15f;
+                    float offset = _lengths.TryGetValue(state, out float seconds) ? startNorm * seconds : 0f;
+                    anim.CrossFadeInFixedTime(hash, fade, 0, offset);
                 }
                 if (forceImmediateRefresh) _slot.Stepper.ForceRefresh(.035f);
             }

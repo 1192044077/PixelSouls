@@ -6,6 +6,7 @@ using PixelSoul.Gameplay.Enemy;
 using PixelSoul.Gameplay.Input;
 using PixelSoul.Gameplay.Movement;
 using PixelSoul.Presentation.Cameras;
+using PixelSoul.Presentation.Audio;
 using PixelSoul.Presentation.PixelRig;
 using PixelSoul.Presentation.Vfx;
 using PixelSoul.UI.DebugHud;
@@ -157,9 +158,35 @@ namespace PixelSoul.Editor.Setup
             Set(presenter, ("quadController", controller), ("pool", pool), ("rigPrefab", rig),
                 ("isPlayerRig", isPlayer), ("useTint", !isPlayer), ("tintOverride", PixelConstants.ParseHex("#5E7E8B")),
                 ("initialWeaponPrefab", isPlayer ? null : sword.Weapon3DPrefab));
+            SandboxCombatSceneBuilder.AttachCombatAudio(root);
             Set(root.AddComponent<ActorVisualBridge>(), ("player", player), ("enemy", enemy),
                 ("presenter", presenter), ("slashVfxPresenter", slash));
             return root;
+        }
+
+        internal static void AttachCombatAudio(GameObject root)
+        {
+            const string folder = "Assets/_Project/Audio/";
+            const string path = folder + "CombatSfx.asset";
+            var bank = AssetDatabase.LoadAssetAtPath<CombatSfxLibrary>(path);
+            if (!bank || !bank.IsComplete())
+            {
+                var names = System.Enum.GetNames(typeof(CombatCue));
+                var clips = new AudioClip[names.Length];
+                for (int i = 0; i < names.Length; i++)
+                    clips[i] = Load<AudioClip>(folder + "SFX/" + names[i] + ".wav");
+                if (!bank)
+                {
+                    bank = ScriptableObject.CreateInstance<CombatSfxLibrary>();
+                    AssetDatabase.CreateAsset(bank, path);
+                }
+                Set(bank, ("clips", clips));
+                EditorUtility.SetDirty(bank);
+                AssetDatabase.SaveAssets();
+            }
+            if (!root.TryGetComponent<CombatAudioPresenter>(out var sound))
+                sound = root.AddComponent<CombatAudioPresenter>();
+            Set(sound, ("library", bank));
         }
 
         private static void CameraAndArena(Transform target, Sprite tile, params EnemyCombatController[] enemies)

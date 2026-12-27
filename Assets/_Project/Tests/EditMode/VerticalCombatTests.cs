@@ -106,27 +106,40 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(0f, brain.Motion.CurrentVelocityY);
         }
 
-        [TestCase(3.49f, false)]
-        [TestCase(3.5f, true)]
-        [TestCase(5f, true)]
-        public void HardLandingMeasuresFromPeakAndConsumesContactOnce(float height, bool hard)
+        [TestCase(3.49f)]
+        [TestCase(3.5f)]
+        [TestCase(5f)]
+        [TestCase(50f)]
+        public void LandingAtAnyHeightAllowsImmediateMovementWithoutCost(float height)
         {
             var brain = new PlayerCombatBrain(null, null);
+            float hp = brain.Health.CurrentHealth;
+            float stamina = brain.Stamina.CurrentStamina;
             brain.UpdateGroundState(false, false, 1f);
             brain.UpdateGroundState(false, false, height);
             brain.UpdateGroundState(true, false, 0f);
             Assert.AreEqual(height, brain.Motion.LastLandingFallHeight);
             Assert.IsFalse(brain.Motion.ConsumeJustLanded());
-            if (hard)
-            {
-                var stagger = (StaggerState)brain.CurrentState;
-                Assert.AreEqual(StaggerReason.HardLanding, stagger.Reason);
-                Assert.AreEqual(.35f, stagger.RemainingDuration);
-                brain.StepFixed(.2f);
-                brain.UpdateGroundState(true, false, 0f);
-                brain.StepFixed(.15f);
-            }
+            Assert.AreEqual(hp, brain.Health.CurrentHealth);
+            Assert.AreEqual(stamina, brain.Stamina.CurrentStamina);
+            Press(brain, new RawCombatInputState(moveX: 1f));
             Assert.AreEqual(CombatStateId.Locomotion, brain.CurrentStateId);
+            Assert.Greater(brain.Motion.DesiredMoveVelocityX, 0f);
+        }
+
+        [TestCase(CombatStateId.Roll)]
+        [TestCase(CombatStateId.Attack)]
+        public void HighDropAcceptsActionOnLandingTick(CombatStateId expected)
+        {
+            var step = CombatEvents.CreateDefaultPlungeStep();
+            var sword = new WeaponSpec("sword", "Sword", WeaponArchetype.StraightSword, 20f, 15f,
+                0f, 0f, new[] { step }, null);
+            var brain = new PlayerCombatBrain(null, new PlayerEquipmentModel(sword));
+            brain.UpdateGroundState(false, false, 8f);
+            brain.UpdateGroundState(true, false, 0f);
+            Press(brain, new RawCombatInputState(spacePressed: expected == CombatStateId.Roll,
+                mouseLeftPressed: expected == CombatStateId.Attack));
+            Assert.AreEqual(expected, brain.CurrentStateId);
         }
 
         private sealed class Scanner : IHitboxScanner

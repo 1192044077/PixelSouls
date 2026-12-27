@@ -8,7 +8,7 @@ namespace PixelSoul.Presentation.Vfx
     // even when the defender is knocked back during the last frames.
     internal sealed class CombatImpactVfx
     {
-        private enum Burst { Light, Strong, Heavy, Block, Parry, Break, Dust }
+        private enum Burst { Light, Strong, Heavy, Block, Parry, Break, Fatal, Dust }
         private const int Size = 96;
         private const int FrameCount = 4;
         private readonly SpriteRenderer _renderer;
@@ -49,6 +49,7 @@ namespace PixelSoul.Presentation.Vfx
             // The existing contact event carries impact duration, independent of weapon identity.
             var burst = result.Outcome switch
             {
+                DamageOutcome.Dead => Burst.Fatal,
                 DamageOutcome.Guarded => Burst.Block,
                 DamageOutcome.Parried => Burst.Parry,
                 DamageOutcome.GuardBroken => Burst.Break,
@@ -60,7 +61,7 @@ namespace PixelSoul.Presentation.Vfx
             Show(burst, feet + new Vector3(facing * (defense ? .42f : .1f), .86f), facing);
             return burst switch
             {
-                Burst.Parry or Burst.Break or Burst.Heavy => 2,
+                Burst.Parry or Burst.Break or Burst.Heavy or Burst.Fatal => 2,
                 Burst.Strong => 1,
                 _ => 0
             };
@@ -76,6 +77,11 @@ namespace PixelSoul.Presentation.Vfx
             _renderer.flipX = facing < 0;
             _renderer.sprite = _frames[(int)burst, 0];
             Tick();
+        }
+
+        public void Delay(float seconds)
+        {
+            if (_renderer.sprite) _start = Mathf.Min(Time.time, _start + seconds);
         }
 
         public void Tick()
@@ -109,7 +115,7 @@ namespace PixelSoul.Presentation.Vfx
             bool broken = burst == Burst.Break;
             int rays = burst switch
             {
-                Burst.Light => 6, Burst.Block => 5, Burst.Strong => 9, Burst.Heavy => 13, _ => 12
+                Burst.Light => 6, Burst.Block => 5, Burst.Strong => 9, Burst.Heavy => 13, Burst.Fatal => 16, _ => 12
             };
             // Draw the complete outline pass first so crossing rays share an unbroken core.
             for (int border = 1; border >= 0; border--)
@@ -118,16 +124,18 @@ namespace PixelSoul.Presentation.Vfx
                 {
                     float angle = i * 2f * Mathf.PI / rays + (parry ? 0 : .38f);
                     float x = Mathf.Cos(angle), y = Mathf.Sin(angle);
-                    if (dust) y = Mathf.Abs(y) * .42f;
+                    if (dust) y = Mathf.Abs(y) * (i % 3 == 0 ? .65f : .3f);
+                    if (burst == Burst.Fatal) { x = x * .72f - .27f; y *= .9f; }
                     if (broken) y = y * .6f - .25f;
                     if (burst == Burst.Block) x = Mathf.Abs(x);
                     if (burst is Burst.Light or Burst.Strong or Burst.Heavy) x = x * .8f - .2f;
                     float reach = 10 + (i * 7 % 9) + 8 * frame;
                     if (burst is Burst.Light or Burst.Block) reach *= .63f;
                     if (parry && i % 3 == 0) reach += 9;
+                    if (burst == Burst.Fatal) reach += 6;
                     int length = dust || broken ? 4 : Mathf.Max(1, 12 - frame * 3);
                     int width = frame < 2 && (dust || broken || i % 3 == 0) ? 2 : 0;
-                    Color32 tint = dust ? stone : parry ? teal :
+                    Color32 tint = dust ? (i % 4 == 0 && frame < 2 ? gold : stone) : parry ? teal :
                         broken || burst == Burst.Block || i % 3 == 0 ? gold : white;
                     for (int j = 0; j < length; j++)
                     {

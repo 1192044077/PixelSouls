@@ -95,12 +95,13 @@
 
 The user's current goal is to **polish animation, art assets, and game feel to build a genuinely fun playable 2D Soulslike demo** *before* moving to Phase 2 (Fog/Extraction/Bag Risk) and Phase 3 (Black Market Shop).
 
-Use the [Phase 1C combat and Demo acceptance guide](specs/phase1c_combat_design.md) for baseline frame data, playtest cases and proposed batches. Track 1 spans 1C-2 through 1C-4, Track 2 maps to 1C-5, and Track 3 maps to 1C-6. Start with 1C-2 in `Sandbox_Combat`. Confirm the file list and tests with the user before each implementation batch.
+Use the [Phase 1C combat and Demo acceptance guide](specs/phase1c_combat_design.md) for baseline frame data, playtest cases and proposed batches. Track 1 spans 1C-2 through 1C-4, Track 2 maps to 1C-5, and Track 3 maps to 1C-6. Finish the sound-on and muted comparisons in both sandboxes before changing weapon balance. Confirm the file list and tests with the user before each implementation batch.
 
 1. **Track 1 — Combat Feel & Juice (Highest ROI)**:
    - Pixel-crisp hit sparks, guard/parry flashes, weapon swing trails (Waldgeist palette `#E3DDD1` / `#A6884A` / `#3B6D62`), and pixel-snapped micro screen shake in `Presentation` (driven purely by existing C# combat events).
    - Stealth backstab / unaware critical damage bonus (building directly on Phase 1C-1 crouch stealth).
-   - Sound effect hooks (`Presentation/Audio/`) with placeholder synthesized/retro SFX.
+   - 1C-2B adds 21 original mono PCM cues in `Assets/_Project/Audio/SFX/`. Both scene builders bind `CombatSfx.asset` to each actor. Change per-actor volume on `CombatAudioPresenter` or mute the Game view for comparison. Swing audio follows the active frame, defender reactions follow one resolved damage result, and recovery audio requires consuming a flask. Footsteps follow distance travelled. F1 clears active sounds and effects.
+   - Check straight sword vs greatsword wind, parry vs guard break, interrupted healing, silent invulnerable rolls and recovery after a finishing hit. Keep balance changes for 1C-3.
    - Playtest the three roll speeds, overlap exit, 15-frame Heal and the dedicated crouch walk cycle.
 2. **Track 2 — Dungeon Environment Art & Lighting**:
    - Batch-quantize `Pixel Crawler - Free Pack` tiles & props to the Waldgeist 39-color palette (`Point`, `Uncompressed`, `PPU=64` or clean integer-scaled grid).

@@ -4,6 +4,7 @@ using PixelSoul.Data.Combat;
 using PixelSoul.Gameplay.Combat;
 using PixelSoul.Gameplay.Enemy;
 using PixelSoul.Presentation.Vfx;
+using PixelSoul.Presentation.Audio;
 using PixelSoul.Presentation.Cameras;
 using UnityEngine;
 
@@ -18,10 +19,13 @@ namespace PixelSoul.Presentation.PixelRig
         private IActorVisual _visual;
         [SerializeField] private PixelCameraFollow2D view = null;
         private string _action;
+        private CombatAudioPresenter _sound;
 
         private void OnEnable()
         {
             _visual = presenter;
+            _sound = GetComponent<CombatAudioPresenter>();
+            if (view && _sound) view.ViewReset += _sound.Clear;
             if (view) view.ViewReset += slashVfxPresenter.Clear;
             if (player)
             {
@@ -45,6 +49,7 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void OnDisable()
         {
+            if (view && _sound) view.ViewReset -= _sound.Clear;
             if (view) view.ViewReset -= slashVfxPresenter.Clear;
             if (player)
             {
@@ -70,6 +75,7 @@ namespace PixelSoul.Presentation.PixelRig
         private void ActionStarted(string state, bool force)
         {
             _action = state;
+            if (_sound) _sound.ActionStarted(state);
             _visual.PlayAction(state, force,
                 player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds);
         }
@@ -78,6 +84,7 @@ namespace PixelSoul.Presentation.PixelRig
         {
             float duration = player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds;
             int frame = player ? player.CurrentStateFrame : enemy.CurrentStateFrame;
+            if (_sound) _sound.Swing(presenter.UsesGreatsword, id == "vfx.slash.plunge");
             presenter.AlignSwing(duration - (float)frame / PixelConstants.CombatTargetFps);
             slashVfxPresenter.PlaySlash(id, sign, _action, presenter.UsesGreatsword);
         }
@@ -91,6 +98,7 @@ namespace PixelSoul.Presentation.PixelRig
         {
             // OnDamaged carries the parry result too. Play each resolved contact once.
             if (result.Outcome is DamageOutcome.None or DamageOutcome.Invulnerable) return;
+            if (_sound) _sound.Impact(result);
             _visual.TriggerHitFlash(result.Outcome switch
             {
                 DamageOutcome.Guarded => .06f,

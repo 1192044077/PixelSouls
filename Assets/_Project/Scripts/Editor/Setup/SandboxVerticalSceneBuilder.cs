@@ -171,6 +171,7 @@ namespace PixelSoul.Editor.Setup
             Set(presenter, ("quadController", controller), ("pool", pool), ("rigPrefab", rig),
                 ("isPlayerRig", isPlayer), ("useTint", !isPlayer), ("tintOverride", PixelConstants.ParseHex(tint)),
                 ("initialWeaponPrefab", isPlayer ? null : sword.Weapon3DPrefab));
+            SandboxCombatSceneBuilder.AttachCombatAudio(root);
             Set(root.AddComponent<ActorVisualBridge>(), ("player", player), ("enemy", enemy),
                 ("presenter", presenter), ("slashVfxPresenter", slash));
             return root;

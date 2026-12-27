@@ -90,7 +90,7 @@ namespace PixelSoul.Presentation.Vfx
 
         private void LateUpdate()
         {
-            _impact.Tick();
+            if (_pause <= 0f) _impact.Tick();
             if (_frames != null) AlignArc();
         }
 
@@ -108,6 +108,7 @@ namespace PixelSoul.Presentation.Vfx
             float dt = Time.deltaTime;
             float frozen = Mathf.Min(dt, _pause);
             _pause -= frozen;
+            if (frozen > 0f) _impact.Delay(frozen);
             if (_frames == null) return;
             _elapsed += dt - frozen;
             int frame = Mathf.FloorToInt(_elapsed * _fps);

@@ -9,7 +9,7 @@ using static PixelSoul.Gameplay.Combat.CombatMath;
 namespace PixelSoul.Gameplay.Combat
 {
     public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7, AirAttack = 8, SwapWeapon = 9 }
-    public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, HardLanding = 3, Flinch = 4 }
+    public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, Flinch = 4 }
     public enum WeaponSlot { Primary = 0, Secondary = 1 }
 
     public interface IInteractionHandler { bool TryInteract(); }
@@ -223,8 +223,6 @@ namespace PixelSoul.Gameplay.Combat
         public float MaxFallSpeed { get; }
         public float CoyoteTimeSeconds { get; }
         public float DropThroughDuration { get; }
-        public float HardLandingHeightThreshold { get; }
-        public float HardLandingRecoveryDuration { get; }
         public float PlungeMinAirHeight { get; }
         public int PlungeWindupFrames { get; }
         public float PlungeFallSpeed { get; }
@@ -271,8 +269,6 @@ namespace PixelSoul.Gameplay.Combat
             MaxFallSpeed = Math.Max(1f, Positive(a?.MaxFallSpeed ?? 16f));
             CoyoteTimeSeconds = Math.Max(0f, Positive(a?.CoyoteTimeSeconds ?? .08f));
             DropThroughDuration = Math.Max(.05f, Positive(a?.DropThroughDuration ?? .25f));
-            HardLandingHeightThreshold = Math.Max(.5f, Positive(a?.HardLandingHeightThreshold ?? 3.5f));
-            HardLandingRecoveryDuration = Math.Max(0f, Positive(a?.HardLandingRecoveryDuration ?? .35f));
             PlungeMinAirHeight = Math.Max(0f, Positive(a?.PlungeMinAirHeight ?? .35f));
             PlungeWindupFrames = Math.Max(1, a?.PlungeWindupFrames ?? 2);
             PlungeFallSpeed = Math.Max(1f, Positive(a?.PlungeFallSpeed ?? 14.5f));

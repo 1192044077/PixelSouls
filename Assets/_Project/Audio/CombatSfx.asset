@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 691b0e65f34ef9d4d8e2a72e31b9bdc9, type: 3}
+  m_Name: CombatSfx
+  m_EditorClassIdentifier: 
+  clips:
+  - {fileID: 8300000, guid: 2ae1fa49d0ce73940b597bb2c7ea867c, type: 3}
+  - {fileID: 8300000, guid: 5e6f2583ffc9feb4bae874edc98faba0, type: 3}
+  - {fileID: 8300000, guid: e279e47acecd69a4d9d2f7e9373591cd, type: 3}
+  - {fileID: 8300000, guid: 35c26474565fa4544ac77dc1b9d11f0e, type: 3}
+  - {fileID: 8300000, guid: 3387f674bebca844aa6a6d5357ccac5f, type: 3}
+  - {fileID: 8300000, guid: 1c0b1b3e03a11b34f85d2e330cf1ab7e, type: 3}
+  - {fileID: 8300000, guid: bf6993bc11f5f0f4caf633de738ba3e3, type: 3}
+  - {fileID: 8300000, guid: 80ca59bf8b1354544b31146eb0033b46, type: 3}
+  - {fileID: 8300000, guid: 36f7e275c8e2a644496d495dfacdc5d5, type: 3}
+  - {fileID: 8300000, guid: 114e082e1025dd34bbf648de9eb9fa2c, type: 3}
+  - {fileID: 8300000, guid: 8ed4a6ee756c61441b115d3b10491487, type: 3}
+  - {fileID: 8300000, guid: 315e36c98093f1f48a7b456a36f36d66, type: 3}
+  - {fileID: 8300000, guid: b24d8bc387f5bad47bd1715c2f521db8, type: 3}
+  - {fileID: 8300000, guid: 22b25f1ccbfb77e4fa0a01c10bdb4adf, type: 3}
+  - {fileID: 8300000, guid: d1ae516e5ad981144aea7b829eb84040, type: 3}
+  - {fileID: 8300000, guid: 6bf982edef1166b4182a69d46ec32ef8, type: 3}
+  - {fileID: 8300000, guid: 13e19ad00234c754182b9b6215a24e90, type: 3}
+  - {fileID: 8300000, guid: 023733f9ca96afe4ab4ed606adcdbc86, type: 3}
+  - {fileID: 8300000, guid: 19145d4bb805ac44ca2bde61ae008f7f, type: 3}
+  - {fileID: 8300000, guid: 349fdf01054d26f4ebc02f1c12a4633c, type: 3}
+  - {fileID: 8300000, guid: 0798fc40cb965f44997755a4b70009e0, type: 3}

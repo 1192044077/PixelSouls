@@ -71,8 +71,11 @@ namespace PixelSoul.Presentation.Cameras
             const float ppu = PixelConstants.PixelsPerUnit;
             var pos = transform.position;
             float age = Time.time - _impactStart;
-            if (age >= .08f) _kick = 0;
+            // Give the heavier two-pixel kick one extra settling step.
+            float settle = Mathf.Abs(_kick) == 2 ? .115f : .08f;
+            if (age >= settle) _kick = 0;
             int offset = age < .04f ? _kick : -System.Math.Sign(_kick);
+            if (age >= .08f && Mathf.Abs(_kick) == 2) offset = System.Math.Sign(_kick);
             pos.x = Mathf.Round(Mathf.Clamp(_x + offset / ppu, minX, maxX) * ppu) / ppu;
             if (followY) pos.y = Mathf.Round(_y * ppu) / ppu;
             transform.position = pos;

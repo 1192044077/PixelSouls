@@ -37,8 +37,8 @@ namespace PixelSoul.Editor.Setup
         {
             Asset<CombatActorConfigSO>("Config/CombatActorConfig_Player",
                 ("jumpVelocity", 9.2f), ("gravity", 24f), ("fallGravityMultiplier", 1.45f), ("maxFallSpeed", 16f),
-                ("coyoteTimeSeconds", .08f), ("dropThroughDuration", .25f), ("hardLandingHeightThreshold", 3.5f),
-                ("hardLandingRecoveryDuration", .35f), ("plungeMinAirHeight", .35f), ("plungeWindupFrames", 2),
+                ("coyoteTimeSeconds", .08f), ("dropThroughDuration", .25f),
+                ("plungeMinAirHeight", .35f), ("plungeWindupFrames", 2),
                 ("plungeFallSpeed", 14.5f), ("plungeStaminaCost", 20f), ("crouchMoveSpeedMultiplier", .45f),
                 ("swapSheathFrames", 3), ("swapDrawFrames", 3), ("airAttackStaminaCost", 14f),
                 ("maxHealth", 100f), ("maxStamina", 100f), ("staminaRegenPerSecond", 32f),
