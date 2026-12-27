@@ -32,6 +32,13 @@
 
 ---
 
+### Phase 1C-5A dungeon sample (pending player review)
+
+- Open `Assets/_Project/Scenes/Sandbox_Dungeon.scene` directly. It reuses the vertical sandbox gameplay with the first sentinel at x = 3.875, beyond the opening frame. The camera uses a 960x540 integer window with a 2.25 u vertical offset. The debug HUD remains screen-relative.
+- Test E at the teal stair sigil, jumping onto both wooden platforms, S + jump to drop through, and the open drops at either end of the upper gallery.
+- `PixelSoul/Phase 1C/Rebuild Dungeon Art and Sandbox` regenerates art and the sample from Sandbox_Vertical. Rebuilding replaces manual dungeon scene edits. The bake reads the Pixel Crawler Free Pack by Anokolisa (`Environment/Tilesets/Dungeon_Tiles.png`, banner and iron details) and the project palette. The source directory is specified in `DungeonArtImporter.cs`. Playing the generated scene needs no external files.
+- Opaque source texels use the 39 palette entries. Runtime URP lighting blends the cold ambient and local additive lights. `DungeonHearth` animates fire and particles at 12 Hz independently of combat.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`
