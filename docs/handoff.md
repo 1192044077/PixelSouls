@@ -53,6 +53,12 @@
 - 218/218 EditMode tests passed. Play Mode verified both hits (13 + 17), rolling through without damage, and all nine controller states after test execution.
 - For source changes append `-- --duelist-only` to the Blender command above, then run `PixelSoul/Phase 1C/Configure ash duelist assets`. The sandbox builder binds the duelist and HUD reset list. No rebuild is needed for play.
 
+### Phase 1C-6B1 heavy armour preview (accepted)
+
+- In Play Mode in `Sandbox_Dungeon`, choose `PixelSoul/Phase 1C/Preview armour in running dungeon`. Two temporary visual rigs appear near spawn. Exit Play Mode to remove them. No encounter, hurtboxes or AI are bound yet.
+- IronWarden uses the straight sword with IronKite and the base controller. CinderKnight uses CinderBlade and the greatsword override. The procedural plate, helms and mantles use the shared 65-bone male manifest. The capes are skinned, without cloth simulation. No external animation packs or knight meshes were imported.
+- Regenerate with the 6A1 Blender command substituting `build_armored_enemies.py` and use `PixelSoul/Phase 1C/Configure armoured enemy art` in Edit Mode. Verified 218 EditMode tests and 308 live RT samples across both rigs.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`
