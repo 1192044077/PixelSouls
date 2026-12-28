@@ -58,6 +58,9 @@ namespace PixelSoul.Presentation.Audio
             _source.PlayOneShot(library[cue], volume * gain);
         }
 
+        public void PlantSword() => Play(CombatCue.Land, .45f);
+        public void SoulBurst() => Play(CombatCue.Break, .62f);
+
         public void ActionStarted(string action)
         {
             _action = action;

@@ -22,6 +22,11 @@ MonoBehaviour:
   comboMiddle: {fileID: 11400000, guid: fc7e087c24a1c1e4dbc6b087e3d1070f, type: 2}
   rushAttack: {fileID: 11400000, guid: 76d5c153c4d67b8499cd0ef988c4c4b1, type: 2}
   thrustAttack: {fileID: 11400000, guid: c4bd3b091bb945b418c0c1b9315d1db4, type: 2}
+  awakening: {fileID: 11400000, guid: 783a6bed9cb92b24db6b0dd56dac74b4, type: 2}
+  forwardCut: {fileID: 11400000, guid: 394e333b7dc898b46983a6a3c57e1708, type: 2}
+  counterCut: {fileID: 11400000, guid: 7ad03cc51497ac746890f2d6ed18b92f, type: 2}
+  risingCut: {fileID: 11400000, guid: 4112038139bd2b0489b59d6c663a68c4, type: 2}
+  groundWave: {fileID: 11400000, guid: 5da41a09f46c4594ca573c60367c7900, type: 2}
   chainAttackPatterns: 0
   attackPatterns:
   - {fileID: 11400000, guid: 76d5c153c4d67b8499cd0ef988c4c4b1, type: 2}

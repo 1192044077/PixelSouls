@@ -172,9 +172,20 @@ namespace PixelSoul.UI.DebugHud
             var step = boss.ActiveAttackStep;
             if (hint.Length == 0 && step?.AnimationStateName == "Cinder_Slam")
             {
-                if (boss.CurrentStateFrame < step.ActiveStartFrame) hint = "重砸    不可弹反";
+                if (boss.WaveDistance > 0) hint = "冲击波    跳跃";
+                else if (boss.CurrentStateFrame < step.ActiveStartFrame) hint = "重砸    不可弹反";
                 else if (boss.CurrentStateFrame >= step.ActiveEndFrameExclusive) hint = "收招";
             }
+            if (hint.Length == 0 && boss.IsAwakened)
+                hint = step?.AnimationStateName switch
+                {
+                    "Cinder_Awaken" => boss.CurrentStateFrame < step.ActiveStartFrame
+                        ? "魂火蓄力    远离" : "魂火觉醒",
+                    "Cinder_Forward" => "前斩",
+                    "Cinder_Counter" => "回身斩",
+                    "Cinder_Rise" => "上挑",
+                    _ => "魂火"
+                };
             Label(500, 443, hint, _gold, 200);
             Number(741, 443, Mathf.CeilToInt(boss.Health.CurrentHealth));
             GUI.DrawTexture(new Rect(212, 465, 536, 13), _ink);

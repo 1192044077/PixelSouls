@@ -107,6 +107,11 @@ namespace PixelSoul.Gameplay.Enemy
             (_throwRange, _throwCooldown) = (config?.ThrowRange ?? 9.5f, config?.ThrowCooldownSeconds ?? 2.2f);
             (_windup, _recovery) = (config?.ThrowWindupFrames ?? 6, config?.ThrowRecoveryFrames ?? 5);
             (_throwDamage, _throwPoise) = (config?.ThrowDamage ?? 14f, config?.ThrowPoiseDamage ?? 12f);
+            _awaken = AttackStepSpec.FromAsset(config?.Awakening);
+            _forward = AttackStepSpec.FromAsset(config?.ForwardCut);
+            _counter = AttackStepSpec.FromAsset(config?.CounterCut);
+            _rise = AttackStepSpec.FromAsset(config?.RisingCut);
+            _wave = AttackStepSpec.FromAsset(config?.GroundWave);
             _bash = AttackStepSpec.FromAsset(config?.ShieldBash);
             _shieldReduction = Mathf.Clamp01(config?.ShieldReduction ?? 0f);
             _bashRange = config?.BashRange ?? 0f;
@@ -228,7 +233,7 @@ namespace PixelSoul.Gameplay.Enemy
                     }
                     break;
                 case Attack:
-                    AdvanceAttack(before, targetDeltaX, targetAlive &&
+                    AdvanceAttack(before, targetDeltaX, targetDeltaY, targetAlive &&
                         (_mode == EnemyAntiCheeseMode.None || Math.Abs(targetDeltaY) <= _threshold));
                     break;
                 case Stagger:
@@ -259,7 +264,7 @@ namespace PixelSoul.Gameplay.Enemy
                     }
                     break;
                 case Recover:
-                    if (_elapsed + 1e-6 >= _recover) Enter(Idle, "Idle");
+                    if (_elapsed + 1e-6 >= RecoveryTime(_recover)) Enter(Idle, "Idle");
                     break;
                 default: TrackHeight(dt, targetDeltaX, targetDeltaY, targetAlive, homeDeltaX, targetCrouching); break;
             }
@@ -351,6 +356,13 @@ namespace PixelSoul.Gameplay.Enemy
             }
             Face(dx);
             if (CurrentStateId == Idle) Enter(Chase, "Run");
+            if (_awaken != null && !IsAwakened && Health.Normalized < .5f)
+            {
+                IsAwakened = true;
+                _lastOpening = null;
+                BeginSwing(_awaken, dx);
+                return;
+            }
             if (distance <= _range && AttackCooldownRemaining <= 0f)
             {
                 if (_rush != null && _thrust != null && _comboOpener != null)
@@ -390,7 +402,7 @@ namespace PixelSoul.Gameplay.Enemy
             if (ActiveAttackStep.IsActiveFrame(0)) Scan(dx);
         }
 
-        private void AdvanceAttack(int before, float dx, bool canContinue)
+        private void AdvanceAttack(int before, float dx, float dy, bool canContinue)
         {
             var step = ActiveAttackStep;
             int end = CurrentStateFrame;
@@ -421,9 +433,18 @@ namespace PixelSoul.Gameplay.Enemy
                     Motion.SetOverrideVelocity(speed * FacingSign);
                 }
             }
+            if (_awaken != null && step == _awaken && end < 4)
+                Motion.SetOverrideVelocity(-1.75f * FacingSign);
+            if (IsAwakened && step == _comboFinisher) AdvanceWave(before, end);
+            if (step == _rise && end >= step.ActiveStartFrame-3 && end < step.ActiveStartFrame)
+            {
+                float space = Math.Max(0f, dx * FacingSign - .9f);
+                Motion.SetOverrideVelocity(FacingSign * Math.Min(step.ForwardLungeSpeed, space * PixelConstants.CombatTargetFps));
+            }
+            if (canContinue && TryKnightFollowUp(step, before, end, dx)) return;
             if (end < step.TotalFrames) return;
             // Keep facing through the chain so rolling behind the attacker is safe.
-            if ((step == _comboOpener || step == _comboMiddle) && _comboFinisher != null && canContinue)
+            if ((step == _comboOpener || step == _comboMiddle) && _comboFinisher != null && canContinue && CanReachNextCut(dx, dy))
             {
                 BeginSwing(step == _comboOpener ? _comboMiddle ?? _comboFinisher : _comboFinisher, dx);
                 return;
@@ -433,7 +454,7 @@ namespace PixelSoul.Gameplay.Enemy
                 StartSwing(_nextPattern, dx);
                 return;
             }
-            AttackCooldownRemaining = _cooldown;
+            AttackCooldownRemaining = RecoveryTime(_cooldown);
             Enter(Recover, "Idle");
         }
         private void Scan(float dx)
@@ -445,12 +466,12 @@ namespace PixelSoul.Gameplay.Enemy
                 _scanner?.BeginSwing();
                 if (step != _bash) OnSlashVfxTriggered?.Invoke(step.SlashVfxId, FacingSign);
             }
-            float lunge = step.ForwardLungeSpeed;
+            float lunge = step == _rise ? 0f : step.ForwardLungeSpeed;
             if ((_chain || _rush != null) && dx * FacingSign <= _spacing) lunge = 0f;
             Motion.SetOverrideVelocity(lunge * FacingSign);
             if (_scanner == null) return;
             var payload = new DamagePayload(_damage * step.DamageMultiplier, _poiseDamage * step.PoiseDamageMultiplier,
-                step.KnockbackImpulse, FacingSign, step.HitstopDuration, step.CanBeParried, this);
+                step.KnockbackImpulse, IsAwakening ? (dx < 0 ? -1 : 1) : FacingSign, step.HitstopDuration, step.CanBeParried, this);
             _results.Clear();
             _scanner.ScanAndApplyDamage(step.HitboxOffset, step.HitboxSize, FacingSign, in payload, _results);
             // A live defender can synchronously stagger us during the scan.
@@ -480,7 +501,7 @@ namespace PixelSoul.Gameplay.Enemy
         }
         public void OnParriedByDefender(float hitstopDuration)
         {
-            if (Health.IsDead || IsParriedStagger || IsKnockdownProtected) return;
+            if (Health.IsDead || IsAwakening || IsParriedStagger || IsKnockdownProtected) return;
             Hitstop(hitstopDuration);
             Enter(Stagger, "Stagger_Break", StaggerReason.Parried);
         }
@@ -547,8 +568,14 @@ namespace PixelSoul.Gameplay.Enemy
             float dmgMult = backstab ? _backstabDamageMultiplier :
                 IsParriedStagger ? _multiplier : IsPoiseBroken ? _poiseBreakMultiplier : 1f;
             float poiseDmg = payload.PoiseDamage * (backstab ? _backstabPoiseMultiplier : 1f);
+            bool protectedCast = IsAwakening;
+            if (protectedCast)
+            {
+                dmgMult = .1f;
+                poiseDmg = 0f;
+            }
             float hp = Health.ApplyDamage(payload.HealthDamage * dmgMult);
-            float stop = backstab ? Math.Max(payload.HitstopDuration, .12f) : payload.HitstopDuration;
+            float stop = protectedCast ? 0f : backstab ? Math.Max(payload.HitstopDuration, .12f) : payload.HitstopDuration;
             var special = backstab ? DamageSpecial.Backstab : DamageSpecial.None;
             DamageResult result;
             if (Health.IsDead)
@@ -557,6 +584,10 @@ namespace PixelSoul.Gameplay.Enemy
                 VulnerabilityChanged?.Invoke(false);
                 Enter(Dead, "Dead");
                 result = DamageResult.Dead(hp, poiseDmg, stop, special: special);
+            }
+            else if (protectedCast)
+            {
+                result = DamageResult.Hit(hp, 0f, 0f, false, special);
             }
             else
             {
@@ -598,6 +629,7 @@ namespace PixelSoul.Gameplay.Enemy
             ThrowCooldownRemaining = AttackCooldownRemaining = 0f;
             _lastWasBash = false;
             _nextPattern = 0;
+            IsAwakened = false;
             _lastOpening = null;
             Enter(Idle, "Idle");
             VulnerabilityChanged?.Invoke(true);

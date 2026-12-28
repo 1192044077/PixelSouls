@@ -32,13 +32,25 @@ namespace PixelSoul.Editor.Setup
             Set(slam, ("canBeParried", false), ("hyperArmorStartFrame", 4),
                 ("hitboxOffset", new Vector2(1.07f,.68f)), ("hitboxSize", new Vector2(2.04f,1.36f)),
                 ("hitstopDuration", .12f), ("knockbackImpulse", 4f));
+            var awaken = CinderStep("Awaken", "Cinder_Awaken", 18, 2, 13, 30, 35, 0);
+            var forward = CinderStep("Forward", "Cinder_Forward", 5, 3, 11, 22, 24, 2);
+            var counter = CinderStep("Counter", "Cinder_Counter", 6, 3, 12, 22, 24, 2);
+            var rise = CinderStep("Rise", "Cinder_Rise", 5, 3, 13, 24, 28, 4.8f);
+            var wave = CinderStep("Wave", "Cinder_Wave", 4, 14, 1, 16, 18, 6);
+            Set(forward, ("canBeParried", true), ("hitstopDuration", .08f));
+            Set(awaken, ("hyperArmorStartFrame", 0), ("hyperArmorEndFrameExclusive", 33));
+            Set(awaken, ("hitboxOffset", new Vector2(0,.85f)), ("hitboxSize", new Vector2(5,1.7f)),
+                ("canBeParried", false), ("hitstopDuration", .1f));
+            Set(wave, ("hitboxOffset", new Vector2(1.5f,.2f)), ("hitboxSize", new Vector2(.72f,.4f)),
+                ("canBeParried", false), ("hitstopDuration", .04f));
             string path = Enemies+"Enemy_CinderKnight.asset";
             if (!File.Exists(path) && !AssetDatabase.CopyAsset(Enemies+"Enemy_HollowGuard.asset", path))
                 throw new IOException(path);
             Set(Required<EnemyConfigSO>(path), ("id", "enemy.cinder_knight"), ("displayName", "灰烬骑士"),
                 ("attackPatterns", new Object[] { rush, thrust, open }), ("comboOpener", open),
                 ("rushAttack", rush), ("thrustAttack", thrust), ("comboMiddle", cut),
-                ("comboFinisher", slam), ("maxHealth", 420f), ("maxPoise", 100f), ("moveSpeed", 1.12f),
+                ("awakening", awaken), ("forwardCut", forward), ("counterCut", counter), ("risingCut", rise),
+                ("groundWave", wave), ("comboFinisher", slam), ("maxHealth", 420f), ("maxPoise", 100f), ("moveSpeed", 1.12f),
                 ("detectRange", 15f), ("crouchFrontDetectRange", 15f), ("crouchBackDetectRange", 15f),
                 ("attackRange", 5.8f), ("preferredSpacing", 1.1f), ("staggerDuration", 1.8f),
                 ("parriedStaggerDuration", 1.8f), ("isBossFlatArenaOnly", true), ("antiCheeseMode", 0));
@@ -65,7 +77,7 @@ namespace PixelSoul.Editor.Setup
             knight["Idle"] = Source("Idle");
             knight["Run"] = Source("Walk");
             foreach (var (state, name) in new[] { ("Attack_Light_01","Combo"), ("Attack_Light_02","Rush"),
-                         ("Attack_Heavy","Thrust") })
+                         ("Attack_Heavy","Thrust"), ("Attack_Light_03","Cast") })
             {
                 string path = KnightArt+"Cinder"+name+".fbx";
                 ConfigureClipFbx(path, null, new Clip { state = state, ownAvatar = true });

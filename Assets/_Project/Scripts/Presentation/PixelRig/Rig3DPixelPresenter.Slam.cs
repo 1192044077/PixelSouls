@@ -7,6 +7,21 @@ namespace PixelSoul.Presentation.PixelRig
     {
         private EnemyCombatController _knight;
 
+        internal Vector2 ProjectBone(HumanBodyBones bone) =>
+            ProjectPoint(_slot.Animator.GetBoneTransform(bone).position);
+
+        internal Vector2 BladePoint(float fraction)
+        {
+            var grip = _slot.Equiper.CurrentWeaponObject.transform;
+            return ProjectPoint(grip.position + grip.up * (fraction * 1.19f * grip.lossyScale.y));
+        }
+
+        private Vector2 ProjectPoint(Vector3 point)
+        {
+            var p = point - _slot.Camera.transform.position;
+            return new Vector2(p.x, p.y + 1.0625f);
+        }
+
         // Source frame numbers are one-based. Share one continuous take across the
         // three strikes, with a pause overhead before releasing the last cut.
         private void SampleKnight()
@@ -17,6 +32,12 @@ namespace PixelSoul.Presentation.PixelRig
             float Span(int a, int b, float x, float y) => Mathf.Lerp(x, y, Mathf.InverseLerp(a, b, f));
             float pose = step.AnimationStateName switch
             {
+                "Cinder_Awaken" => ((f < 7 ? Span(0,7,1,28) : f < 11 ? Span(7,11,28,75)
+                    : f < 20 ? Span(11,20,75,100) : Span(20,step.TotalFrames-1,100,145)) - 1) / 144,
+                "Cinder_Counter" => ((f < 6 ? Span(0,6,9,26) : Span(6,20,26,40)) - 1) / 106,
+                "Cinder_Forward" => ((f < 5 ? Span(0,5,43,55) : Span(5,18,55,66)) - 1) / 106,
+                // Continue the extended thrust take while the hands dip and lift.
+                "Cinder_Rise" => ((f < 7 ? Span(0,7,42,50) : Span(7,20,50,80)) - 1) / 79,
                 "Cinder_Rush" => ((f < 6 ? Span(0,5,1,22) : f < 10 ? Span(5,10,22,38)
                     : f < 14 ? Span(10,14,38,46) : Span(14,25,46,65)) - 1) / 64,
                 "Cinder_Thrust" => ((f < 11 ? Span(0,10,1,20) : f < 14 ? Span(11,14,20,31)
@@ -43,6 +64,32 @@ namespace PixelSoul.Presentation.PixelRig
             float angle;
             switch (step.AnimationStateName)
             {
+                case "Cinder_Awaken":
+                    float plant = T(7,11) - T(21,29);
+                    var hilt = _slot.SlotRoot.transform.position + new Vector3(.57f,1.22f,0);
+                    Reach(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
+                        hilt, plant, -1f);
+                    Reach(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand,
+                        hilt + Vector3.up*.14f, plant, 1f);
+                    angle = Mathf.Lerp(38f,-90f,plant);
+                    weight = T(0,3) * (1-T(26,32));
+                    break;
+                case "Cinder_Rise":
+                    float dip = T(0,3);
+                    float lift = T(4,8);
+                    angle = -32f*dip + 106f*lift;
+                    weight = 1-T(10,20);
+                    var front = _slot.SlotRoot.transform.position + new Vector3(.66f-.07f*dip,1.04f-.28f*dip+lift*.65f,0);
+                    var axis = Quaternion.AngleAxis(angle,Vector3.forward) * Vector3.right;
+                    Reach(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
+                        front, weight, -1f);
+                    Reach(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand,
+                        front-axis*.15f, weight, 1f);
+                    break;
+                case "Cinder_Counter":
+                    angle = Mathf.Lerp(43f,-24f,T(5,8));
+                    weight = T(2,4) * (1-T(8,12));
+                    break;
                 case "Cinder_Thrust":
                     // Retain the authored lunge and solve both arms onto one horizontal hilt.
                     float extension = T(11,14) - T(18,26);
@@ -68,7 +115,8 @@ namespace PixelSoul.Presentation.PixelRig
                     break;
                 case "Cinder_Sweep":
                 case "Cinder_Return":
-                    bool back = step.AnimationStateName == "Cinder_Return";
+                case "Cinder_Forward":
+                    bool back = step.AnimationStateName != "Cinder_Sweep";
                     int hit = step.ActiveStartFrame;
                     angle = Mathf.Lerp(35f,-25f,T(hit-1,hit+2)) * (back ? -1 : 1);
                     weight = T(hit-3,hit) * (1 - T(hit+1,hit+4));

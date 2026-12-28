@@ -34,6 +34,8 @@ namespace PixelSoul.Gameplay.Enemy
         private float _homeX;
         private readonly List<EnemyProjectile2D> _activeProjectiles = new();
         public AttackStepSpec ActiveAttackStep => _brain?.ActiveAttackStep;
+        public bool IsAwakened => _brain?.IsAwakened == true;
+        public float WaveDistance => _brain?.WaveDistance ?? 0f;
         public bool IsArenaBoss => enemyConfig && enemyConfig.IsBossFlatArenaOnly;
         public bool UsesLongbow => enemyConfig && enemyConfig.UsesLongbow;
         public string DisplayName => enemyConfig && !string.IsNullOrWhiteSpace(enemyConfig.DisplayName)

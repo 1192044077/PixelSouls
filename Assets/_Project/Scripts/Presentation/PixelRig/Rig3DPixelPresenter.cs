@@ -108,7 +108,9 @@ namespace PixelSoul.Presentation.PixelRig
             string state = req switch
             {
                 "Enemy_Slash_Fast" or "Enemy_Throw" or "AirAttack" => "Attack_Light_01",
-                "Enemy_Cleave_Slow" or "Cinder_Thrust" => "Attack_Heavy",
+                "Enemy_Cleave_Slow" or "Cinder_Thrust" or "Cinder_Rise" => "Attack_Heavy",
+                "Cinder_Awaken" => "Attack_Light_03",
+                "Cinder_Forward" or "Cinder_Counter" => "Attack_Light_01",
                 "Cinder_Rush" => "Attack_Light_02",
                 "Cinder_Sweep" or "Cinder_Return" or "Cinder_Slam" => "Attack_Light_01",
                 "PlungeWindup" or "PlungeFall" or "PlungeLand" => _oneHanded ? "Plunge" : "Attack_Heavy",

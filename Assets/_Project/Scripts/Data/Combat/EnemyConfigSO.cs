@@ -22,6 +22,12 @@ namespace PixelSoul.Data.Combat
         [SerializeField] private AttackStepSO comboMiddle;
         [SerializeField] private AttackStepSO rushAttack;
         [SerializeField] private AttackStepSO thrustAttack;
+        [SerializeField] private AttackStepSO awakening, forwardCut, counterCut, risingCut, groundWave;
+        public AttackStepSO Awakening => awakening;
+        public AttackStepSO ForwardCut => forwardCut;
+        public AttackStepSO CounterCut => counterCut;
+        public AttackStepSO RisingCut => risingCut;
+        public AttackStepSO GroundWave => groundWave;
         public AttackStepSO ComboMiddle => comboMiddle;
         public AttackStepSO RushAttack => rushAttack;
         public AttackStepSO ThrustAttack => thrustAttack;

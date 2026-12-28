@@ -49,6 +49,7 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void OnDisable()
         {
+            _fire?.Hide();
             if (view && _sound) view.ViewReset -= _sound.Clear;
             if (view) view.ViewReset -= slashVfxPresenter.Clear;
             if (player)
@@ -75,6 +76,7 @@ namespace PixelSoul.Presentation.PixelRig
         private void ActionStarted(string state, bool force)
         {
             _action = state;
+            _planted = false;
             if (_sound) _sound.ActionStarted(state);
             // Preserve the combat event name for audio, select the deflected pose only on the rig.
             if (enemy && state == "Stagger_Break" && enemy.IsParriedStagger) state = "Stagger_Parried";
@@ -82,9 +84,23 @@ namespace PixelSoul.Presentation.PixelRig
                 player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds);
         }
 
+        private CinderFire _fire;
+        private void OnDestroy() => _fire?.Dispose();
+        private bool _planted;
         private int _rushFrame = -1;
         private void LateUpdate()
         {
+            if (enemy && enemy.IsAwakened && !enemy.Health.IsDead)
+            {
+                if (!_planted && (_action == "Cinder_Awaken") && enemy.CurrentStateFrame >= 11)
+                {
+                    _planted = true;
+                    if (_sound) _sound.PlantSword();
+                }
+                _fire ??= new CinderFire(slashVfxPresenter.Arc);
+                _fire.Tick(enemy, presenter);
+            }
+            else _fire?.Hide();
             if (_action != "Cinder_Rush" || !enemy) { _rushFrame = -1; return; }
             int frame = enemy.CurrentStateFrame;
             if (frame == _rushFrame) return;
@@ -96,6 +112,12 @@ namespace PixelSoul.Presentation.PixelRig
         {
             float duration = player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds;
             int frame = player ? player.CurrentStateFrame : enemy.CurrentStateFrame;
+            if (_action == "Cinder_Awaken")
+            {
+                if (view) view.Impact(2, sign);
+                if (_sound) _sound.SoulBurst();
+                return;
+            }
             if (_sound) _sound.Swing(presenter.UsesGreatsword, id == "vfx.slash.plunge");
             if (_action == "Cinder_Slam" && view) view.Impact(2, sign);
             presenter.AlignSwing(duration - (float)frame / PixelConstants.CombatTargetFps);

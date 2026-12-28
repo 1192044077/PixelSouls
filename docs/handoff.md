@@ -75,6 +75,14 @@
 - Final Tuanjie synchronous EditMode run passed 238/238 after a Play Mode switch interrupted the asynchronous runner. Scripted Play Mode verified all five damage windows, left wall collision and 116 attack frames without RT clipping.
 - Player review should cover rush readability, thrust reach, rolling behind the full chain, and the punish window after the overhead.
 
+### Phase 1C-6B4 Cinder Knight soul fire (accepted)
+
+- First phase accepted in 678c391. Use Sandbox_CinderKnight and press F1 to reset. Below 210/420 HP, the next free decision starts a single sword plant. The 33-frame cast takes 10% health damage, ignores knockback, poise loss, flinch and parry, and still allows lethal damage. Frames 18 and 19 share one 30-damage window within 2.5 units on either side. Soul fire stays on the blade and armour for the encounter. No recurring burst or floor flames.
+- In phase two, rush checks position once at frame 16. Within 2.6 units it branches to a 5-frame front cut or a 6-frame turning cut for 22 damage. Beyond reach it recovers normally. Thrust links at frame 19 into a 5-frame rising cut for 24 damage. The step advances about 1.2 units if space permits. Both phases end the three-cut chain early if the player moves behind, beyond 2.25 units or above 1.45 units at either link.
+- The second-phase overhead sends out one 16-damage low wave during recovery (frames 16 through 29). Jump or roll. Stagger, death and reset clear it. The original CinderCast.fbx uses Great Sword Pack/great sword casting.fbx. Configure Cinder Knight combat regenerates the linked attack assets and override controller.
+- All 251 EditMode tests passed. No clipping in 199 sampled rig frames. Scripted Play Mode measured 10 health damage from a 100 damage hit during awakening, full poise after 200 poise damage, 30 damage at 1.5 units on either side, zero at 3 units and 1.152 units of rising cut travel with clearance.
+- Audio is temporary. Land and Break cues mark planting and ignition. The generated roar could not be saved locally and has not been integrated. Revisit the roar and audio balance in the polish pass.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`

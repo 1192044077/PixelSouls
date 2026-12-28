@@ -39,7 +39,7 @@ namespace PixelSoul.Presentation.Vfx
             bool slam = action == "Cinder_Slam";
             bool plunge = slam || vfxId == "vfx.slash.plunge";
             bool heavy = action is "Attack_Heavy" or "Enemy_Cleave_Slow";
-            bool reverse = action is "Attack_Light_03" or "Cinder_Return" ||
+            bool reverse = action is "Attack_Light_03" or "Cinder_Return" or "Cinder_Forward" or "Cinder_Rise" ||
                 action == "Attack_Light_02" && vfxId == "vfx.slash.greatsword";
             if (plunge) _impact.Land(transform.position + (slam ? Vector3.right * (1.4f * facingSign) : Vector3.zero));
             SlashVfxDataSO data = null;
@@ -126,6 +126,7 @@ namespace PixelSoul.Presentation.Vfx
 
         // Blade-tip arc in pixels from the feet. The bright leading edge arrives
         // with the hit, then the upper ribbon breaks up towards the ground.
+        internal SpriteRenderer Arc => arc;
         public void RushDust(int facing) => _impact.Land(transform.position - Vector3.right * (.55f * facing));
 
         private static Sprite Pierce(int frame, Color32 trail)

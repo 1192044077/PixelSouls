@@ -32,6 +32,151 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(Attack, _boss.CurrentStateId);
         }
 
+        private void Awaken(float dx)
+        {
+            _boss.ResetForSandbox(-1);
+            _boss.ApplyDamage(new DamagePayload(211, 0, 0, 1, 0, false));
+            _boss.StepFixed(Frame, -8, true);
+            Assert.AreEqual("Cinder_Awaken", _boss.ActiveAttackStep.AnimationStateName);
+            Assert.IsFalse(_boss.ActiveAttackStep.CanBeParried);
+            _boss.StepFixed(33 * Frame, dx, true);
+            _boss.StepFixed(.5f, dx, true);
+            _boss.StepFixed(Frame, dx, true);
+        }
+
+        private sealed class Probe : PixelSoul.Gameplay.Combat.IHitboxScanner
+        {
+            public int Windows, Scans;
+            public void BeginSwing() => Windows++;
+            public int ScanAndApplyDamage(UnityEngine.Vector2 offset, UnityEngine.Vector2 size, int facing,
+                in DamagePayload payload, System.Collections.Generic.List<DamageResult> results)
+            {
+                Scans++;
+                return 0;
+            }
+        }
+
+        [Test] public void AwakeningAndWaveEachShareOneWindowAcrossPhysicsTicks()
+        {
+            var probe = new Probe();
+            _boss = new EnemyCombatBrain(UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyConfigSO>(
+                "Assets/_Project/Data/Enemies/Enemy_CinderKnight.asset"), probe);
+            Awaken(-1);
+            Assert.AreEqual(1, probe.Windows);
+            Assert.Positive(probe.Scans);
+            ReachSlam();
+            int windows = probe.Windows;
+            for (int i = 0; i < 135; i++) _boss.StepFixed(.02f, -3, true);
+            Assert.AreEqual(windows+2, probe.Windows);
+            Assert.Zero(_boss.WaveDistance);
+        }
+
+        [Test] public void HalfHealthDoesNotInterruptOrTriggerEarly()
+        {
+            _boss.ApplyDamage(new DamagePayload(210, 0, 0, 1, 0, false));
+            ReachSlam();
+            Next();
+            Assert.IsFalse(_boss.IsAwakened);
+            _boss.ApplyDamage(new DamagePayload(1, 0, 0, 1, 0, false));
+            Assert.AreEqual("Cinder_Thrust", _boss.ActiveAttackStep.AnimationStateName);
+            Next();
+            Assert.IsTrue(_boss.IsAwakened);
+            Assert.AreEqual("Cinder_Awaken", _boss.ActiveAttackStep.AnimationStateName);
+            Next();
+            Assert.AreEqual("Cinder_Sweep", _boss.ActiveAttackStep.AnimationStateName);
+            _boss.ResetForSandbox(1);
+            Assert.IsFalse(_boss.IsAwakened);
+        }
+
+        [TestCase(-1, "Cinder_Forward", 5)]
+        [TestCase(1, "Cinder_Counter", 6)]
+        public void RushChoosesSideOnceAfterTwoRecoveryFrames(int side, string action, int tell)
+        {
+            Awaken(-5);
+            _boss.StepFixed(15*Frame, -side, true);
+            Assert.AreEqual("Cinder_Rush", _boss.ActiveAttackStep.AnimationStateName);
+            _boss.StepFixed(Frame, side, true);
+            Assert.AreEqual(action, _boss.ActiveAttackStep.AnimationStateName);
+            _boss.StepFixed((tell-1)*Frame, -side, true);
+            Assert.AreEqual(side, _boss.FacingSign);
+            Assert.AreEqual(tell, _boss.ActiveAttackStep.ActiveStartFrame);
+        }
+
+        [Test] public void MissedRushCannotReacquireLate()
+        {
+            Awaken(-5);
+            _boss.StepFixed(16*Frame, -4, true);
+            _boss.StepFixed(10*Frame, 1, true);
+            Assert.AreEqual(Recover, _boss.CurrentStateId);
+        }
+
+        [Test] public void ThrustFlowsIntoAdvancingRiseWithoutAnotherBurst()
+        {
+            Awaken(-3);
+            _boss.StepFixed(18*Frame, -3, true);
+            Assert.AreEqual("Cinder_Thrust", _boss.ActiveAttackStep.AnimationStateName);
+            _boss.StepFixed(Frame, -3, true);
+            Assert.AreEqual("Cinder_Rise", _boss.ActiveAttackStep.AnimationStateName);
+            Assert.AreEqual(5, _boss.ActiveAttackStep.ActiveStartFrame);
+            _boss.StepFixed(2*Frame, -3, true);
+            Assert.AreEqual(-4.8f, _boss.Motion.OverrideVelocityX);
+            Next();
+            ReachSlam();
+            Next();
+            Assert.AreEqual("Cinder_Thrust", _boss.ActiveAttackStep.AnimationStateName);
+        }
+
+        [TestCase(0)]
+        [TestCase(18)]
+        [TestCase(32)]
+        public void CastReducesDamageAndIgnoresInterruptsOnlyWhileActive(int frame)
+        {
+            _boss.ResetForSandbox(-1);
+            _boss.ApplyDamage(new DamagePayload(211,0,0,1,0,false));
+            _boss.StepFixed(Frame,-3,true);
+            if (frame > 0) _boss.StepFixed(frame*Frame,-3,true);
+            _boss.ApplyDamage(new DamagePayload(100,200,10,1,.2f,false));
+            _boss.OnParriedByDefender(.1f);
+            Assert.AreEqual(199f,_boss.Health.CurrentHealth);
+            Assert.AreEqual(100f,_boss.Poise.CurrentPoise);
+            Assert.Zero(_boss.Motion.KnockbackVelocityX);
+            Assert.IsFalse(_boss.Motion.IsFrozenByHitstop);
+            Assert.AreEqual("Cinder_Awaken",_boss.ActiveAttackStep.AnimationStateName);
+            _boss.StepFixed((33-frame)*Frame,-3,true);
+            _boss.ApplyDamage(new DamagePayload(20,100,1,1,0,false));
+            Assert.AreEqual(179f,_boss.Health.CurrentHealth);
+            Assert.IsTrue(_boss.IsExecutable);
+        }
+
+        [TestCase(1f,0f)]
+        [TestCase(-3f,0f)]
+        [TestCase(-1f,1.6f)]
+        public void LosingReachCancelsEitherLink(float dx, float dy)
+        {
+            _boss.StepFixed(14*Frame,dx,true,dy);
+            Assert.AreEqual(Recover, _boss.CurrentStateId);
+            Awaken(-1);
+            Next();
+            _boss.StepFixed(12*Frame,dx,true,dy);
+            Assert.AreEqual(Recover, _boss.CurrentStateId);
+            Assert.Zero(_boss.WaveDistance);
+        }
+
+        [Test] public void GroundWaveTravelsOnlyInAwakenedRecoveryAndClearsOnBreak()
+        {
+            Awaken(-1.5f);
+            ReachSlam();
+            _boss.StepFixed(15*Frame, -3, true);
+            Assert.Zero(_boss.WaveDistance);
+            _boss.StepFixed(Frame, -3, true);
+            Assert.AreEqual(1.5f, _boss.WaveDistance);
+            _boss.StepFixed(6*Frame, -3, true);
+            Assert.AreEqual(4.5f, _boss.WaveDistance);
+            _boss.ApplyDamage(new DamagePayload(1, 100, 0, 1, 0, false));
+            Assert.IsTrue(_boss.IsExecutable);
+            Assert.Zero(_boss.WaveDistance);
+        }
+
         private void ReachSlam()
         {
             Next();
@@ -84,9 +229,9 @@ namespace PixelSoul.Tests.EditMode
         {
             int impacts = 0;
             _boss.OnSlashVfxTriggered += (_, _) => impacts++;
-            _boss.StepFixed(14 * Frame, 1, true);
+            _boss.StepFixed(14 * Frame, -1, true);
             Assert.AreEqual("Cinder_Return", _boss.ActiveAttackStep.AnimationStateName);
-            _boss.StepFixed(12 * Frame, 1, true);
+            _boss.StepFixed(12 * Frame, -1, true);
             Assert.AreEqual("Cinder_Slam", _boss.ActiveAttackStep.AnimationStateName);
             Assert.AreEqual(-1, _boss.FacingSign);
             Next();
