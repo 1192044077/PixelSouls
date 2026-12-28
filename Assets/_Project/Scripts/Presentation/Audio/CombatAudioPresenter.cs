@@ -9,6 +9,7 @@ namespace PixelSoul.Presentation.Audio
     public sealed class CombatAudioPresenter : MonoBehaviour
     {
         [SerializeField] private CombatSfxLibrary library = null;
+        [SerializeField] private AudioClip bossRoarClip = null;
         [SerializeField, Range(0f, 1f)] private float volume = .72f;
         private AudioSource _source;
         private PlayerCombatController _player;
@@ -87,8 +88,10 @@ namespace PixelSoul.Presentation.Audio
 
         public void SoulBurst()
         {
-            Play(CombatCue.Break, .38f);
-            Accent(CombatCue.Plunge, .68f, .55f);
+            if (bossRoarClip && isActiveAndEnabled && _source && volume > 0f)
+                _source.PlayOneShot(bossRoarClip, volume * .95f);
+            Play(CombatCue.Break, .34f);
+            Accent(CombatCue.Plunge, .66f, .48f);
         }
 
         public void ActionStarted(string action)

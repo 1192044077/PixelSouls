@@ -156,6 +156,8 @@ namespace PixelSoul.Editor.Setup
                 ("hudAssets", hudAssets),
                 ("demoCoordinator", coordinator));
 
+            DemoAudioGenerator.AttachAudioAndMenuInActiveScene();
+
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException("Failed to save " + ScenePath);

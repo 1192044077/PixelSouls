@@ -5,6 +5,7 @@
         "PixelSoul.Core",
         "PixelSoul.Data",
         "PixelSoul.Gameplay",
+        "Unity.InputSystem",
         "Unity.TextMeshPro"
     ],
     "includePlatforms": [],

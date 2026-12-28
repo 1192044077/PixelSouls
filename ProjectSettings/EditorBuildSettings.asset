@@ -6,6 +6,25 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.scene
-    guid: 8c9cfa26abfee488c85f1582747f6a02
+    path: Assets/_Project/Scenes/Demo_RuinKeep.scene
+    guid: 6bdc8fd55af91f64b9d871dae506eefa
+  - enabled: 1
+    path: Assets/_Project/Scenes/Sandbox_Dungeon.scene
+    guid: 90d39f53d77d32e45b56904a2b18d7b1
+  - enabled: 1
+    path: Assets/_Project/Scenes/Sandbox_CinderKnight.scene
+    guid: 0e30a97315b83cc488d5c3f385fd996a
+  m_BuildProfiles: []
   m_configObjects: {}
+  m_SlimFeaturesWeixinMiniGame:
+    ACLDecompression: 0
+    AllocateOverhead: 1
+    DecompressASTC: 0
+    DecompressDXT: 0
+    DecompressETC: 1
+    FreeTypeSfntPng: 1
+    GIPS: 2
+    JobWorker: 2
+    LightProbe: 2
+    RootMotion: 0
+    UseStringInternPool: 2

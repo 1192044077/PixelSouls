@@ -6302,6 +6302,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!114 &431933336
 MonoBehaviour:
@@ -8716,6 +8717,7 @@ GameObject:
   m_Component:
   - component: {fileID: 609841832}
   - component: {fileID: 609841831}
+  - component: {fileID: 609841833}
   m_Layer: 0
   m_HasEditorInfo: 1
   m_Name: CombatDebugHud
@@ -8762,6 +8764,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &609841833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609841830}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc7d424a6934b77498c00a4cb3c2b51b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hud: {fileID: 609841831}
+  coordinator: {fileID: 1385344542}
+  startAtTitle: 1
 --- !u!1 &622928029
 GameObject:
   m_ObjectHideFlags: 0
@@ -9262,6 +9279,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!1 &666386875
 GameObject:
@@ -15213,6 +15231,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!114 &1088081982
 MonoBehaviour:
@@ -16643,6 +16662,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!1 &1207008718
 GameObject:
@@ -18801,6 +18821,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!1 &1385344540
 GameObject:
@@ -18813,6 +18834,7 @@ GameObject:
   - component: {fileID: 1385344543}
   - component: {fileID: 1385344542}
   - component: {fileID: 1385344541}
+  - component: {fileID: 1385344544}
   m_Layer: 0
   m_HasEditorInfo: 1
   m_Name: DemoLevelCoordinator
@@ -18882,6 +18904,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1385344544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1385344540}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53374979ab153bb459fd89c90c2e975a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ambienceClip: {fileID: 8300000, guid: b54a081f73c33924bba2a218098a642e, type: 3}
+  coordinator: {fileID: 1385344542}
+  exploreVolume: 0.28
+  bossVolume: 0.36
+  pausedVolume: 0.1
 --- !u!1 &1393242775
 GameObject:
   m_ObjectHideFlags: 0
@@ -21247,6 +21286,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!114 &1545979431
 MonoBehaviour:
@@ -30049,6 +30089,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 8300000, guid: a5888c23e8953134492a4059389215bf, type: 3}
   volume: 0.72
 --- !u!114 &2033107837
 MonoBehaviour:

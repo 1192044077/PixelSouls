@@ -34,6 +34,7 @@ namespace PixelSoul.UI.DebugHud
         private const string Controls = "A/D Move | S Crouch | W/K Jump | S+W Drop | LMB Light/Air | Shift+LMB Heavy/Plunge | RMB Guard/Parry | Space Roll | Q Swap | E Exec/Stairs | R Heal | F1-F4 | F5 Debug";
 
         public bool ShowDebugOverlay => _state.ShowDebugOverlay;
+        public bool SuppressGameplayHud { get; set; }
         public void SetDebugOverlayVisible(bool visible) => _state.SetDebugOverlay(visible);
 
         private void Awake()
@@ -142,7 +143,7 @@ namespace PixelSoul.UI.DebugHud
 
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint) return;
+            if (Event.current.type != EventType.Repaint || SuppressGameplayHud) return;
             Matrix4x4 old = GUI.matrix;
             var cam = Camera.main;
             Rect vp = cam && cam.pixelWidth > 0 && cam.pixelHeight > 0

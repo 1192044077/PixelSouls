@@ -8,8 +8,8 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Verified Code Baseline**: Phase 1C-6D on `master` (check `git rev-parse --short HEAD` before starting a batch).
-- **Verified Quality Gate**: **`268 / 268` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
+- **Verified Code Baseline**: Phase 1C-6E on `master` (check `git rev-parse --short HEAD` before starting a batch).
+- **Verified Quality Gate**: **`271 / 271` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **Windows x64 Standalone Demo build (`Builds/Windows/PixelSoulDemo.exe`) verified with 0 errors**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides).
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
   - **Phase 1A (`ca63326`)**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
@@ -117,7 +117,16 @@
   - **Pre-Boss Chamber (`x = 28 .. 37.5`)**: Unlit Pre-Boss Bonfire (`x = 31.5`, `[E] 点亮魂火` sets checkpoint respawn + refills HP/SP/3 flasks) + Soul-Fire Boss Fog Gate (`x = 36.2`, `[E] 穿过雾门`).
   - **Ash Hall Boss Arena (`x = 38 .. 54`, strictly flat)**: Traversing the Fog Gate seals the gate, locks `PixelCameraFollow2D` cleanly to `(46.0, 1.75)` via `DemoCameraZoneBridge`, wakes dormant Cinder Knight (`x = 50.0`), and reveals the bottom Boss bar. Death (`F1`) respawns at the latest lit bonfire while preserving shortcuts and resetting the boss/fog gate cleanly; defeating Cinder Knight lifts the fog gate and shows `灰 烬 熄 灭` (`F1` restarts the full run).
 - **268 / 268 EditMode tests passed** (`DemoLevelTests.cs` covers checkpoint/respawn/shortcut/fog-gate session state, one-way stair unlocking, device-aware prompts, and pixel-by-pixel Waldgeist 39-color compliance of `BonfireBase`, `BonfireSoulFlame`, and `BossFogGate`), 0 Console errors / 0 warnings.
-- Next planned batch after acceptance is **Phase 1C-6E: Final Polish, Main Menu & Windows Build**.
+- Next planned batch after acceptance is **Phase 1C-6E: Final Polish, Main Menu & Windows Build** (see below).
+
+### Phase 1C-6E final polish, menus, ambience & Windows build (accepted)
+
+- Baseline `a32719b`. Completed the playable 2D Soulslike Demo package:
+  - **Original Synthesized Audio** (`DemoAudioGenerator.cs`): generated 16-bit PCM mono `Assets/_Project/Audio/SFX/BossRoar.wav` (wired into `CombatAudioPresenter.bossRoarClip` for Cinder Knight Phase 2 awakening in both `Demo_RuinKeep` and `Sandbox_CinderKnight`) and seamless 8s loop `Assets/_Project/Audio/Ambience/DungeonAmbience.wav` + `DungeonAmbiencePlayer.cs` (subtle pitch/volume shift in Boss Hall & dimmed when paused).
+  - **Title Screen, Pause Menu & Controls Sheet** (`DemoMenuStateModel.cs`, `DemoMenuOverlay.cs`, Waldgeist 39-color palette anchored to `Camera.main.pixelRect`): live moonlit ruin backdrop on startup (`开始探索` / `操作说明` / `退出游戏`), hides combat HUD on Title, and supports `Esc` / Gamepad Start Pause Menu (`继续游戏` / `魂火重生` / `操作说明` / `返回标题` / `退出游戏`) with Mouse, Keyboard, and Gamepad navigation.
+  - **Windows x64 Standalone Demo Build** (`DemoBuildTool.cs`): configured `EditorBuildSettings` with `Demo_RuinKeep.scene` as Scene 0 (`PixelSoul Demo`, `1280×720` resizable windowed) and verified a clean build at `Builds/Windows/PixelSoulDemo.exe` (`Result=Succeeded`, `0` errors, `137.1 MB`, gitignored under `Builds/`).
+- **271 / 271 EditMode tests passed** (`DemoPolishTests.cs` verifies menu FSM, audio clip assets, and Build Settings Scene 0), 0 Console errors.
+- **Immediate Next Step (per user)**: **Map / Level Editing & Polish pass on `Demo_RuinKeep.scene`** (room pacing, spatial silhouettes, prop/environmental storytelling, encounter placement & player signposting — note `DemoRuinKeepSceneBuilder.cs` currently regenerates `Demo_RuinKeep.scene` procedurally, so confirm with the user how to keep scene edits safe before modifying). After Demo polish is signed off, move to **Phase 2 (Fog / Extraction / Bag Risk)**.
 
 ## 2. Playable Scenes & Controls (Scheme A)
 

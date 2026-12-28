@@ -2555,6 +2555,7 @@ MonoBehaviour:
   enemies:
   - {fileID: 665750991}
   hudAssets: {fileID: 11400000, guid: f7483e1911785284abf2472530c1a1f6, type: 2}
+  demoCoordinator: {fileID: 0}
 --- !u!4 &609841832
 Transform:
   m_ObjectHideFlags: 0
@@ -2885,6 +2886,7 @@ MonoBehaviour:
   recoverDuration: 0.25
   attackCooldown: 0.25
   initialFacingSign: -1
+  startsDormant: 0
 --- !u!4 &665750992
 Transform:
   m_ObjectHideFlags: 0
@@ -3057,6 +3059,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 8300000, guid: a5888c23e8953134492a4059389215bf, type: 3}
   volume: 0.72
 --- !u!1 &694079302
 GameObject:
@@ -5674,6 +5677,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   library: {fileID: 11400000, guid: d82ae9dcde936574e8e7e707db2341ed, type: 2}
+  bossRoarClip: {fileID: 0}
   volume: 0.72
 --- !u!1 &1223125058
 GameObject:
