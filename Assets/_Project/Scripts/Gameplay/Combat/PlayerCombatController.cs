@@ -204,8 +204,11 @@ namespace PixelSoul.Gameplay.Combat
                     if (contact.normal.y < .35f || (_enemyMask & (1 << contact.collider.gameObject.layer)) == 0)
                         continue;
                     float dx = bodyCollider.bounds.center.x - contact.collider.bounds.center.x;
-                    _body.velocity = FlatGroundMotionModel.SlideOffEnemy(dx, FacingSign,
+                    var slide = FlatGroundMotionModel.SlideOffEnemy(dx, FacingSign,
                         _body.velocity, movingDt / dt);
+                    if (ExitBlocked(contact.collider, slide.x < 0f ? -1 : 1))
+                        slide.x = -slide.x;
+                    _body.velocity = slide;
                     break;
                 }
             }
@@ -401,8 +404,23 @@ namespace PixelSoul.Gameplay.Combat
         {
             if (!_overlap) return preferredFacingSign;
             float dx = bodyCollider.bounds.center.x - _overlap.bounds.center.x;
-            return Mathf.Approximately(dx, 0f) ? preferredFacingSign : dx < 0f ? -1 : 1;
+            int direction = Mathf.Approximately(dx, 0f) ? preferredFacingSign : dx < 0f ? -1 : 1;
+            return ExitBlocked(_overlap, direction) ? -direction : direction;
         }
+
+        private bool ExitBlocked(Collider2D enemy, int direction)
+        {
+            var body = bodyCollider.bounds;
+            var other = enemy.bounds;
+            float dx = body.center.x - other.center.x;
+            float distance = body.extents.x + other.extents.x - dx * direction + .04f;
+            // Inset the probe to ignore floor contact and the wall behind us.
+            var size = new Vector2(body.size.x-.04f, body.size.y-.12f);
+            return distance > 0f && Physics2D.CapsuleCast(body.center, size, bodyCollider.direction,
+                0f, Vector2.right * direction, distance, _groundMask);
+        }
+
+        public event Action OnSandboxReset;
 
         public void ResetForSandbox(int facingSign = 1)
         {
@@ -411,6 +429,7 @@ namespace PixelSoul.Gameplay.Combat
             health.ResetFull();
             stamina.ResetFull();
             poise.ResetFull();
+            OnSandboxReset?.Invoke();
             _brain.ResetForSandbox(facingSign);
         }
         public void EquipOffhandShield(ShieldDataSO shield) => Equipment.EquipOffhandShield(ShieldSpec.FromAsset(shield));

@@ -14,9 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: enemy.keep_archer
   displayName: "\u9057\u8FF9\u5F13\u624B"
+  shieldBash: {fileID: 0}
+  shieldReduction: 0.85
+  shieldPoiseMultiplier: 0.65
+  bashRange: 1.15
+  comboOpener: {fileID: 0}
+  comboFinisher: {fileID: 0}
+  comboMiddle: {fileID: 0}
+  rushAttack: {fileID: 0}
+  thrustAttack: {fileID: 0}
+  awakening: {fileID: 0}
+  forwardCut: {fileID: 0}
+  counterCut: {fileID: 0}
+  risingCut: {fileID: 0}
+  groundWave: {fileID: 0}
+  chainAttackPatterns: 0
   attackPatterns: []
   maxHealth: 68
-  maxPoise: 22
+  maxPoise: 50
   poiseRegenDelay: 3.5
   poiseRegenPerSecond: 12
   moveSpeed: 1.45

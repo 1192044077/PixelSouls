@@ -70,7 +70,9 @@ namespace PixelSoul.Gameplay.Combat.States
                 _waitingForOverlapExit = true;
                 int direction = pass.ResolveExitPushDirection(_rollDirection);
                 float easeOut = 1f - .5f * _overlapExitElapsed / MaxOverlapExitSeconds;
-                Brain.Motion.SetOverrideVelocity(direction * _spec.RollSpeed * .6f * easeOut);
+                // Clear one overlapping body within the existing 0.25 s escape budget.
+                float speed = Math.Max(6f, _spec.RollSpeed * .6f);
+                Brain.Motion.SetOverrideVelocity(direction * speed * easeOut);
                 return;
             }
             Brain.ReturnToLocomotion();

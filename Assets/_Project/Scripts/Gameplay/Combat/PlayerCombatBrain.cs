@@ -25,6 +25,8 @@ namespace PixelSoul.Gameplay.Combat
         private readonly HealState _heal;
         private readonly StaggerState _stagger;
         private float _flinchCooldown;
+        private object _lastAttacker;
+        private float _crossHitRemaining;
         private readonly DeadState _dead;
         private readonly Command[] _commands = { Command.Roll, Command.HeavyAttack, Command.LightAttack,
             Command.Heal, Command.SwapWeapon, Command.Jump, Command.Interact, Command.Parry };
@@ -163,6 +165,8 @@ namespace PixelSoul.Gameplay.Combat
             if (CurrentState == _roll) _roll.PrepareVelocity(fixedDt);
             Motion.Step(fixedDt, out float dt);
             if (dt <= 0f) return 0f;
+            _crossHitRemaining = Math.Max(0f, _crossHitRemaining - dt);
+            if (_crossHitRemaining <= 0f) _lastAttacker = null;
             _flinchCooldown = Math.Max(0f, _flinchCooldown - dt);
             Motion.TickVerticalTimers(dt);
             if (Motion.IsGrounded && CurrentState == _plunge) Motion.ClearVerticalOverride();
@@ -325,6 +329,11 @@ namespace PixelSoul.Gameplay.Combat
             if (Health.IsDead || CurrentState == _dead) return DamageResult.None();
             if (CurrentState.IsInvulnerable) return DamageResult.Invulnerable();
             bool guarded = CurrentState.IsGuardActive && payload.AttackDirection == -FacingSign;
+            // A second actor cannot stack a hit inside the first two combat ticks.
+            // Keep deliberate guards, same-source combos and source-less hazards intact.
+            if (!guarded && _lastAttacker != null && payload.Source != null &&
+                !ReferenceEquals(_lastAttacker, payload.Source))
+                return DamageResult.Invulnerable();
             DamageResult result;
             if (guarded && CurrentState.IsParryWindowActive && payload.CanBeParried)
             {
@@ -367,6 +376,14 @@ namespace PixelSoul.Gameplay.Combat
 
             float multiplier = CurrentState.IsHyperArmorActive ? .5f : 1f;
             bool staggered = Poise.ApplyPoiseDamage(payload.PoiseDamage, multiplier);
+            if (hp > 0f && payload.Source != null)
+            {
+                _lastAttacker = payload.Source;
+                _crossHitRemaining = 2f / PixelConstants.CombatTargetFps;
+            }
+            // A fresh break can still upgrade a flinch, but cannot reset a break in progress.
+            if (staggered && CurrentState == _stagger && _stagger.Reason == StaggerReason.PoiseBreak)
+                staggered = false;
             if (staggered) Stagger(StaggerReason.PoiseBreak, Config.StaggerDuration);
             else if (hp > 0f && payload.PoiseDamage > 0f && _flinchCooldown <= 0f &&
                      CurrentState != _stagger && !CurrentState.IsHyperArmorActive)
@@ -380,6 +397,8 @@ namespace PixelSoul.Gameplay.Combat
 
         public void ResetForSandbox(int facingSign = 1)
         {
+            _lastAttacker = null;
+            _crossHitRemaining = 0f;
             _flinchCooldown = 0f;
             Health.ResetFull();
             Stamina.ResetFull();

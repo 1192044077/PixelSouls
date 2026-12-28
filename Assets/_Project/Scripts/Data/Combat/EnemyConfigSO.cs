@@ -13,9 +13,11 @@ namespace PixelSoul.Data.Combat
         [SerializeField] private string displayName = "废墟哨兵";
         [SerializeField] private AttackStepSO shieldBash;
         [SerializeField, Range(0f, 1f)] private float shieldReduction = .85f;
+        [SerializeField, Range(0f, 1f)] private float shieldPoiseMultiplier = .65f;
         [SerializeField, Min(0f)] private float bashRange = 1.15f;
         public AttackStepSO ShieldBash => shieldBash;
         public float ShieldReduction => shieldReduction;
+        public float ShieldPoiseMultiplier => shieldPoiseMultiplier;
         public float BashRange => bashRange;
         [SerializeField] private AttackStepSO comboOpener;
         [SerializeField] private AttackStepSO comboFinisher;
@@ -119,6 +121,8 @@ namespace PixelSoul.Data.Combat
         {
             maxHealth = Mathf.Max(1f, Finite(maxHealth));
             maxPoise = Mathf.Max(1f, Finite(maxPoise));
+            shieldReduction = Mathf.Clamp01(Finite(shieldReduction));
+            shieldPoiseMultiplier = Mathf.Clamp01(Finite(shieldPoiseMultiplier));
             poiseRegenDelay = Mathf.Max(0f, Finite(poiseRegenDelay));
             poiseRegenPerSecond = Mathf.Max(0f, Finite(poiseRegenPerSecond));
             moveSpeed = Mathf.Max(0f, Finite(moveSpeed));

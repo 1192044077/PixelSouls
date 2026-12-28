@@ -20,7 +20,7 @@ namespace PixelSoul.Gameplay.Combat
         public const float FlinchCooldown = 6f / PixelConstants.CombatTargetFps;
 
         public static float FlinchDuration(float poiseDamage)
-            => (poiseDamage >= 30f ? 3f : 2f) / PixelConstants.CombatTargetFps;
+            => (poiseDamage >= 22f ? 3f : 2f) / PixelConstants.CombatTargetFps;
 
         public static AttackStepSpec CreateDefaultPlungeStep()
             => new AttackStepSpec("PlungeLand", 0, 3, 6, 9, 6, 1.8f, hitstopDuration: .11f,

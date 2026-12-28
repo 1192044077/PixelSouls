@@ -22,7 +22,7 @@ MonoBehaviour:
   staminaCost: 20
   hitstopDuration: 0.1
   forwardLungeSpeed: 0
-  poiseDamageMultiplier: 1.8
+  poiseDamageMultiplier: 1.75
   hyperArmorStartFrame: 0
   hyperArmorEndFrameExclusive: 0
   knockbackImpulse: 4

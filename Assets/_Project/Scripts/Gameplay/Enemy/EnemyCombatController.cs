@@ -36,6 +36,7 @@ namespace PixelSoul.Gameplay.Enemy
         public AttackStepSpec ActiveAttackStep => _brain?.ActiveAttackStep;
         public bool IsAwakened => _brain?.IsAwakened == true;
         public float WaveDistance => _brain?.WaveDistance ?? 0f;
+        public string EnemyId => enemyConfig ? enemyConfig.Id : string.Empty;
         public bool IsArenaBoss => enemyConfig && enemyConfig.IsBossFlatArenaOnly;
         public bool UsesLongbow => enemyConfig && enemyConfig.UsesLongbow;
         public string DisplayName => enemyConfig && !string.IsNullOrWhiteSpace(enemyConfig.DisplayName)
@@ -207,6 +208,8 @@ namespace PixelSoul.Gameplay.Enemy
             => _brain == null ? DamageResult.None() : _brain.ApplyExecutionDamage(in payload);
         public void EndExecution(bool cancelled = false) => _brain?.EndExecution(cancelled);
 
+        public event Action OnSandboxReset;
+
         public void ResetForSandbox(Vector3 spawnPos, int facingSign)
         {
             ClearProjectiles();
@@ -216,6 +219,7 @@ namespace PixelSoul.Gameplay.Enemy
             _motor.ResetMotion(facingSign);
             _health.ResetFull();
             _poise.ResetFull();
+            OnSandboxReset?.Invoke();
             _brain.ResetForSandbox(facingSign);
         }
     }

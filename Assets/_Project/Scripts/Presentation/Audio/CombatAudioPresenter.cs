@@ -1,5 +1,6 @@
 using PixelSoul.Core.Combat;
 using PixelSoul.Gameplay.Combat;
+using PixelSoul.Gameplay.Enemy;
 using UnityEngine;
 
 namespace PixelSoul.Presentation.Audio
@@ -11,6 +12,9 @@ namespace PixelSoul.Presentation.Audio
         [SerializeField, Range(0f, 1f)] private float volume = .72f;
         private AudioSource _source;
         private PlayerCombatController _player;
+        private EnemyCombatController _enemy;
+        private AudioSource _accent;
+        private bool _bashPlayed;
         private Rigidbody2D _body;
         private string _action;
         private float _lastX, _distance;
@@ -20,6 +24,7 @@ namespace PixelSoul.Presentation.Audio
         private void Awake()
         {
             _player = GetComponent<PlayerCombatController>();
+            _enemy = GetComponent<EnemyCombatController>();
             _body = GetComponent<Rigidbody2D>();
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
@@ -46,6 +51,8 @@ namespace PixelSoul.Presentation.Audio
         public void Clear()
         {
             if (_source) _source.Stop();
+            if (_accent) _accent.Stop();
+            _bashPlayed = false;
             _action = null;
             _airborne = _exhausted = _otherFoot = false;
             _distance = 0;
@@ -58,12 +65,36 @@ namespace PixelSoul.Presentation.Audio
             _source.PlayOneShot(library[cue], volume * gain);
         }
 
-        public void PlantSword() => Play(CombatCue.Land, .45f);
-        public void SoulBurst() => Play(CombatCue.Break, .62f);
+        // Isolate pitched accents from the defender's concurrent hit and parry sounds.
+        private void Accent(CombatCue cue, float pitch, float gain)
+        {
+            if (!isActiveAndEnabled || volume <= 0f) return;
+            if (!_accent)
+            {
+                _accent = gameObject.AddComponent<AudioSource>();
+                _accent.playOnAwake = false;
+                _accent.spatialBlend = 0f;
+            }
+            _accent.pitch = pitch;
+            _accent.PlayOneShot(library[cue], volume * gain);
+        }
+
+        public void PlantSword()
+        {
+            Play(CombatCue.Land, .36f);
+            Accent(CombatCue.Block, .72f, .44f);
+        }
+
+        public void SoulBurst()
+        {
+            Play(CombatCue.Break, .38f);
+            Accent(CombatCue.Plunge, .68f, .55f);
+        }
 
         public void ActionStarted(string action)
         {
             _action = action;
+            _bashPlayed = false;
             _distance = 0;
             switch (action)
             {
@@ -85,6 +116,29 @@ namespace PixelSoul.Presentation.Audio
             if (plunge)
             {
                 Play(CombatCue.Plunge, great ? .83f : .61f);
+                return;
+            }
+            switch (_action)
+            {
+                case "Cinder_Thrust": Accent(CombatCue.Thrust, .79f, .53f); return;
+                case "Cinder_Rise": Accent(CombatCue.Sweep, 1.14f, .46f); return;
+                case "Cinder_Rush": Accent(CombatCue.Sweep, .78f, .54f); return;
+                case "Cinder_Slam":
+                    Play(CombatCue.Land, .32f);
+                    Accent(CombatCue.Cleave, .72f, .65f);
+                    return;
+                case "Cinder_Counter": Accent(CombatCue.Cleave, 1.1f, .46f); return;
+                case "Cinder_Forward": Accent(CombatCue.Sweep, 1.17f, .42f); return;
+            }
+            if (_enemy && _enemy.EnemyId == "enemy.ash_duelist")
+            {
+                bool first = _action == "Attack_Light_01";
+                Accent(first ? CombatCue.Thrust : CombatCue.Slash, first ? 1.16f : 1.08f, .39f);
+                return;
+            }
+            if (_enemy && _enemy.EnemyId == "enemy.iron_warden")
+            {
+                Accent(_action == "Attack_Heavy" ? CombatCue.Cleave : CombatCue.Sweep, .88f, .46f);
                 return;
             }
             bool heavy = _action is "Attack_Heavy" or "Enemy_Cleave_Slow";
@@ -114,6 +168,14 @@ namespace PixelSoul.Presentation.Audio
 
         private void LateUpdate()
         {
+            // Bash deliberately has no sword-arc event. Only sound the committed shove.
+            if (!_bashPlayed && _action == "Shield_Bash" && _enemy &&
+                _enemy.ActiveAttackStep?.IsActiveFrame(_enemy.CurrentStateFrame) == true)
+            {
+                _bashPlayed = true;
+                Accent(CombatCue.Block, .76f, .45f);
+                Play(CombatCue.Land, .27f);
+            }
             float x = transform.position.x;
             float travel = Mathf.Abs(x - _lastX);
             _lastX = x;

@@ -16,13 +16,24 @@ MonoBehaviour:
   displayName: "\u94C1\u58C1\u7981\u536B"
   shieldBash: {fileID: 11400000, guid: eccbaca0f29aff441a9fa1e5e297d9d0, type: 2}
   shieldReduction: 0.85
+  shieldPoiseMultiplier: 0.65
   bashRange: 1.15
+  comboOpener: {fileID: 0}
+  comboFinisher: {fileID: 0}
+  comboMiddle: {fileID: 0}
+  rushAttack: {fileID: 0}
+  thrustAttack: {fileID: 0}
+  awakening: {fileID: 0}
+  forwardCut: {fileID: 0}
+  counterCut: {fileID: 0}
+  risingCut: {fileID: 0}
+  groundWave: {fileID: 0}
   chainAttackPatterns: 0
   attackPatterns:
   - {fileID: 11400000, guid: cf67774a27e368d4bba9a772a0815c74, type: 2}
   - {fileID: 11400000, guid: 02df2d2a7ec170f4e88b1286be693a85, type: 2}
-  maxHealth: 160
-  maxPoise: 65
+  maxHealth: 170
+  maxPoise: 90
   poiseRegenDelay: 3.5
   poiseRegenPerSecond: 12
   moveSpeed: 1.45

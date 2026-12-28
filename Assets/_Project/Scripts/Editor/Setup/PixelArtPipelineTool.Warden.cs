@@ -30,8 +30,8 @@ namespace PixelSoul.Editor.Setup
                 throw new IOException(path);
             Set(Required<EnemyConfigSO>(path), ("id", "enemy.iron_warden"), ("displayName", "铁壁禁卫"),
                 ("attackPatterns", new Object[] { slash, heavy }), ("shieldBash", bash),
-                ("shieldReduction", .85f), ("bashRange", 1.15f), ("maxHealth", 160f),
-                ("maxPoise", 65f), ("moveSpeed", 1.45f), ("detectRange", 4.5f),
+                ("shieldReduction", .85f), ("shieldPoiseMultiplier", .65f), ("bashRange", 1.15f), ("maxHealth", 170f),
+                ("maxPoise", 90f), ("moveSpeed", 1.45f), ("detectRange", 4.5f),
                 ("attackRange", 1.65f), ("preferredSpacing", 1.25f), ("antiCheeseMode", 2));
             AssetDatabase.SaveAssets();
             Undo.FlushUndoRecordObjects();

@@ -33,9 +33,9 @@ namespace PixelSoul.Tests.EditMode
             var block = _warden.ApplyDamage(Hit(-sign));
             Assert.AreEqual(DamageOutcome.Guarded, block.Outcome);
             Assert.AreEqual(3.3f, block.AppliedHealthDamage, .001f);
-            Assert.AreEqual(18f, block.AppliedPoiseDamage);
+            Assert.AreEqual(11.7f, block.AppliedPoiseDamage, .001f);
             Assert.Zero(block.StaminaDrain);
-            Assert.AreEqual(47f, _warden.Poise.CurrentPoise);
+            Assert.AreEqual(78.3f, _warden.Poise.CurrentPoise, .001f);
             _warden.StepFixed(Frame, -sign, true);
             Assert.Zero(_warden.Motion.DesiredMoveVelocityX);
             _warden.StepFixed(5 * Frame, -sign, true);
@@ -63,9 +63,9 @@ namespace PixelSoul.Tests.EditMode
         [Test] public void GuardBreakAllowsExecutionAndRecovery()
         {
             _warden.StepFixed(Frame, 1, true);
-            for (int i = 0; i < 3; i++)
-                Assert.AreEqual(DamageOutcome.Guarded, _warden.ApplyDamage(Hit(-1)).Outcome);
-            var result = _warden.ApplyDamage(Hit(-1));
+            for (int i = 0; i < 2; i++)
+                Assert.AreEqual(DamageOutcome.Guarded, _warden.ApplyDamage(Hit(-1, 22f, 49f)).Outcome);
+            var result = _warden.ApplyDamage(Hit(-1, 22f, 49f));
             Assert.IsTrue(result.TriggeredGuardBreak);
             Assert.IsTrue(result.TriggeredStagger);
             Assert.AreEqual(StaggerReason.GuardBreak, _warden.CurrentStaggerReason);

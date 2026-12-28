@@ -114,6 +114,7 @@ namespace PixelSoul.Gameplay.Enemy
             _wave = AttackStepSpec.FromAsset(config?.GroundWave);
             _bash = AttackStepSpec.FromAsset(config?.ShieldBash);
             _shieldReduction = Mathf.Clamp01(config?.ShieldReduction ?? 0f);
+            _shieldPoiseMultiplier = Mathf.Clamp01(config?.ShieldPoiseMultiplier ?? .65f);
             _bashRange = config?.BashRange ?? 0f;
             _chain = _bash == null && config?.ChainAttackPatterns == true;
             _archer = config?.UsesLongbow == true && _mode == EnemyAntiCheeseMode.RangedThrow;
@@ -594,8 +595,8 @@ namespace PixelSoul.Gameplay.Enemy
                 float impulse = payload.KnockbackImpulse * payload.AttackDirection;
                 Motion.ApplyKnockback(impulse);
                 KnockbackApplied?.Invoke(impulse);
-                bool broken = Poise.ApplyPoiseDamage(poiseDmg);
-                if (broken && !IsParriedStagger) Enter(Stagger, "Stagger_Break", StaggerReason.PoiseBreak);
+                bool broken = Poise.ApplyPoiseDamage(poiseDmg) && !IsPoiseBroken && !IsParriedStagger;
+                if (broken) Enter(Stagger, "Stagger_Break", StaggerReason.PoiseBreak);
                 bool flinch = !broken && hp > 0f && poiseDmg > 0f &&
                     CurrentStateId != Stagger && _flinchCooldown <= 0f &&
                     ActiveAttackStep?.IsHyperArmorFrame(CurrentStateFrame) != true;

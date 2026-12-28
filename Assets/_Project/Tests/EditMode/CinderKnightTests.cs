@@ -35,7 +35,7 @@ namespace PixelSoul.Tests.EditMode
         private void Awaken(float dx)
         {
             _boss.ResetForSandbox(-1);
-            _boss.ApplyDamage(new DamagePayload(211, 0, 0, 1, 0, false));
+            _boss.ApplyDamage(new DamagePayload(241, 0, 0, 1, 0, false));
             _boss.StepFixed(Frame, -8, true);
             Assert.AreEqual("Cinder_Awaken", _boss.ActiveAttackStep.AnimationStateName);
             Assert.IsFalse(_boss.ActiveAttackStep.CanBeParried);
@@ -73,7 +73,7 @@ namespace PixelSoul.Tests.EditMode
 
         [Test] public void HalfHealthDoesNotInterruptOrTriggerEarly()
         {
-            _boss.ApplyDamage(new DamagePayload(210, 0, 0, 1, 0, false));
+            _boss.ApplyDamage(new DamagePayload(240, 0, 0, 1, 0, false));
             ReachSlam();
             Next();
             Assert.IsFalse(_boss.IsAwakened);
@@ -132,19 +132,19 @@ namespace PixelSoul.Tests.EditMode
         public void CastReducesDamageAndIgnoresInterruptsOnlyWhileActive(int frame)
         {
             _boss.ResetForSandbox(-1);
-            _boss.ApplyDamage(new DamagePayload(211,0,0,1,0,false));
+            _boss.ApplyDamage(new DamagePayload(241,0,0,1,0,false));
             _boss.StepFixed(Frame,-3,true);
             if (frame > 0) _boss.StepFixed(frame*Frame,-3,true);
             _boss.ApplyDamage(new DamagePayload(100,200,10,1,.2f,false));
             _boss.OnParriedByDefender(.1f);
-            Assert.AreEqual(199f,_boss.Health.CurrentHealth);
-            Assert.AreEqual(100f,_boss.Poise.CurrentPoise);
+            Assert.AreEqual(229f,_boss.Health.CurrentHealth);
+            Assert.AreEqual(145f,_boss.Poise.CurrentPoise);
             Assert.Zero(_boss.Motion.KnockbackVelocityX);
             Assert.IsFalse(_boss.Motion.IsFrozenByHitstop);
             Assert.AreEqual("Cinder_Awaken",_boss.ActiveAttackStep.AnimationStateName);
             _boss.StepFixed((33-frame)*Frame,-3,true);
-            _boss.ApplyDamage(new DamagePayload(20,100,1,1,0,false));
-            Assert.AreEqual(179f,_boss.Health.CurrentHealth);
+            _boss.ApplyDamage(new DamagePayload(20,145,1,1,0,false));
+            Assert.AreEqual(209f,_boss.Health.CurrentHealth);
             Assert.IsTrue(_boss.IsExecutable);
         }
 
@@ -172,7 +172,7 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(1.5f, _boss.WaveDistance);
             _boss.StepFixed(6*Frame, -3, true);
             Assert.AreEqual(4.5f, _boss.WaveDistance);
-            _boss.ApplyDamage(new DamagePayload(1, 100, 0, 1, 0, false));
+            _boss.ApplyDamage(new DamagePayload(1, 145, 0, 1, 0, false));
             Assert.IsTrue(_boss.IsExecutable);
             Assert.Zero(_boss.WaveDistance);
         }
@@ -270,7 +270,7 @@ namespace PixelSoul.Tests.EditMode
             _boss.StepFixed(9 * Frame, -1, true);
             _boss.ApplyDamage(new DamagePayload(10, 18, 0, 1, 0, false));
             Assert.AreEqual(Attack, _boss.CurrentStateId);
-            _boss.ApplyDamage(new DamagePayload(10, 82, 0, 1, 0, false));
+            _boss.ApplyDamage(new DamagePayload(10, 127, 0, 1, 0, false));
             Assert.IsTrue(_boss.IsExecutable);
             Assert.IsNull(_boss.ActiveAttackStep);
         }
@@ -292,8 +292,8 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(Dead, _boss.CurrentStateId);
             Assert.IsNull(_boss.ActiveAttackStep);
             _boss.ResetForSandbox(-1);
-            Assert.AreEqual(420f, _boss.Health.CurrentHealth);
-            Assert.AreEqual(100f, _boss.Poise.CurrentPoise);
+            Assert.AreEqual(480f, _boss.Health.CurrentHealth);
+            Assert.AreEqual(145f, _boss.Poise.CurrentPoise);
             Assert.IsFalse(_boss.Motion.HasOverrideVelocity);
             _boss.StepFixed(Frame, -1f, true);
             Assert.AreEqual(8, _boss.ActiveAttackStep.ActiveStartFrame);

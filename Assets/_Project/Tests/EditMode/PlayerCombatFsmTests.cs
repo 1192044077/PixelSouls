@@ -178,6 +178,71 @@ namespace PixelSoul.Tests.EditMode
             Assert.Less(_brain.Motion.CurrentVelocityX, speed);
         }
 
+        [Test] public void OverlappingEnemiesCannotStackHitsInsideTwoTicks()
+        {
+            var a = new DamagePayload(10, 6, 0, 1, 0, false, new object());
+            var b = new DamagePayload(14, 9, 2, -1, 0, false, new object());
+            _brain.ApplyDamage(a);
+            Tick();
+            Assert.AreEqual(DamageOutcome.Invulnerable, _brain.ApplyDamage(b).Outcome);
+            Assert.AreEqual(90, _brain.Health.CurrentHealth);
+            Assert.AreEqual(24, _brain.Poise.CurrentPoise);
+            Assert.Zero(_brain.Motion.KnockbackVelocityX);
+            Tick();
+            Assert.AreEqual(DamageOutcome.Hit, _brain.ApplyDamage(b).Outcome);
+            Assert.AreEqual(76, _brain.Health.CurrentHealth);
+            Assert.AreEqual(DamageOutcome.Hit, _brain.ApplyDamage(b).Outcome);
+            _brain.ResetForSandbox();
+            Assert.AreEqual(DamageOutcome.Hit, _brain.ApplyDamage(a).Outcome);
+        }
+
+        [Test] public void RepeatedPoiseBreakDoesNotRenewPlayerLock()
+        {
+            Assert.IsTrue(Hit(10,30).TriggeredStagger);
+            Tick(6);
+            Assert.IsFalse(Hit(10,30).TriggeredStagger);
+            Assert.AreEqual(80, _brain.Health.CurrentHealth);
+            Tick(2);
+            State(Locomotion);
+        }
+
+        [Test] public void NoFrontalSingleHitBreaksAnyEnemyAndMultiHitBreakpointsHold()
+        {
+            var sword = SandboxWeapon("StraightSword");
+            var great = SandboxWeapon("Greatsword");
+            float swordHeavyPoise = sword.PoiseDamage * sword.HeavyAttackStep.PoiseDamageMultiplier;
+            float greatLightPoise = great.PoiseDamage * great.LightComboSteps[0].PoiseDamageMultiplier;
+            float greatHeavyPoise = great.PoiseDamage * great.HeavyAttackStep.PoiseDamageMultiplier;
+            Assert.AreEqual(23.1f, swordHeavyPoise, .001f);
+            Assert.AreEqual(36.3f, sword.BaseDamage * sword.HeavyAttackStep.DamageMultiplier, .001f);
+            Assert.AreEqual(30f, sword.HeavyAttackStep.StaminaCost);
+            Assert.AreEqual(28f, greatLightPoise, .001f);
+            Assert.AreEqual(49f, greatHeavyPoise, .001f);
+            Assert.AreEqual(75.6f, great.BaseDamage * great.HeavyAttackStep.DamageMultiplier, .001f);
+
+            EnemyConfigSO Enemy(string name) => UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyConfigSO>(
+                "Assets/_Project/Data/Enemies/Enemy_" + name + ".asset");
+            foreach (string role in new[] { "KeepArcher", "HollowGuard", "AshDuelist", "RuinSentinel", "IronWarden", "CinderKnight" })
+            {
+                float maxPoise = Enemy(role).MaxPoise;
+                Assert.Less(swordHeavyPoise, maxPoise, role + " must not break in 1 Straight Heavy");
+                Assert.Less(greatLightPoise, maxPoise, role + " must not break in 1 Greatsword L1");
+                Assert.Less(greatHeavyPoise, maxPoise, role + " must not break in 1 Greatsword Heavy");
+            }
+
+            // Two Greatsword Heavies break normal/sentinel/unshielded warden; shielded warden & boss require 3.
+            Assert.GreaterOrEqual(greatHeavyPoise * 2f, Enemy("HollowGuard").MaxPoise);
+            Assert.GreaterOrEqual(greatHeavyPoise * 2f, Enemy("AshDuelist").MaxPoise);
+            Assert.GreaterOrEqual(greatHeavyPoise * 2f, Enemy("RuinSentinel").MaxPoise);
+            var warden = Enemy("IronWarden");
+            Assert.GreaterOrEqual(greatHeavyPoise * 2f, warden.MaxPoise);
+            Assert.Less(greatHeavyPoise * 2f * warden.ShieldPoiseMultiplier, warden.MaxPoise);
+            Assert.GreaterOrEqual(greatHeavyPoise * 3f * warden.ShieldPoiseMultiplier, warden.MaxPoise);
+            var boss = Enemy("CinderKnight");
+            Assert.Less(greatHeavyPoise * 2f, boss.MaxPoise);
+            Assert.GreaterOrEqual(greatHeavyPoise * 3f, boss.MaxPoise);
+        }
+
         [Test] public void LightHitInterruptsHealingWithoutRepeatedFlinch()
         {
             Tick(heal: true);

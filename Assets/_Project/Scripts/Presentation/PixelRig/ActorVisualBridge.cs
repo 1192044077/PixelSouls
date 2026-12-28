@@ -29,6 +29,7 @@ namespace PixelSoul.Presentation.PixelRig
             if (view) view.ViewReset += slashVfxPresenter.Clear;
             if (player)
             {
+                player.OnSandboxReset += ResetForSandbox;
                 player.OnFacingChanged += Facing;
                 player.OnActionStarted += ActionStarted;
                 player.OnHitstopStarted += Hitstop;
@@ -39,6 +40,7 @@ namespace PixelSoul.Presentation.PixelRig
             }
             else if (enemy)
             {
+                enemy.OnSandboxReset += ResetForSandbox;
                 enemy.OnFacingChanged += Facing;
                 enemy.OnActionStarted += ActionStarted;
                 enemy.OnHitstopStarted += Hitstop;
@@ -54,6 +56,7 @@ namespace PixelSoul.Presentation.PixelRig
             if (view) view.ViewReset -= slashVfxPresenter.Clear;
             if (player)
             {
+                player.OnSandboxReset -= ResetForSandbox;
                 player.OnFacingChanged -= Facing;
                 player.OnActionStarted -= ActionStarted;
                 player.OnHitstopStarted -= Hitstop;
@@ -64,12 +67,22 @@ namespace PixelSoul.Presentation.PixelRig
             }
             else if (enemy)
             {
+                enemy.OnSandboxReset -= ResetForSandbox;
                 enemy.OnFacingChanged -= Facing;
                 enemy.OnActionStarted -= ActionStarted;
                 enemy.OnHitstopStarted -= Hitstop;
                 enemy.OnDamaged -= Damaged;
                 enemy.OnSlashVfxTriggered -= Slash;
             }
+        }
+
+        private void ResetForSandbox()
+        {
+            _fire?.Hide();
+            _rushFrame = -1;
+            if (_sound) _sound.Clear();
+            slashVfxPresenter.Clear();
+            presenter.ResetForSandbox();
         }
 
         private void Facing(int sign) => _visual.SetFacing(sign);

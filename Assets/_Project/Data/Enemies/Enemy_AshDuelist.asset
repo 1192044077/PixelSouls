@@ -14,12 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: enemy.ash_duelist
   displayName: "\u4EA1\u7075\u5251\u58EB"
+  shieldBash: {fileID: 0}
+  shieldReduction: 0.85
+  shieldPoiseMultiplier: 0.65
+  bashRange: 1.15
+  comboOpener: {fileID: 0}
+  comboFinisher: {fileID: 0}
+  comboMiddle: {fileID: 0}
+  rushAttack: {fileID: 0}
+  thrustAttack: {fileID: 0}
+  awakening: {fileID: 0}
+  forwardCut: {fileID: 0}
+  counterCut: {fileID: 0}
+  risingCut: {fileID: 0}
+  groundWave: {fileID: 0}
   chainAttackPatterns: 1
   attackPatterns:
   - {fileID: 11400000, guid: 48c47f800a42c804dbe5bfe798067700, type: 2}
   - {fileID: 11400000, guid: 8821c7607a3461341abb755ec5913cdc, type: 2}
-  maxHealth: 82
-  maxPoise: 26
+  maxHealth: 95
+  maxPoise: 55
   poiseRegenDelay: 3.5
   poiseRegenPerSecond: 12
   moveSpeed: 3.15

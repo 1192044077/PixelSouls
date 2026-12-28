@@ -14,10 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: enemy.hollow_guard
   displayName: "\u8150\u673D\u536B\u5175"
+  shieldBash: {fileID: 0}
+  shieldReduction: 0.85
+  shieldPoiseMultiplier: 0.65
+  bashRange: 1.15
+  comboOpener: {fileID: 0}
+  comboFinisher: {fileID: 0}
+  comboMiddle: {fileID: 0}
+  rushAttack: {fileID: 0}
+  thrustAttack: {fileID: 0}
+  awakening: {fileID: 0}
+  forwardCut: {fileID: 0}
+  counterCut: {fileID: 0}
+  risingCut: {fileID: 0}
+  groundWave: {fileID: 0}
+  chainAttackPatterns: 0
   attackPatterns:
   - {fileID: 11400000, guid: 037165dd0e722b3438e3ca0d8e3d0d56, type: 2}
-  maxHealth: 96
-  maxPoise: 36
+  maxHealth: 105
+  maxPoise: 55
   poiseRegenDelay: 3.5
   poiseRegenPerSecond: 12
   moveSpeed: 1.65

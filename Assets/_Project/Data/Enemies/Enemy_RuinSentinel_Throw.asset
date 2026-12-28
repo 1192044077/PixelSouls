@@ -14,11 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: enemy.ruin_sentinel.throw
   displayName: Ruin Sentinel [Throw]
+  shieldBash: {fileID: 0}
+  shieldReduction: 0.85
+  shieldPoiseMultiplier: 0.65
+  bashRange: 1.15
+  comboOpener: {fileID: 0}
+  comboFinisher: {fileID: 0}
+  comboMiddle: {fileID: 0}
+  rushAttack: {fileID: 0}
+  thrustAttack: {fileID: 0}
+  awakening: {fileID: 0}
+  forwardCut: {fileID: 0}
+  counterCut: {fileID: 0}
+  risingCut: {fileID: 0}
+  groundWave: {fileID: 0}
+  chainAttackPatterns: 0
   attackPatterns:
   - {fileID: 11400000, guid: d084bd13dcf702f418ab91a390fc1b82, type: 2}
   - {fileID: 11400000, guid: 7c751901f8ec0c4438a541732144011e, type: 2}
-  maxHealth: 120
-  maxPoise: 42
+  maxHealth: 125
+  maxPoise: 65
   poiseRegenDelay: 3.5
   poiseRegenPerSecond: 12
   moveSpeed: 2.4
@@ -50,3 +65,5 @@ MonoBehaviour:
   retreatArriveTolerance: 0.25
   crouchFrontDetectRange: 3.6
   crouchBackDetectRange: 0.95
+  usesLongbow: 0
+  drawFrames: 11

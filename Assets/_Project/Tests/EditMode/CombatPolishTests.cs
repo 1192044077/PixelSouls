@@ -278,10 +278,10 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(Idle, enemy.CurrentStateId);
             Assert.IsTrue(enemy.CanReceiveDamage);
 
-            // Lethal execution: poise-break surviving enemy (62.8 HP) with Greatsword (42 * 2.6 = 109.2 -> Dead).
+            // Lethal execution: poise-break surviving enemy (62.8 HP) with Greatsword (42 * 2.1 = 88.2 -> Dead).
             enemy.ApplyDamage(new DamagePayload(1f, 42f, 0f, 1, 0f, true));
             Assert.IsTrue(enemy.IsExecutable);
-            var gs = new WeaponSpec("gs", "GS", WeaponArchetype.Greatsword, 42f, 40f, 16f, .9f, null, null);
+            var gs = new WeaponSpec("gs", "GS", WeaponArchetype.Greatsword, 42f, 28f, 16f, .9f, null, null);
             brain.Equipment.SetLoadout(gs, sword, 40f);
             Press(brain, new RawCombatInputState(ePressed: true));
             Assert.AreEqual(CombatStateId.Execute, brain.CurrentStateId);
@@ -292,6 +292,25 @@ namespace PixelSoul.Tests.EditMode
             brain.StepFixed(9 * Frame);
             Assert.AreEqual(CombatStateId.Locomotion, brain.CurrentStateId);
             Assert.AreEqual(Dead, enemy.CurrentStateId);
+        }
+
+        [Test]
+        public void GreatswordExecutionUsesSofterMultiplierThanStraightSword()
+        {
+            var bossCfg = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyConfigSO>(
+                "Assets/_Project/Data/Enemies/Enemy_CinderKnight.asset");
+            Assert.NotNull(bossCfg);
+            var boss = new EnemyCombatBrain(bossCfg);
+            boss.ResetForSandbox(-1);
+            boss.OnParriedByDefender(.12f);
+            boss.StepFixed(.12f, 1f, true);
+
+            var provider = new FakeExecutionProvider { Target = boss, DesiredFacing = 1 };
+            var gs = new WeaponSpec("gs", "GS", WeaponArchetype.Greatsword, 42f, 28f, 16f, .9f, null, null);
+            var brain = new PlayerCombatBrain(null, new PlayerEquipmentModel(gs), null, null, null, provider);
+            Press(brain, new RawCombatInputState(ePressed: true));
+            brain.StepFixed(5 * Frame);
+            Assert.AreEqual(bossCfg.MaxHealth - 88.2f, boss.Health.CurrentHealth, .01f);
         }
 
         [Test]

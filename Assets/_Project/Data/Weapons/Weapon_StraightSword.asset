@@ -17,7 +17,7 @@ MonoBehaviour:
   archetype: 0
   allowsOffhand: 1
   baseDamage: 22
-  poiseDamage: 18
+  poiseDamage: 14
   equipWeight: 6
   guardDamageReduction: 0.85
   lightComboSteps:

@@ -8,8 +8,8 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Verified Code Baseline**: Phase 1C-4B on `master` (check `git rev-parse --short HEAD` before starting a batch).
-- **Verified Quality Gate**: **`205 / 205` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
+- **Verified Code Baseline**: Phase 1C-6B5 on `master` (check `git rev-parse --short HEAD` before starting a batch).
+- **Verified Quality Gate**: **`258 / 258` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
   - **Phase 1A (`ca63326`)**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
@@ -83,10 +83,23 @@
 - All 251 EditMode tests passed. No clipping in 199 sampled rig frames. Scripted Play Mode measured 10 health damage from a 100 damage hit during awakening, full poise after 200 poise damage, 30 damage at 1.5 units on either side, zero at 3 units and 1.152 units of rising cut travel with clearance.
 - Audio is temporary. Land and Break cues mark planting and ignition. The generated roar could not be saved locally and has not been integrated. Revisit the roar and audio balance in the polish pass.
 
+### Phase 1C-6B5 combat polish & balance rework (accepted)
+
+- Baseline af33f40. Reworked weapon poise and enemy poise/HP pools so **no frontal single hit triggers an instant poise-break execution** (only Parry opens a 1-action execution):
+  - **Straight Sword** (`BasePoise = 14`, Execute `2.6× = 57.2`): L1/L2/L3 poise `14 / 14.7 / 18.2`, Heavy `36.3 dmg / 23.1 poise`, Plunge `39.6 dmg / 24.5 poise`.
+  - **Greatsword** (`BasePoise = 28`, Execute `2.1× = 88.2`): L1/L2 poise `28 / 33.6`, Heavy `75.6 dmg / 49 poise`, Plunge `81.9 dmg / 51.8 poise`. Heavy flinch threshold lowered `30 → 22` so Straight Heavy and all Greatsword hits reliably trigger 3-frame flinch.
+  - **Enemy Roster**: Keep Archer `68 HP / 50 Poise`, Hollow Guard `105 HP / 55 Poise`, Ash Duelist `95 HP / 55 Poise`, Ruin Sentinel `125 HP / 65 Poise`, Iron Warden `170 HP / 90 Poise` with frontal `shieldPoiseMultiplier = 0.65` (3 Greatsword Heavies frontal guard-break vs 2 from behind), Cinder Knight `480 HP / 145 Poise` (`2.8s` delay / `18/s` regen; awakening at `<240 HP`).
+- A direct unguarded hit grants two combat frames of protection against other identified sources, excluding hitstop. Same-source combos and blocking still resolve. A repeated poise break during an existing poise break still deals damage without renewing the stun or execution timer.
+- Both roll exit and sliding off an enemy check capsule clearance at walls. F1 clears animation hitstop, flash, fire and sound, restores shield visibility and resets combat state. Existing sound assets are layered and pitched for the duelist, warden and knight. The dedicated roar is still missing.
+- **258 / 258 EditMode tests passed**, 0 Console errors / 0 warnings.
+- **Immediate next batch**: **Phase 1C-6C (Game HUD)** — replace the raw debug overlay with a crisp Waldgeist pixel-art HUD (HP/SP/Poise bars, weapon/shield/flask icons, world-space enemy HP/poise bars, flat-arena Boss bar + name, `[E]` interaction/execution prompts, Death & Victory overlays, and hotkey-toggleable debug telemetry).
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`
-- **Vertical & Stealth Sandbox**: `Assets/_Project/Scenes/Sandbox_Vertical.scene` (Ruin Sentinel spawns facing away from player to test crouch-stealth backstab + elevated platforms + stairs).
+- **Vertical & Stealth Sandbox**: `Assets/_Project/Scenes/Sandbox_Vertical.scene`
+- **Playable Dungeon Slice**: `Assets/_Project/Scenes/Sandbox_Dungeon.scene` (Hollow Guard, Keep Archer, Ash Duelist, Iron Warden, Waldgeist tilemaps & 2D lighting)
+- **Boss Arena Sandbox**: `Assets/_Project/Scenes/Sandbox_CinderKnight.scene` (2-phase Cinder Knight on strictly flat arena)
 
 | Action | Keyboard / Mouse | Gamepad |
 | :--- | :--- | :--- |

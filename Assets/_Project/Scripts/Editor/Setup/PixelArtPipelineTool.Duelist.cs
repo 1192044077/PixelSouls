@@ -47,7 +47,7 @@ namespace PixelSoul.Editor.Setup
                 throw new IOException(path);
             Set(Required<EnemyConfigSO>(path), ("id", "enemy.ash_duelist"), ("displayName", "亡灵剑士"),
                 ("attackPatterns", new Object[] { opener, finish }), ("chainAttackPatterns", true),
-                ("maxHealth", 82f), ("maxPoise", 26f), ("moveSpeed", 3.15f), ("detectRange", 6.5f),
+                ("maxHealth", 95f), ("maxPoise", 55f), ("moveSpeed", 3.15f), ("detectRange", 6.5f),
                 ("attackRange", 2.35f), ("preferredSpacing", .95f), ("antiCheeseMode", 2));
             AssetDatabase.SaveAssets();
             Undo.FlushUndoRecordObjects();

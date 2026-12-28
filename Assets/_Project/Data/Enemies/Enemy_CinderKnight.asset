@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: "\u7070\u70EC\u9A91\u58EB"
   shieldBash: {fileID: 0}
   shieldReduction: 0.85
+  shieldPoiseMultiplier: 0.65
   bashRange: 1.15
   comboOpener: {fileID: 11400000, guid: 134eef611d490484db4a6bcdf3b0c0d3, type: 2}
   comboFinisher: {fileID: 11400000, guid: 70ea52195457af641a33e1a9e8ef2b85, type: 2}
@@ -32,10 +33,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 76d5c153c4d67b8499cd0ef988c4c4b1, type: 2}
   - {fileID: 11400000, guid: c4bd3b091bb945b418c0c1b9315d1db4, type: 2}
   - {fileID: 11400000, guid: 134eef611d490484db4a6bcdf3b0c0d3, type: 2}
-  maxHealth: 420
-  maxPoise: 100
-  poiseRegenDelay: 3.5
-  poiseRegenPerSecond: 12
+  maxHealth: 480
+  maxPoise: 145
+  poiseRegenDelay: 2.8
+  poiseRegenPerSecond: 18
   moveSpeed: 1.12
   detectRange: 15
   attackRange: 5.8

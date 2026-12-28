@@ -148,10 +148,23 @@ namespace PixelSoul.Tests.EditMode
             archer.OnProjectileSpawnRequested += _ => shots++;
             archer.StepFixed(Frame, 4f, true);
             if (frames > 0) archer.StepFixed(frames * Frame, 4f, true);
-            archer.ApplyDamage(new DamagePayload(5, 24, 0, 1, 0, false));
+            archer.ApplyDamage(new DamagePayload(5, 50, 0, 1, 0, false));
             archer.StepFixed(18 * Frame, 4f, true);
             Assert.AreEqual(0, shots);
             Assert.IsTrue(archer.IsExecutable);
+        }
+
+        [Test] public void ArcherFlinchCancelsDrawWithoutOpeningExecution()
+        {
+            var archer = DungeonEnemy("KeepArcher");
+            int shots = 0;
+            archer.OnProjectileSpawnRequested += _ => shots++;
+            archer.StepFixed(Frame, 4f, true);
+            archer.StepFixed(11 * Frame, 4f, true);
+            archer.ApplyDamage(new DamagePayload(22, 23.1f, 0, 1, 0, false));
+            archer.StepFixed(6 * Frame, 4f, true);
+            Assert.AreEqual(0, shots);
+            Assert.IsFalse(archer.IsExecutable);
         }
 
         [Test] public void ArcherHonoursStealthAndDoesNotShootAcrossFloors()
@@ -318,6 +331,7 @@ namespace PixelSoul.Tests.EditMode
         }
 
         [TestCase(18, 2)]
+        [TestCase(23, 3)]
         [TestCase(32, 3)]
         public void FlinchEndsOnFrameAndDoesNotChain(int poise, int frames)
         {
@@ -328,6 +342,17 @@ namespace PixelSoul.Tests.EditMode
             Tick();
             Assert.AreEqual(Idle, _enemy.CurrentStateId);
             Assert.IsFalse(Hit(5, 1).TriggeredStagger);
+        }
+
+        [Test] public void RepeatedBreakDoesNotExtendExecutionWindow()
+        {
+            Assert.IsTrue(Hit(1,42).TriggeredStagger);
+            Tick(24);
+            Assert.IsFalse(Hit(1,42).TriggeredStagger);
+            Assert.IsTrue(_enemy.IsExecutable);
+            Tick(3);
+            Assert.AreEqual(Idle, _enemy.CurrentStateId);
+            Assert.IsFalse(_enemy.IsExecutable);
         }
 
         [Test] public void PoiseBreakAndDeathReset()

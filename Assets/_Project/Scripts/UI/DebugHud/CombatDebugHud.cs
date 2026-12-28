@@ -68,7 +68,11 @@ namespace PixelSoul.UI.DebugHud
         private void ShowBanner(string text, float duration) { _bannerText = text; _bannerUntil = Time.time + duration; }
         private void Parry() => ShowBanner("PARRY! 1.5x VULNERABLE", 1f);
         private void Backstab() => ShowBanner("BACKSTAB! 1.75x", .9f);
-        private void Execution() => ShowBanner("EXECUTE! 2.6x", 1f);
+        private void Execution()
+        {
+            float mult = PixelSoul.Gameplay.Combat.States.ExecuteState.GetDamageMultiplier(player?.Equipment?.ActiveWeapon);
+            ShowBanner($"EXECUTE! {mult:0.0}x", 1f);
+        }
 
         private void Update()
         {

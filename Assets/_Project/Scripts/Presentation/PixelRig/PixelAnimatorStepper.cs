@@ -111,6 +111,12 @@ namespace PixelSoul.Presentation.PixelRig
             RenderPose();
         }
 
+        internal void ResetTiming()
+        {
+            _hitstopTimer = _timer = 0f;
+            _hasPendingRefresh = false;
+        }
+
         public void TriggerHitstop(float duration)
         {
             if (duration > _hitstopTimer)

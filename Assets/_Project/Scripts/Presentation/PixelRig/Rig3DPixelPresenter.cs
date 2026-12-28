@@ -76,6 +76,17 @@ namespace PixelSoul.Presentation.PixelRig
             }
         }
 
+        internal void ResetForSandbox()
+        {
+            _slot.Stepper.ResetTiming();
+            quadController.ClearFlash();
+            _slot.Equiper.SetOffhandSuppressed(!_oneHanded || !_offhandVisible);
+            _lastState = string.Empty;
+            _broken = _groundSneak = _plunging = _plungeLanding = false;
+            _airSpeed = _riseRemaining = _breakRemaining = _healRecovery = 0f;
+            _knight = null;
+        }
+
         public void PlayAction(string stateName, bool forceImmediateRefresh, float targetDurationSeconds = 0f)
         {
             var anim = _slot.Animator;

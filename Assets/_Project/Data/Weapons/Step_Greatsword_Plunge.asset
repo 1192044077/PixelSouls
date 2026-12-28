@@ -18,11 +18,11 @@ MonoBehaviour:
   recoveryFrames: 8
   comboCancelFromFrame: 11
   rollCancelFromFrame: 8
-  damageMultiplier: 2
+  damageMultiplier: 1.95
   staminaCost: 24
   hitstopDuration: 0.13
   forwardLungeSpeed: 0
-  poiseDamageMultiplier: 2.2
+  poiseDamageMultiplier: 1.85
   hyperArmorStartFrame: 0
   hyperArmorEndFrameExclusive: 0
   knockbackImpulse: 6

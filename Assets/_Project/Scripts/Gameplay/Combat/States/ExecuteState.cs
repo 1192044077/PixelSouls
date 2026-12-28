@@ -1,5 +1,6 @@
 using PixelSoul.Core;
 using PixelSoul.Core.Combat;
+using PixelSoul.Data.Combat;
 
 namespace PixelSoul.Gameplay.Combat.States
 {
@@ -8,8 +9,13 @@ namespace PixelSoul.Gameplay.Combat.States
         public const int TotalFrames = 14;
         public const int ImpactFrame = 5;
         public const float DamageMultiplier = 2.6f;
+        public const float GreatswordDamageMultiplier = 2.1f;
         public const float PoiseMultiplier = 2.5f;
         public const float HitstopDuration = 0.14f;
+
+        public static float GetDamageMultiplier(WeaponSpec weapon)
+            => weapon != null && weapon.Archetype == WeaponArchetype.Greatsword
+                ? GreatswordDamageMultiplier : DamageMultiplier;
 
         private IExecutableTarget _target;
         private int _facingSign = 1;
@@ -68,7 +74,7 @@ namespace PixelSoul.Gameplay.Combat.States
                 float baseDmg = weapon != null ? weapon.BaseDamage : 22f;
                 float basePoise = weapon != null ? weapon.PoiseDamage : 18f;
                 var payload = new DamagePayload(
-                    baseDmg * DamageMultiplier,
+                    baseDmg * GetDamageMultiplier(weapon),
                     basePoise * PoiseMultiplier,
                     0f,
                     _facingSign,

@@ -50,7 +50,8 @@ namespace PixelSoul.Editor.Setup
                 ("attackPatterns", new Object[] { rush, thrust, open }), ("comboOpener", open),
                 ("rushAttack", rush), ("thrustAttack", thrust), ("comboMiddle", cut),
                 ("awakening", awaken), ("forwardCut", forward), ("counterCut", counter), ("risingCut", rise),
-                ("groundWave", wave), ("comboFinisher", slam), ("maxHealth", 420f), ("maxPoise", 100f), ("moveSpeed", 1.12f),
+                ("groundWave", wave), ("comboFinisher", slam), ("maxHealth", 480f), ("maxPoise", 145f),
+                ("poiseRegenDelay", 2.8f), ("poiseRegenPerSecond", 18f), ("moveSpeed", 1.12f),
                 ("detectRange", 15f), ("crouchFrontDetectRange", 15f), ("crouchBackDetectRange", 15f),
                 ("attackRange", 5.8f), ("preferredSpacing", 1.1f), ("staggerDuration", 1.8f),
                 ("parriedStaggerDuration", 1.8f), ("isBossFlatArenaOnly", true), ("antiCheeseMode", 0));

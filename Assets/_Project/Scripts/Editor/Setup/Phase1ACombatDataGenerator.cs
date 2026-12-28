@@ -75,9 +75,9 @@ namespace PixelSoul.Editor.Setup
         private static void Weapons()
         {
             var sp = Step("Straight_Plunge", Plunge, "PlungeLand", 0,3,6, 9,6,
-                1.8f,1.8f,20,.10f,0,4, .35f,.5f,1.65f,1.25f, canBeParried: false);
+                1.8f,1.75f,20,.10f,0,4, .35f,.5f,1.65f,1.25f, canBeParried: false);
             var gp = Step("Greatsword_Plunge", Plunge, "PlungeLand", 0,3,8, 11,8,
-                2,2.2f,24,.13f,0,6, .4f,.55f,2.1f,1.4f, canBeParried: false);
+                1.95f,1.85f,24,.13f,0,6, .4f,.55f,2.1f,1.4f, canBeParried: false);
             var s1 = Step("Straight_L1", Straight, "Attack_Light_01", 2,2,4, 4,5,
                 1,1,16,.045f,3.2f,2.4f, .85f,.8f,1.25f,.9f);
             var s2 = Step("Straight_L2", Straight, "Attack_Light_02", 2,2,4, 4,5,
@@ -85,25 +85,25 @@ namespace PixelSoul.Editor.Setup
             var s3 = Step("Straight_L3", Straight, "Attack_Light_03", 4,2,6, 12,8,
                 1.25f,1.3f,20,.065f,4.2f,3.8f, 1,.8f,1.45f,.95f);
             var sh = Step("Straight_Heavy", Straight, "Attack_Heavy", 6,3,6, 15,10,
-                1.65f,1.8f,30,.085f,4.8f,5, 1.05f,.8f,1.55f,1.05f);
+                1.65f,1.65f,30,.085f,4.8f,5, 1.05f,.8f,1.55f,1.05f);
             var g1 = Step("Greatsword_L1", Great, "Attack_Light_01", 5,3,7, 9,11,
                 1,1,28,.095f,3,4.8f, 1.15f,.85f,1.85f,1.15f, 3,8);
             var g2 = Step("Greatsword_L2", Great, "Attack_Light_02", 7,3,8, 18,13,
                 1.2f,1.2f,32,.11f,3.6f,5.5f, 1.2f,.85f,1.95f,1.2f, 5,10);
             var gh = Step("Greatsword_Heavy", Great, "Attack_Heavy", 9,3,10, 22,16,
-                1.85f,2.2f,42,.13f,4.5f,7.2f, 1.25f,.9f,2.1f,1.35f, 5,12);
+                1.8f,1.75f,42,.13f,4.5f,7.2f, 1.25f,.9f,2.1f,1.35f, 5,12);
 
             Asset<WeaponDataSO>("Weapons/Weapon_StraightSword",
                 ("id", "weapon.straight_sword"), ("displayName", "直剑"),
                 ("archetype", (int)WeaponArchetype.StraightSword), ("allowsOffhand", true),
-                ("baseDamage", 22f), ("poiseDamage", 18f), ("equipWeight", 6f),
+                ("baseDamage", 22f), ("poiseDamage", 14f), ("equipWeight", 6f),
                 ("guardDamageReduction", .85f), ("lightComboSteps", new[] { s1, s2, s3 }),
                 ("heavyAttackStep", sh), ("plungeAttackStep", sp), ("rigOverrideController", null),
                 ("weapon3DPrefab", Load<GameObject>(PixelArtPipelineTool.SwordPrefabPath)));
             Asset<WeaponDataSO>("Weapons/Weapon_Greatsword",
                 ("id", "weapon.greatsword"), ("displayName", "大剑"),
                 ("archetype", (int)WeaponArchetype.Greatsword), ("allowsOffhand", false),
-                ("baseDamage", 42f), ("poiseDamage", 40f), ("equipWeight", 16f),
+                ("baseDamage", 42f), ("poiseDamage", 28f), ("equipWeight", 16f),
                 ("guardDamageReduction", .9f), ("lightComboSteps", new[] { g1, g2 }),
                 ("heavyAttackStep", gh), ("plungeAttackStep", gp),
                 ("rigOverrideController", Load<AnimatorOverrideController>(PixelArtPipelineTool.GsOverridePath)),
@@ -125,7 +125,7 @@ namespace PixelSoul.Editor.Setup
             Asset<EnemyConfigSO>(path,
                 ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
                 ("id", "enemy.ruin_sentinel"), ("displayName", "废墟哨兵"),
-                ("attackPatterns", new[] { fast, slow }), ("maxHealth", 120f), ("maxPoise", 42f),
+                ("attackPatterns", new[] { fast, slow }), ("maxHealth", 125f), ("maxPoise", 65f),
                 ("poiseRegenDelay", 3.5f), ("poiseRegenPerSecond", 12f), ("moveSpeed", 2.4f),
                 ("detectRange", 7.5f), ("attackRange", 1.65f), ("preferredSpacing", 1.35f),
                 ("baseDamage", 20f), ("basePoiseDamage", 20f), ("staggerDuration", 2.2f),
@@ -135,7 +135,7 @@ namespace PixelSoul.Editor.Setup
                 ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", .95f));
             Asset<EnemyConfigSO>(path + "_Throw",
                 ("id", "enemy.ruin_sentinel.throw"), ("displayName", "Ruin Sentinel [Throw]"),
-                ("attackPatterns", new[] { fast, slow }), ("maxPoise", 42f), ("staggerDuration", 2.2f),
+                ("attackPatterns", new[] { fast, slow }), ("maxHealth", 125f), ("maxPoise", 65f), ("staggerDuration", 2.2f),
                 ("parriedStaggerDuration", 2.4f), ("poiseBreakDamageMultiplier", 1.25f), ("backstabDamageMultiplier", 1.75f),
                 ("backstabPoiseMultiplier", 1.6f), ("knockdownDuration", 1.9f), ("getUpDuration", 2.2f), ("canBeExecuted", true),
                 ("antiCheeseMode", (int)EnemyAntiCheeseMode.RangedThrow),
@@ -144,7 +144,7 @@ namespace PixelSoul.Editor.Setup
                 ("crouchFrontDetectRange", 3.6f), ("crouchBackDetectRange", .95f));
             Asset<EnemyConfigSO>(path + "_Retreat",
                 ("id", "enemy.ruin_sentinel.retreat"), ("displayName", "Ruin Sentinel [Retreat]"),
-                ("attackPatterns", new[] { fast, slow }), ("maxPoise", 42f), ("staggerDuration", 2.2f),
+                ("attackPatterns", new[] { fast, slow }), ("maxHealth", 125f), ("maxPoise", 65f), ("staggerDuration", 2.2f),
                 ("parriedStaggerDuration", 2.4f), ("poiseBreakDamageMultiplier", 1.25f), ("backstabDamageMultiplier", 1.75f),
                 ("backstabPoiseMultiplier", 1.6f), ("knockdownDuration", 1.9f), ("getUpDuration", 2.2f), ("canBeExecuted", true),
                 ("antiCheeseMode", (int)EnemyAntiCheeseMode.RetreatToAnchor),

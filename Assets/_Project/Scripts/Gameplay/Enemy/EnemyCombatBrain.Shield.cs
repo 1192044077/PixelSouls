@@ -9,7 +9,7 @@ namespace PixelSoul.Gameplay.Enemy
     public sealed partial class EnemyCombatBrain
     {
         private readonly AttackStepSpec _bash;
-        private readonly float _shieldReduction, _bashRange;
+        private readonly float _shieldReduction, _shieldPoiseMultiplier, _bashRange;
         private bool _lastWasBash;
         private double _turnDelay;
 
@@ -47,7 +47,8 @@ namespace PixelSoul.Gameplay.Enemy
         private DamageResult BlockWithShield(in DamagePayload payload)
         {
             float hp = Health.ApplyDamage(payload.HealthDamage * (1f - _shieldReduction));
-            bool broken = !Health.IsDead && Poise.ApplyPoiseDamage(payload.PoiseDamage);
+            float shieldPoise = payload.PoiseDamage * _shieldPoiseMultiplier;
+            bool broken = !Health.IsDead && Poise.ApplyPoiseDamage(shieldPoise);
             if (Health.IsDead)
             {
                 Motion.ResetMotion(FacingSign);
@@ -57,7 +58,7 @@ namespace PixelSoul.Gameplay.Enemy
             else if (broken) Enter(Stagger, "Stagger_Break", StaggerReason.GuardBreak);
             float stop = payload.HitstopDuration;
             var result = Health.IsDead ? DamageResult.Dead(hp, 0f, stop)
-                : DamageResult.ShieldBlock(hp, payload.PoiseDamage, stop, broken);
+                : DamageResult.ShieldBlock(hp, shieldPoise, stop, broken);
             Hitstop(stop);
             OnDamaged?.Invoke(result);
             return result;

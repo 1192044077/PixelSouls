@@ -160,8 +160,8 @@ namespace PixelSoul.Editor.Setup
                 throw new IOException(path);
             var cfg=Required<EnemyConfigSO>(path);
             Set(cfg,("id",archer?"enemy.keep_archer":"enemy.hollow_guard"),
-                ("displayName",archer?"遗迹弓手":"腐朽卫兵"),("maxHealth",archer?68f:96f),
-                ("maxPoise",archer?22f:36f),("usesLongbow",archer),("moveSpeed",archer?1.45f:1.65f),
+                ("displayName",archer?"遗迹弓手":"腐朽卫兵"),("maxHealth",archer?68f:105f),
+                ("maxPoise",archer?50f:55f),("usesLongbow",archer),("moveSpeed",archer?1.45f:1.65f),
                 ("detectRange",archer?7f:7.5f),("attackRange",archer?6.8f:1.55f),
                 ("preferredSpacing",archer?3.7f:1.25f),("antiCheeseMode",archer?1:2),
                 ("throwRange",6.8f),("throwCooldownSeconds",1.55f),("throwProjectileSpeed",10f),

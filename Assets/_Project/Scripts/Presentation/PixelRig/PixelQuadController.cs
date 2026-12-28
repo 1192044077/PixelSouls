@@ -57,7 +57,7 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void OnDisable() => ClearFlash();
 
-        private void ClearFlash()
+        internal void ClearFlash()
         {
             _hitFlashRemaining = _hitFlashDuration = 0f;
             _propertyBlock?.Clear();
