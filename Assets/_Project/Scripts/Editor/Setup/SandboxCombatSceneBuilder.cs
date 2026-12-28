@@ -60,8 +60,9 @@ namespace PixelSoul.Editor.Setup
             var enemy = Actor(false, pool, hero, material, player.transform).GetComponent<EnemyCombatController>();
             CameraAndArena(player.transform, tile, enemy);
             var hud = new GameObject("CombatDebugHud").AddComponent<CombatDebugHud>();
+            var hudAssets = AssetDatabase.LoadAssetAtPath<PixelSoul.UI.GameHud.GameHudAssets>(GameHudArtGenerator.AssetPath);
             Set(hud, ("player", player), ("input", player.GetComponent<UnityInputSource>()),
-                ("enemies", new[] { enemy }));
+                ("enemies", new[] { enemy }), ("hudAssets", hudAssets));
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException("Failed to save " + ScenePath);
             Debug.Log("[Phase 1A] Built playable combat sandbox at " + ScenePath);

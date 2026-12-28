@@ -8,8 +8,8 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Verified Code Baseline**: Phase 1C-6B5 on `master` (check `git rev-parse --short HEAD` before starting a batch).
-- **Verified Quality Gate**: **`258 / 258` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
+- **Verified Code Baseline**: Phase 1C-6C on `master` (check `git rev-parse --short HEAD` before starting a batch).
+- **Verified Quality Gate**: **`264 / 264` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
   - **Phase 1A (`ca63326`)**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
@@ -92,7 +92,20 @@
 - A direct unguarded hit grants two combat frames of protection against other identified sources, excluding hitstop. Same-source combos and blocking still resolve. A repeated poise break during an existing poise break still deals damage without renewing the stun or execution timer.
 - Both roll exit and sliding off an enemy check capsule clearance at walls. F1 clears animation hitstop, flash, fire and sound, restores shield visibility and resets combat state. Existing sound assets are layered and pitched for the duelist, warden and knight. The dedicated roar is still missing.
 - **258 / 258 EditMode tests passed**, 0 Console errors / 0 warnings.
-- **Immediate next batch**: **Phase 1C-6C (Game HUD)** — replace the raw debug overlay with a crisp Waldgeist pixel-art HUD (HP/SP/Poise bars, weapon/shield/flask icons, world-space enemy HP/poise bars, flat-arena Boss bar + name, `[E]` interaction/execution prompts, Death & Victory overlays, and hotkey-toggleable debug telemetry).
+- **Immediate next batch**: **Phase 1C-6C (Game HUD)** — see below.
+
+### Phase 1C-6C dark medieval pixel HUD (accepted)
+
+- Baseline `b32faf6` (no combat balance values modified). Kept pure IMGUI architecture with zero new package dependencies, anchored strictly to `Camera.main.pixelRect` (`960×540` virtual canvas, clean integer/aspect-locked scaling at 960×540, 1080p, 4K).
+- Handcrafted 8 Waldgeist 39-color `Point / Uncompressed / No MipMaps` pixel-art HUD assets under `Assets/_Project/Art/UI/` + `Assets/_Project/Data/Config/GameHudAssets.asset` via `PixelSoul/Phase 1C/Generate Game HUD Art and Bind Scenes` (straight sword, greatsword, wooden round shield, full/empty flask, riveted iron-gold slot frame, antique gold & soul-fire diamond crests). Bound across all 4 sandbox scenes (`Sandbox_Combat`, `Sandbox_Vertical`, `Sandbox_Dungeon`, `Sandbox_CinderKnight`) and scene builders.
+- Formal HUD (`Scripts/UI/GameHud/`):
+  - Top-left: ornate diamond crest + crimson HP bar with smooth `#AF9E94` damage ghost trail + soul-flame teal SP bar (flashes `#612638` + `精力耗尽` when exhausted) + slim antique-gold Poise bar + `潜行` micro-badge when crouching.
+  - Bottom-left: 3 riveted iron-gold slots for active Weapon (`Q`/`Y`), off-hand Shield (dimmed with `收` when stowed under Greatsword), and Heal Flask (`R`/`X` + count).
+  - World-space enemy bars: hidden when Idle at full HP/Poise or Dead; compact iron bars for normal enemies, wider antique-gold bars for elites (`AshDuelist`, `IronWarden`) with `破绽` break callout and vertical anti-overlap stacking.
+  - Bottom-center Boss bar (`灰烬骑士`): wide ornate bar with smooth damage trail, poise bar, Phase 2 soul-fire teal trim & crests when awakened, and no move-name spoilers in formal HUD.
+  - Contextual `[E]` / `[↑]` prompts (`处决`, `上下楼梯`), brief top-center combat banners (`弹反成功` / `潜行背刺` / `破韧崩解` / `致命处决`), and smooth Death (`已 阵 亡`) / Victory (`灰 烬 熄 灭` / `战 斗 胜 利`) curtains with `按 F1 重新挑战`.
+  - **F5** toggles the debug telemetry overlay (default OFF); **F1–F4** remain active at all times.
+- **264 / 264 EditMode tests passed** (including pixel-by-pixel Waldgeist 39-color verification across all 8 HUD PNGs), 0 Console errors / 0 warnings, live Play Mode screenshots verified in `Sandbox_Dungeon` and `Sandbox_CinderKnight`.
 
 ## 2. Playable Scenes & Controls (Scheme A)
 

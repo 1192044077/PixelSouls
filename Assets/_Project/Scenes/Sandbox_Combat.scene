@@ -947,6 +947,7 @@ MonoBehaviour:
   input: {fileID: 125492066}
   enemies:
   - {fileID: 2100945236}
+  hudAssets: {fileID: 11400000, guid: f7483e1911785284abf2472530c1a1f6, type: 2}
 --- !u!4 &967260849
 Transform:
   m_ObjectHideFlags: 0

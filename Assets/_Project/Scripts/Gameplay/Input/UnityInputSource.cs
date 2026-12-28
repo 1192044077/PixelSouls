@@ -10,6 +10,8 @@ namespace PixelSoul.Gameplay.Input
         public bool DebugToggleShieldPressed { get; private set; }
         public bool DebugCycleRollPressed { get; private set; }
         public bool DebugCycleLoadPressed { get; private set; }
+        public bool DebugToggleHudPressed { get; private set; }
+        public bool IsUsingGamepad { get; private set; }
 
         public PlayerInputSnapshot ReadFrameSnapshot()
         {
@@ -20,6 +22,18 @@ namespace PixelSoul.Gameplay.Input
             DebugToggleShieldPressed = keys?.f3Key.wasPressedThisFrame == true;
             DebugCycleRollPressed = keys?.f4Key.wasPressedThisFrame == true;
             DebugCycleLoadPressed = keys?.f2Key.wasPressedThisFrame == true;
+            DebugToggleHudPressed = keys?.f5Key.wasPressedThisFrame == true;
+
+            if ((keys != null && keys.anyKey.wasPressedThisFrame) ||
+                mouse?.leftButton.wasPressedThisFrame == true ||
+                mouse?.rightButton.wasPressedThisFrame == true)
+                IsUsingGamepad = false;
+            else if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame ||
+                pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
+                pad.rightShoulder.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame ||
+                pad.rightTrigger.ReadValue() >= .5f || pad.dpad.ReadValue().sqrMagnitude > .01f ||
+                pad.leftStick.ReadValue().sqrMagnitude > .16f))
+                IsUsingGamepad = true;
 
             float x = (keys?.dKey.isPressed == true ? 1f : 0f) - (keys?.aKey.isPressed == true ? 1f : 0f);
             if (x == 0f && pad != null)

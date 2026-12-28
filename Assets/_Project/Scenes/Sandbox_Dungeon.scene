@@ -7245,6 +7245,7 @@ MonoBehaviour:
   - {fileID: 1384368776}
   - {fileID: 431933338}
   - {fileID: 1545979433}
+  hudAssets: {fileID: 11400000, guid: f7483e1911785284abf2472530c1a1f6, type: 2}
 --- !u!4 &609841832
 Transform:
   m_ObjectHideFlags: 0

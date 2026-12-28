@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b10a0e55773d5843b80e9bcad8cf099, type: 3}
+  m_Name: GameHudAssets
+  m_EditorClassIdentifier: 
+  straightSwordIcon: {fileID: 2800000, guid: ac2d333eb18d7a4459525a5e15345585, type: 3}
+  greatswordIcon: {fileID: 2800000, guid: f11f239c07a97d446b86b200bcafa5e4, type: 3}
+  woodenShieldIcon: {fileID: 2800000, guid: 9ae1d8854a50317458cbbb8b20788d55, type: 3}
+  flaskFullIcon: {fileID: 2800000, guid: 3469f4f7ff8763d4688579cc27b0b766, type: 3}
+  flaskEmptyIcon: {fileID: 2800000, guid: ba5cb60669d0c9f499c3c773c734cb25, type: 3}
+  slotFrame: {fileID: 2800000, guid: 50e8e5e6200e1c3408f6e87f7a129265, type: 3}
+  diamondCrest: {fileID: 2800000, guid: 1ff62c5be56683542b24a6caef52a6c4, type: 3}
+  soulFireCrest: {fileID: 2800000, guid: 5edac9a3d8155504088b22e47f7bf9b9, type: 3}

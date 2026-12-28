@@ -68,8 +68,9 @@ namespace PixelSoul.Editor.Setup
                 ("enemies", enemies), ("spriteMaterial", Load<Material>(Materials + "Sprite-Unlit-Default.mat")));
             CameraAndArena(player.transform, tile, enemies);
             var hud = new GameObject("CombatDebugHud").AddComponent<CombatDebugHud>();
+            var hudAssets = AssetDatabase.LoadAssetAtPath<PixelSoul.UI.GameHud.GameHudAssets>(GameHudArtGenerator.AssetPath);
             Set(hud, ("player", player), ("input", player.GetComponent<UnityInputSource>()),
-                ("enemies", enemies));
+                ("enemies", enemies), ("hudAssets", hudAssets));
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException("Failed to save " + ScenePath);
             Debug.Log("[Phase 1B] Built vertical sandbox at " + ScenePath);
