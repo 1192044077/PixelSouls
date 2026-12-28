@@ -168,11 +168,12 @@ namespace PixelSoul.Editor.Setup
             {
                 clips[i].name = spec.state;
                 clips[i].loopTime = spec.loop;
-                clips[i].lockRootRotation = true;
-                clips[i].keepOriginalOrientation = true;
+                bool climb = spec.state is "Climb" or "ClimbTop";
+                clips[i].lockRootRotation = !climb;
+                clips[i].keepOriginalOrientation = !climb;
                 // The motor supplies the vertical arc. Discard authored root lift on jumps.
-                clips[i].lockRootHeightY = spec.state != "Jump" && spec.state != "Plunge";
-                clips[i].keepOriginalPositionY = true;
+                clips[i].lockRootHeightY = !climb && spec.state != "Jump" && spec.state != "Plunge";
+                clips[i].keepOriginalPositionY = !climb;
                 if (spec.state == "CrouchWalk") clips[i].heightFromFeet = false;
                 // CRITICAL: Keep XZ unlocked so Unity extracts Mixamo root displacement into root motion,
                 // which Animator.applyRootMotion = false discards — keeping the character centered in RigCamera!
@@ -297,6 +298,8 @@ namespace PixelSoul.Editor.Setup
             }
             if (crouchIdleClip != null && walkClip != null && !System.Array.Exists(m.clips, c => c.state == "CrouchWalk"))
                 EnsureCrouchWalkBlendState(ctrl, sm, crouchIdleClip, walkClip, m.clips.Length);
+            if (m.baseControllerPath == Default.baseControllerPath)
+                BindClimbStates(sm, overrides);
             EditorUtility.SetDirty(sm);
             EditorUtility.SetDirty(ctrl);
 

@@ -14,6 +14,13 @@ namespace PixelSoul.Gameplay.Combat
     {
         private readonly StateMachine<PlayerCombatStateBase> _machine = new();
         private readonly LocomotionState _locomotion;
+        public bool StartClimb(ClimbState climb)
+        {
+            if (CurrentState != _locomotion || !Motion.IsGrounded || Health.IsDead) return false;
+            if (Motion.SetFacing(1)) OnFacingChanged?.Invoke(1);
+            _machine.ChangeState(climb);
+            return true;
+        }
         private readonly AttackState _attack;
         private readonly AirAttackState _airAttack;
         private readonly PlungeAttackState _plunge;
@@ -343,6 +350,7 @@ namespace PixelSoul.Gameplay.Combat
                 result = DamageResult.Parried(Config.ParryHitstopDuration);
             }
             else result = ResolveHit(in payload, guarded);
+            if (CurrentState is ClimbState) ReturnToLocomotion();
             OnDamaged?.Invoke(result);
             return result;
         }

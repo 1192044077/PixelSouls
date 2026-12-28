@@ -42,8 +42,10 @@ namespace PixelSoul.Gameplay.Input
                 if (x == 0f) x = pad.leftStick.ReadUnprocessedValue().x;
             }
 
+            float y = (keys?.wKey.isPressed == true ? 1f : 0f) - (keys?.sKey.isPressed == true ? 1f : 0f);
+            if (y == 0 && pad != null) y = pad.leftStick.ReadValue().y;
             return _resolver.Resolve(new RawCombatInputState(
-                moveX: x,
+                moveX: x, climbAxis: y,
                 shiftHeld: keys?.leftShiftKey.isPressed == true || keys?.rightShiftKey.isPressed == true,
                 mouseLeftPressed: mouse?.leftButton.wasPressedThisFrame == true,
                 mouseRightHeld: mouse?.rightButton.isPressed == true,

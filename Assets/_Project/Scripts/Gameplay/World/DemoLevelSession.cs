@@ -15,7 +15,9 @@ namespace PixelSoul.Gameplay.World
         public Vector2 RespawnPosition { get; private set; }
         public bool BossEncounterActive { get; private set; }
         public bool BossDefeated { get; private set; }
-        public bool ShortcutUnlocked { get; private set; }
+        private readonly HashSet<string> _shortcuts = new(StringComparer.Ordinal);
+        public bool ShortcutUnlocked => _shortcuts.Count > 0;
+        public bool IsOpen(string id) => _shortcuts.Contains(id);
 
         public DemoLevelSession(string initialCheckpointId, Vector2 initialSpawn)
         {
@@ -34,12 +36,8 @@ namespace PixelSoul.Gameplay.World
             return firstLit;
         }
 
-        public bool MarkShortcutUnlocked()
-        {
-            if (ShortcutUnlocked) return false;
-            ShortcutUnlocked = true;
-            return true;
-        }
+        public bool MarkShortcutUnlocked(string id = "CourtShortcut")
+            => !string.IsNullOrWhiteSpace(id) && _shortcuts.Add(id);
 
         public bool TryEnterBossArena()
         {
@@ -70,7 +68,7 @@ namespace PixelSoul.Gameplay.World
             RespawnPosition = initialSpawn;
             BossEncounterActive = false;
             BossDefeated = false;
-            ShortcutUnlocked = false;
+            _shortcuts.Clear();
         }
     }
 }

@@ -197,16 +197,17 @@ namespace PixelSoul.Editor.Setup
             }
         }
 
+        // Clustered dark moss/ivy vine (2px clusters, avoiding high-contrast 1px bright speckles that shimmer).
         private void Ivy(int x,int y,int length)
         {
             for(int j=0;j<length;j++)
             {
-                x+=R(3)-1;
-                Dot(x,y-j,13);
-                if(j%4!=0) continue;
-                int dx=R(2)==1?1:-1;
-                Beam(x,y-j,x+dx*3,y-j-3,2,38);
-                Dot(x+dx*2,y-j-1,36);
+                if (j % 3 == 0) x += R(3) - 1;
+                Box(x, y - j, 2, 1, 14);
+                if (j % 4 != 0) continue;
+                int dx = ((j / 4) & 1) == 0 ? 1 : -1;
+                Box(x + dx, y - j - 2, 3, 2, 38);
+                if ((j % 8) == 0) Box(x + dx, y - j - 1, 2, 1, 37);
             }
         }
 
@@ -232,7 +233,16 @@ namespace PixelSoul.Editor.Setup
             int joint=9+variant*13;
             Box(joint,59,2,5,12);
             for(int i=0;i<19;i++) Box(R(64),57+R(6),R(5),1,17);
-            if(variant==1) for(int i=0;i<4;i++) Ivy(9+R(21),55,3+R(23));
+            if(variant==1)
+            {
+                for(int i=0;i<2;i++)
+                {
+                    int mx = 10 + i * 26 + R(6);
+                    Box(mx, 56, 8, 4, 38);
+                    Box(mx + 1, 58, 5, 2, 37);
+                    Box(mx + 2, 52, 4, 4, 38);
+                }
+            }
         }
 
         private void Bridge(int w)

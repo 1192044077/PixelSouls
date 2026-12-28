@@ -8,7 +8,7 @@ using static PixelSoul.Gameplay.Combat.CombatMath;
 
 namespace PixelSoul.Gameplay.Combat
 {
-    public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7, AirAttack = 8, SwapWeapon = 9, Execute = 10 }
+    public enum CombatStateId { Locomotion = 0, Attack = 1, Roll = 2, GuardParry = 3, Heal = 4, Stagger = 5, Dead = 6, PlungeAttack = 7, AirAttack = 8, SwapWeapon = 9, Execute = 10, Climb = 11 }
     public enum StaggerReason { PoiseBreak = 0, GuardBreak = 1, Parried = 2, Flinch = 4 }
     public enum WeaponSlot { Primary = 0, Secondary = 1 }
 

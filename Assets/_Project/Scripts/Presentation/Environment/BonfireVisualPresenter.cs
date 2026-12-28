@@ -12,8 +12,8 @@ namespace PixelSoul.Presentation.Environment
         [SerializeField] private BonfireCheckpointInteractable checkpoint = null;
         [SerializeField] private GameObject litFlameRoot = null;
         [SerializeField] private Light2D soulLight = null;
-        [SerializeField] private float unlitIntensity = 0.08f;
-        [SerializeField] private float litIntensity = 0.55f;
+        [SerializeField] private float unlitIntensity = 0f;
+        [SerializeField] private float litIntensity = 3.0f;
 
         private void OnEnable()
         {

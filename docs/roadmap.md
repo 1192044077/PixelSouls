@@ -68,7 +68,7 @@ flowchart LR
 
 ## Phase 1C · 战斗打磨与可玩 Demo
 
-先在两个 Sandbox 验证单场对决，再串成约 3～5 分钟的废墟关卡。逐批确认实施范围，帧表、候选机制与回归步骤见[战斗优化与 Demo 验收手册](specs/phase1c_combat_design.md)。
+先在两个 Sandbox 验证单场对决，再串成约 3～5 分钟的废墟关卡。逐批确认实施范围，战斗数值见[战斗规格](specs/combat_spec.md)，当前连续地图路线见[灰烬要塞连续地图](specs/phase1c_keep.md)。
 
 | 批次 | 重点 | 验收门槛 |
 |---|---|---|

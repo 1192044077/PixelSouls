@@ -81,6 +81,7 @@ namespace PixelSoul.Presentation.PixelRig
             _slot.Stepper.ResetTiming();
             quadController.ClearFlash();
             _slot.Equiper.SetOffhandSuppressed(!_oneHanded || !_offhandVisible);
+            if (_slot.Equiper.CurrentWeaponObject) _slot.Equiper.CurrentWeaponObject.SetActive(true);
             _lastState = string.Empty;
             _broken = _groundSneak = _plunging = _plungeLanding = false;
             _airSpeed = _riseRemaining = _breakRemaining = _healRecovery = 0f;
@@ -108,6 +109,8 @@ namespace PixelSoul.Presentation.PixelRig
             _broken = _deflected || req == "Stagger_Break";
             _breakRemaining = targetDurationSeconds;
             _riseRemaining = req == "GetUp" ? targetDurationSeconds : 0f;
+            if (IsClimb(req) != IsClimb(_lastState) && _slot.Equiper.CurrentWeaponObject)
+                _slot.Equiper.CurrentWeaponObject.SetActive(!IsClimb(req));
             if (HidesShield(req) != HidesShield(_lastState))
                 _slot.Equiper.SetOffhandSuppressed(HidesShield(req) || !_oneHanded || !_offhandVisible);
             _groundSneak = req is "CrouchWalk" or "CrouchIdle" ||
@@ -267,7 +270,7 @@ namespace PixelSoul.Presentation.PixelRig
             _slot.Stepper.ForceRefresh();
         }
 
-        private static bool HidesShield(string state) => state is "Stagger_Parried" or "Roll" or "Heal" or "Plunge" or "PlungeWindup" or "PlungeFall" or "PlungeLand" or "Execute" or "Stagger_Break" or "Executed" or "GetUp";
+        private static bool HidesShield(string state) => IsClimb(state) || state is "Stagger_Parried" or "Roll" or "Heal" or "Plunge" or "PlungeWindup" or "PlungeFall" or "PlungeLand" or "Execute" or "Stagger_Break" or "Executed" or "GetUp";
 
         public void EquipWeaponVisual(WeaponDataSO weapon)
         {
@@ -313,7 +316,7 @@ namespace PixelSoul.Presentation.PixelRig
                 _groundSneak = state.IsName("CrouchWalk") || state.IsName("CrouchIdle");
             }
             var position = _cameraRest;
-            if ((_knight || _groundSneak || _broken || _lastState == "Execute" || (_plungeLanding && _oneHanded)) && _leftToe && _rightToe && _leftFoot && _rightFoot)
+            if ((IsClimb(_lastState) || _knight || _groundSneak || _broken || _lastState == "Execute" || (_plungeLanding && _oneHanded)) && _leftToe && _rightToe && _leftFoot && _rightFoot)
             {
                 const float ppu = PixelConstants.PixelsPerUnit;
                 float toes = Mathf.Min(_leftToe.position.y, _rightToe.position.y) - 2f / ppu;
@@ -357,8 +360,21 @@ namespace PixelSoul.Presentation.PixelRig
             grip.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(grip.up, target), weight) * grip.rotation;
         }
 
+        private static bool IsClimb(string state) => state is "Climb" or "ClimbTop";
+        private PixelSoul.Gameplay.Combat.PlayerCombatController _climber;
+
         private void AdvancePose(float dt)
         {
+            if (_lastState is "Climb" or "ClimbTop")
+            {
+                if (!_climber) _climber = GetComponent<PixelSoul.Gameplay.Combat.PlayerCombatController>();
+                if (_climber)
+                {
+                    _slot.Animator.speed = 0;
+                    _slot.Animator.Play(_lastState, 0, _climber.ClimbPhase);
+                    return;
+                }
+            }
             if (_knight) SampleKnight();
             if (_broken && dt > 0f)
             {

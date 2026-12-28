@@ -12,8 +12,10 @@
 | 总体架构、asmdef 分层、目录与场景流 | `docs/architecture/overview.md` |
 | 战斗/表现/迷雾搜打撤/黑市/存档设计 | `docs/architecture/subsystems.md` |
 | ScriptableObject 与核心接口契约 | `docs/architecture/data_schemas.md` |
-| Phase 1A 平地战斗数值、接口与美术清单 | `docs/specs/phase1a_combat.md` |
-| 3D→2D 像素管线、URP 双渲染器与脚本 | `docs/specs/pixel_pipeline.md` |
+| 当前开发交接与避坑 | `docs/handoff.md` |
+| 连续地图路线与验收（`Demo_RuinKeep`） | `docs/specs/phase1c_keep.md` |
+| 战斗键位、双武器帧表与敌人数值 | `docs/specs/combat_spec.md` |
+| 3D→2D 像素管线与 URP 双渲染器 | `docs/specs/pixel_pipeline.md` |
 | 调色板用法、导入参数与 39 色 HEX | `docs/specs/palette_waldgeist.md` |
 
 ## 2. 视觉与像素硬约束
@@ -39,6 +41,7 @@
 - **先确认再动手**：进入新开发阶段、修改代码/场景/包依赖或工程配置前，必须先汇报方案与改动清单并获用户明确同意；未经确认只做只读排查、规划与讨论。
 - **目录归属**：游戏自有脚本、数据、场景、预制体、Shader 统一归入 `Assets/_Project/`；命名空间统一 `PixelSoul.<Assembly>`。
 - **组件粒度**：优先组合小职责组件（单文件建议 `≤350` 行），禁止堆砌 God `PlayerController`。
+- **查重与文件大小守卫**：写新函数或业务规则前先搜项目内是否已有现成实现，避免规则多处重复；若提交被 `.git/hooks/pre-commit` 体积钩子拒绝，按报错拆分文件后再提交。
 - **增量演进**：黑市/营地按 GDD 三阶段增量累加，保持底层 `PricingEngine` 与 `MarketService` 稳定，不推倒重写。
 - **验证要求**：修改纯逻辑规则（负重翻滚、精力、撤离结算、黑市定价、存档）须补充或更新 `PixelSoul.Tests.EditMode` 单测并确保编译零报错。
 - **验收提交**：每项任务或阶段在编译、单测及用户验收通过后，必须执行一次清晰的 Git 提交（包含对应 `.meta` 文件，确保工作区干净）。

@@ -13,7 +13,7 @@ namespace PixelSoul.Gameplay.Combat
     [RequireComponent(typeof(PlayerEquipment), typeof(ActorMotor2D), typeof(CapsuleCollider2D))]
     [RequireComponent(typeof(HealthComponent), typeof(StaminaComponent), typeof(PoiseComponent))]
     [RequireComponent(typeof(Rigidbody2D))]
-    public sealed class PlayerCombatController : MonoBehaviour, IDamageable, IParryReactionTarget,
+    public sealed partial class PlayerCombatController : MonoBehaviour, IDamageable, IParryReactionTarget,
         ICombatEventSource, IRollPassThroughHandler, IInteractionHandler, IExecutionProvider
     {
         [SerializeField] private CombatActorConfigSO actorConfig = null;
@@ -192,8 +192,15 @@ namespace PixelSoul.Gameplay.Combat
             if (!enableVerticalPhysics) { motor.StepFixed(dt); _brain.StepFixed(dt); return; }
             if (_dropThroughTimer > 0f && !motion.IsFrozenByHitstop && (_dropThroughTimer -= dt) <= 0f)
                 RestorePlatforms();
+            if (CurrentStateId == CombatStateId.Climb)
+            {
+                _brain.StepFixed(dt);
+                _body.velocity = Vector2.zero;
+                return;
+            }
             ProbeGround();
             _brain.StepFixed(dt);
+            if (CurrentStateId == CombatStateId.Climb) { _body.velocity = Vector2.zero; return; }
             float movingDt = motor.StepFixedVertical(dt, motion.CurrentVelocityY);
             if (!motion.IsGrounded && movingDt > 0f && motion.CurrentVelocityY < 0f)
             {
@@ -288,6 +295,11 @@ namespace PixelSoul.Gameplay.Combat
         private InteractionContext Context => new(this, _body.position, FacingSign);
         private IInteractable RefreshActiveInteractable()
         {
+            if (CurrentStateId == CombatStateId.Climb)
+            {
+                CurrentInteractPrompt = string.Empty;
+                return null;
+            }
             if (IsGrounded && (CurrentStateId == CombatStateId.Locomotion || CurrentStateId == CombatStateId.GuardParry) &&
                 TryFindExecutionTarget(out _))
             {

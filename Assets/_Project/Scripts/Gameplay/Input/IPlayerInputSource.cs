@@ -72,6 +72,7 @@ namespace PixelSoul.Gameplay.Input
         public readonly bool GamepadAPressed;
         public readonly bool GamepadDownHeld;
         public readonly bool GamepadInteractPressed;
+        public readonly float ClimbAxis;
 
         public RawCombatInputState(
             float moveX = 0f,
@@ -92,7 +93,7 @@ namespace PixelSoul.Gameplay.Input
             bool ePressed = false,
             bool gamepadAPressed = false,
             bool gamepadDownHeld = false,
-            bool gamepadInteractPressed = false)
+            bool gamepadInteractPressed = false, float climbAxis = 0f)
         {
             MoveX = moveX;
             ShiftHeld = shiftHeld;
@@ -113,6 +114,7 @@ namespace PixelSoul.Gameplay.Input
             GamepadAPressed = gamepadAPressed;
             GamepadDownHeld = gamepadDownHeld;
             GamepadInteractPressed = gamepadInteractPressed;
+            ClimbAxis = climbAxis;
         }
     }
 
@@ -132,7 +134,7 @@ namespace PixelSoul.Gameplay.Input
 
             bool heavy = rtPressed || (raw.ShiftHeld && raw.MouseLeftPressed);
             return new PlayerInputSnapshot(
-                move: new Vector2(x, 0f),
+                move: new Vector2(x, raw.ClimbAxis),
                 guardHeld: raw.MouseRightHeld || raw.GamepadLBHeld,
                 crouchHeld: raw.SHeld || raw.GamepadDownHeld,
                 lightAttackPressed: !heavy && (raw.MouseLeftPressed || raw.GamepadRBPressed),

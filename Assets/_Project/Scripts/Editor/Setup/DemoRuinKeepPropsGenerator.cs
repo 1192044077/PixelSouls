@@ -10,7 +10,7 @@ namespace PixelSoul.Editor.Setup
     /// <summary>
     /// 生成 Demo_RuinKeep 专用 Waldgeist 39 色像素场景道具（魂火篝火、魂火苗、Boss 雾门）。
     /// </summary>
-    public static class DemoRuinKeepPropsGenerator
+    public static partial class DemoRuinKeepPropsGenerator
     {
         public const string ArtRoot = DungeonArtImporter.Art;
 
@@ -21,8 +21,10 @@ namespace PixelSoul.Editor.Setup
             SavePattern("BonfireBase.png", BonfireBasePattern(), palette, new Vector2(0.5f, 0f));
             SavePattern("BonfireSoulFlame.png", BonfireFlamePattern(), palette, new Vector2(0.5f, 0f));
             SaveFogGate("BossFogGate.png");
+            ClimbArt();
+            new DungeonArtImporter().KeepBackdrop();
             AssetDatabase.Refresh();
-            foreach (string name in new[] { "BonfireBase.png", "BonfireSoulFlame.png", "BossFogGate.png" })
+            foreach (string name in new[] { "BonfireBase.png", "BonfireSoulFlame.png", "BossFogGate.png", "ChainGrate.png", "ChainAnchor.png", "ForgedChain.png", "BoundChain.png" })
                 ConfigureSprite(ArtRoot + name, new Vector2(0.5f, 0f));
         }
 

@@ -31,8 +31,9 @@ namespace PixelSoul.Gameplay.World
         [SerializeField] private EnemyCombatController[] fieldEnemies = Array.Empty<EnemyCombatController>();
         [SerializeField] private EnemyCombatController arenaBoss = null;
         [SerializeField] private BonfireCheckpointInteractable[] bonfires = Array.Empty<BonfireCheckpointInteractable>();
-        [SerializeField] private StairPortalInteractable[] shortcuts = Array.Empty<StairPortalInteractable>();
+        [SerializeField] private ClimbRoute[] shortcuts = Array.Empty<ClimbRoute>();
         [SerializeField] private BossArenaGateInteractable bossGate = null;
+        [SerializeField] private KeepPortcullis portcullis = null;
         [SerializeField] private Vector2 exploreBoundsX = new(-7f, 30.5f);
         [SerializeField] private Vector2 exploreBoundsY = new(2.25f, 7.25f);
         [SerializeField] private float exploreOffsetY = 2.25f;
@@ -75,9 +76,9 @@ namespace PixelSoul.Gameplay.World
                 foreach (var s in shortcuts)
                 {
                     if (!s) continue;
-                    s.OnUnlocked += HandleShortcutUnlocked;
-                    s.OnLockedAttempt += HandleShortcutLocked;
+                    s.Opened += HandleShortcutUnlocked;
                 }
+            if (portcullis) portcullis.Opened += HandleGateOpened;
             if (bossGate) bossGate.OnTraversed += HandleBossGateTraversed;
         }
 
@@ -89,9 +90,9 @@ namespace PixelSoul.Gameplay.World
                 foreach (var s in shortcuts)
                 {
                     if (!s) continue;
-                    s.OnUnlocked -= HandleShortcutUnlocked;
-                    s.OnLockedAttempt -= HandleShortcutLocked;
+                    s.Opened -= HandleShortcutUnlocked;
                 }
+            if (portcullis) portcullis.Opened -= HandleGateOpened;
             if (bossGate) bossGate.OnTraversed -= HandleBossGateTraversed;
         }
 
@@ -104,6 +105,7 @@ namespace PixelSoul.Gameplay.World
 
         private void Update()
         {
+            UpdateEncounters();
             if (arenaBoss && _session != null && _session.BossEncounterActive && arenaBoss.Health.IsDead)
             {
                 _session.MarkBossDefeated();
@@ -117,17 +119,21 @@ namespace PixelSoul.Gameplay.World
             _session.ActivateCheckpoint(bonfire.CheckpointId, bonfire.RespawnPosition);
             if (player) player.ResetForSandbox(player.FacingSign);
             ResetFieldEnemies();
+            EmitExploreCamera();
             OnBannerRequested?.Invoke(firstLit ? "魂 火 已 点 亮" : "于 魂 火 休 整", 2);
         }
 
-        private void HandleShortcutUnlocked()
+        private void HandleGateOpened()
         {
-            _session.MarkShortcutUnlocked();
-            OnBannerRequested?.Invoke("捷 径 已 开 启", 0);
+            _session.MarkShortcutUnlocked("courtyard");
+            OnBannerRequested?.Invoke("铁 闸 已 开 启", 0);
         }
 
-        private void HandleShortcutLocked()
-            => OnBannerRequested?.Invoke("捷 径 从 上 层 锁 住", 1);
+        private void HandleShortcutUnlocked(string id)
+        {
+            _session.MarkShortcutUnlocked(id);
+            OnBannerRequested?.Invoke("捷 径 已 开 启", 0);
+        }
 
         private void HandleBossGateTraversed(BossArenaGateInteractable gate)
         {
@@ -166,7 +172,8 @@ namespace PixelSoul.Gameplay.World
             if (bonfires != null)
                 foreach (var b in bonfires) if (b) b.ResetToInitial();
             if (shortcuts != null)
-                foreach (var s in shortcuts) if (s) s.ResetLockState();
+                foreach (var s in shortcuts) if (s) s.ResetRoute();
+            if (portcullis) portcullis.ResetGate();
             if (player)
             {
                 player.TeleportTo(_initialSpawn);
@@ -184,8 +191,20 @@ namespace PixelSoul.Gameplay.World
                 if (fieldEnemies[i]) fieldEnemies[i].ResetForSandbox(_fieldSpawns[i], fieldEnemies[i].InitialFacingSign);
         }
 
+        private void UpdateEncounters()
+        {
+            if (!player) return;
+            foreach (var enemy in fieldEnemies)
+                if (enemy) enemy.SetEncounterActive(!IsBossEncounterActive &&
+                    Mathf.Abs(player.transform.position.y - enemy.transform.position.y) < 2.9f);
+        }
+
         private void EmitExploreCamera()
-            => OnCameraZoneChanged?.Invoke(new CameraZoneSettings(
-                false, exploreBoundsX.x, exploreBoundsX.y, exploreBoundsY.x, exploreBoundsY.y, exploreOffsetY, true));
+        {
+            UpdateEncounters();
+            OnCameraZoneChanged?.Invoke(new CameraZoneSettings(false, exploreBoundsX.x,
+                _session.BossDefeated ? bossArenaCenterX : exploreBoundsX.y,
+                exploreBoundsY.x, exploreBoundsY.y, exploreOffsetY, true));
+        }
     }
 }
