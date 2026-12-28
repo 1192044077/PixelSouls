@@ -205,6 +205,14 @@ namespace PixelSoul.UI.GameHud
             if (rawPrompt.IndexOf("EXECUTE", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 rawPrompt.Contains("处决"))
                 return key + " 处决";
+            if (rawPrompt.IndexOf("Light Bonfire", StringComparison.OrdinalIgnoreCase) >= 0)
+                return key + " 点亮魂火";
+            if (rawPrompt.IndexOf("Rest at Bonfire", StringComparison.OrdinalIgnoreCase) >= 0)
+                return key + " 于魂火休整";
+            if (rawPrompt.IndexOf("Traverse Fog", StringComparison.OrdinalIgnoreCase) >= 0)
+                return key + " 穿过雾门";
+            if (rawPrompt.IndexOf("Locked Shortcut", StringComparison.OrdinalIgnoreCase) >= 0)
+                return key + " 捷径从上层锁住";
             if (rawPrompt.IndexOf("Stair", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 rawPrompt.Contains("楼梯"))
                 return key + " 上下楼梯";

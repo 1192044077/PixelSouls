@@ -8,8 +8,8 @@
 ## 1. Current Verified Baseline
 
 - **Engine**: Tuanjie `1.11.2` (Unity `2022.3.62t19`) + URP `14.2.0-t1` (`Universal 2D`).
-- **Verified Code Baseline**: Phase 1C-6C on `master` (check `git rev-parse --short HEAD` before starting a batch).
-- **Verified Quality Gate**: **`264 / 264` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
+- **Verified Code Baseline**: Phase 1C-6D on `master` (check `git rev-parse --short HEAD` before starting a batch).
+- **Verified Quality Gate**: **`268 / 268` EditMode tests PASSED**, **0 Console Errors / 0 Warnings**, **`AC_Hero_StraightSword` `25` states / `25` clips** (`AOC_Hero_Greatsword` `25` overrides) verified in Tuanjie Editor RAM and Play Mode.
 - **Completed Milestones**:
   - **M0**: Full layered `asmdef` architecture (`Core → Data → Gameplay → Presentation | UI → App`), `AGENTS.md`, GDD/Architecture/Specs docs.
   - **Phase 1A (`ca63326`)**: 12 FPS deterministic C# combat FSM, Straight Sword + Greatsword dual-weapon loadouts, decoupled off-hand Wooden Shield (blocks with shield if equipped, weapon-blocks if unequipped), Ruin Sentinel AI, `RigStudioPool`, `Sandbox_Combat.scene`, and codified 3D→2D art pipeline skill (`.agents/skills/pixelsoul-3d-art-pipeline/SKILL.md`).
@@ -107,8 +107,21 @@
   - **F5** toggles the debug telemetry overlay (default OFF); **F1–F4** remain active at all times.
 - **264 / 264 EditMode tests passed** (including pixel-by-pixel Waldgeist 39-color verification across all 8 HUD PNGs), 0 Console errors / 0 warnings, live Play Mode screenshots verified in `Sandbox_Dungeon` and `Sandbox_CinderKnight`.
 
+### Phase 1C-6D playable demo level `Demo_RuinKeep.scene` (accepted)
+
+- Baseline `8963b01`. Built the complete 3–5 minute playable vertical-slice level at `Assets/_Project/Scenes/Demo_RuinKeep.scene` via `PixelSoul/Phase 1C/Build Demo Ruin Keep`, reusing all Waldgeist 39-color dungeon art, 5 verified enemy archetypes, and the formal pixel HUD.
+- **Route & Encounters**:
+  - **Entry (`x = -12 .. 4`)**: Lit Entry Soul-Fire Bonfire (`x = -9.5`, `[E] 于魂火休整`) → back-turned Hollow Guard #1 (`x = 1.5`, safe outside 7.5u aggro from spawn; crouch-stealth backstab or duel).
+  - **Courtyard & One-Way Bridges (`x = 4 .. 28`)**: West Stairs (`x = 8.8`) + two low one-way wooden bridges (`x = 12.8 / 20.2`, `y = 1.35`, jumpable at 0%/50%/100% bag load) + Hollow Guard #2 (`x = 14.5`) + Keep Archer (`x = 22.0`).
+  - **Upper Gallery (`y = 5.0, x = 8 .. 28`)**: Ash Duelist (`x = 15.5`) + Iron Warden (`x = 23.0`) guarding the East Shortcut Upper Stairs (`x = 26.5`, unlocks `Stair_East_Lower` on use; lower side displays `[E] 捷径从上层锁住` until opened).
+  - **Pre-Boss Chamber (`x = 28 .. 37.5`)**: Unlit Pre-Boss Bonfire (`x = 31.5`, `[E] 点亮魂火` sets checkpoint respawn + refills HP/SP/3 flasks) + Soul-Fire Boss Fog Gate (`x = 36.2`, `[E] 穿过雾门`).
+  - **Ash Hall Boss Arena (`x = 38 .. 54`, strictly flat)**: Traversing the Fog Gate seals the gate, locks `PixelCameraFollow2D` cleanly to `(46.0, 1.75)` via `DemoCameraZoneBridge`, wakes dormant Cinder Knight (`x = 50.0`), and reveals the bottom Boss bar. Death (`F1`) respawns at the latest lit bonfire while preserving shortcuts and resetting the boss/fog gate cleanly; defeating Cinder Knight lifts the fog gate and shows `灰 烬 熄 灭` (`F1` restarts the full run).
+- **268 / 268 EditMode tests passed** (`DemoLevelTests.cs` covers checkpoint/respawn/shortcut/fog-gate session state, one-way stair unlocking, device-aware prompts, and pixel-by-pixel Waldgeist 39-color compliance of `BonfireBase`, `BonfireSoulFlame`, and `BossFogGate`), 0 Console errors / 0 warnings.
+- Next planned batch after acceptance is **Phase 1C-6E: Final Polish, Main Menu & Windows Build**.
+
 ## 2. Playable Scenes & Controls (Scheme A)
 
+- **Playable Demo Level (Vertical Slice)**: `Assets/_Project/Scenes/Demo_RuinKeep.scene`
 - **Flat Combat Sandbox**: `Assets/_Project/Scenes/Sandbox_Combat.scene`
 - **Vertical & Stealth Sandbox**: `Assets/_Project/Scenes/Sandbox_Vertical.scene`
 - **Playable Dungeon Slice**: `Assets/_Project/Scenes/Sandbox_Dungeon.scene` (Hollow Guard, Keep Archer, Ash Duelist, Iron Warden, Waldgeist tilemaps & 2D lighting)

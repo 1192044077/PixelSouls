@@ -46,6 +46,28 @@ namespace PixelSoul.Presentation.Cameras
             if (teleportSource) teleportSource.OnTeleported -= SnapToTarget;
         }
 
+        public void SetBounds(float newMinX, float newMaxX, float newMinY, float newMaxY,
+            float newOffsetY, bool newFollowY, bool snapImmediately = true)
+        {
+            minX = newMinX;
+            maxX = newMaxX;
+            minY = newMinY;
+            maxY = newMaxY;
+            offsetY = newOffsetY;
+            followY = newFollowY;
+            _velocity = _velocityY = 0f;
+            if (snapImmediately)
+            {
+                _kick = 0;
+                _x = target ? Mathf.Clamp(target.position.x, minX, maxX) : minX;
+                _y = followY && target ? Mathf.Clamp(target.position.y + offsetY, minY, maxY) : minY;
+                var pos = transform.position;
+                pos.y = Mathf.Round(_y * PixelConstants.PixelsPerUnit) / PixelConstants.PixelsPerUnit;
+                transform.position = pos;
+                ApplyPosition();
+            }
+        }
+
         private void SnapToTarget(Vector2 position)
         {
             _kick = 0;

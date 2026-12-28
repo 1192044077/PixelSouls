@@ -66,11 +66,12 @@ namespace PixelSoul.UI.GameHud
             DrawEquipmentSlots(player, isUsingGamepad);
 
             DrawWorldEnemyBars(enemies, state, scale, offsetX, offsetY, out EnemyCombatController boss);
-            if (boss != null && (!boss.Health.IsDead || state.EndScreenAlpha < 0.95f))
+            bool showBossBar = boss != null && boss.IsEncounterActive && (!boss.Health.IsDead || state.EndScreenAlpha < 0.95f);
+            if (showBossBar)
                 DrawBossBar(boss, state);
 
             if (!string.IsNullOrEmpty(player.CurrentInteractPrompt) && state.EndScreen == EndScreenKind.None)
-                DrawInteractPrompt(GameHudStateModel.FormatInteractPrompt(player.CurrentInteractPrompt, isUsingGamepad), boss != null);
+                DrawInteractPrompt(GameHudStateModel.FormatInteractPrompt(player.CurrentInteractPrompt, isUsingGamepad), showBossBar);
 
             if (state.BannerRemaining > 0f && !string.IsNullOrEmpty(state.BannerText))
                 DrawCombatBanner(state.BannerText, state.BannerAccent);
@@ -238,7 +239,7 @@ namespace PixelSoul.UI.GameHud
 
         private void DrawInteractPrompt(string text, bool hasBossBar)
         {
-            int w = 136, h = 24;
+            int w = text.Length > 7 ? 172 : 136, h = 24;
             int x = (PixelConstants.VirtualWidth - w) / 2;
             int y = hasBossBar ? 430 : 464;
             DrawFrame(x, y, w, h, goldTrim: true);

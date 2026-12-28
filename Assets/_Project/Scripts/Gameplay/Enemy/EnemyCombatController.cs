@@ -22,7 +22,10 @@ namespace PixelSoul.Gameplay.Enemy
         [SerializeField, Min(0f)] private float recoverDuration = .45f;
         [SerializeField, Min(0f)] private float attackCooldown = .45f;
         [SerializeField] private int initialFacingSign = -1;
+        [SerializeField] private bool startsDormant = false;
         public int InitialFacingSign => initialFacingSign < 0 ? -1 : 1;
+        public bool StartsDormant => startsDormant;
+        public bool IsEncounterActive { get; private set; } = true;
         private IDamageable _targetActor;
         private EnemyCombatBrain _brain;
         private ActorMotor2D _motor;
@@ -70,6 +73,7 @@ namespace PixelSoul.Gameplay.Enemy
         private void Awake()
         {
             _homeX = transform.position.x;
+            IsEncounterActive = !startsDormant;
             _motor = GetComponent<ActorMotor2D>();
             _body = GetComponent<Rigidbody2D>();
             _capsule = GetComponent<CapsuleCollider2D>();
@@ -163,7 +167,7 @@ namespace PixelSoul.Gameplay.Enemy
             float dx = target ? target.position.x - _body.position.x : 0f;
             float dy = target ? target.position.y - _body.position.y : 0f;
             float homeDx = _homeX - _body.position.x;
-            _poise.Tick(_brain.StepFixed(Time.fixedDeltaTime, dx, TargetAlive(), dy, homeDx, TargetCrouching()));
+            _poise.Tick(_brain.StepFixed(Time.fixedDeltaTime, dx, IsEncounterActive && TargetAlive(), dy, homeDx, TargetCrouching()));
         }
 
         private void SpawnProjectile(EnemyProjectileSpawnRequest req)
@@ -210,10 +214,13 @@ namespace PixelSoul.Gameplay.Enemy
 
         public event Action OnSandboxReset;
 
+        public void SetEncounterActive(bool active) => IsEncounterActive = active;
+
         public void ResetForSandbox(Vector3 spawnPos, int facingSign)
         {
             ClearProjectiles();
             _homeX = spawnPos.x;
+            IsEncounterActive = !startsDormant;
             transform.position = spawnPos;
             _body.position = spawnPos;
             _motor.ResetMotion(facingSign);

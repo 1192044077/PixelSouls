@@ -3,6 +3,7 @@ using PixelSoul.Core.Combat;
 using PixelSoul.Gameplay.Combat;
 using PixelSoul.Gameplay.Enemy;
 using PixelSoul.Gameplay.Input;
+using PixelSoul.Gameplay.World;
 using PixelSoul.UI.GameHud;
 using PixelSoul.UI.Palette;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace PixelSoul.UI.DebugHud
         [SerializeField] private UnityInputSource input = null;
         [SerializeField] private EnemyCombatController[] enemies = null;
         [SerializeField] private GameHudAssets hudAssets = null;
+        [SerializeField] private DemoLevelCoordinator demoCoordinator = null;
 
         private readonly System.Collections.Generic.Dictionary<string, GUIContent> _labels = new();
         private readonly string[] _digits = { "0","1","2","3","4","5","6","7","8","9" };
@@ -67,6 +69,7 @@ namespace PixelSoul.UI.DebugHud
             player.OnParrySucceeded += Parry;
             player.OnBackstabLanded += Backstab;
             player.OnExecutionStarted += Execution;
+            if (demoCoordinator) demoCoordinator.OnBannerRequested += OnDemoBanner;
         }
 
         private void OnDisable()
@@ -74,7 +77,11 @@ namespace PixelSoul.UI.DebugHud
             player.OnParrySucceeded -= Parry;
             player.OnBackstabLanded -= Backstab;
             player.OnExecutionStarted -= Execution;
+            if (demoCoordinator) demoCoordinator.OnBannerRequested -= OnDemoBanner;
         }
+
+        private void OnDemoBanner(string text, int accent)
+            => _state.ShowBanner(text, 1.35f, (HudBannerAccent)Mathf.Clamp(accent, 0, 2));
 
         private void Parry() => _state.ShowBanner("弹 反 成 功", 0.95f, HudBannerAccent.SoulFire);
         private void Backstab() => _state.ShowBanner("潜 行 背 刺", 0.90f, HudBannerAccent.Blood);
@@ -86,6 +93,13 @@ namespace PixelSoul.UI.DebugHud
 
             if (input.DebugResetPressed)
             {
+                if (demoCoordinator)
+                {
+                    demoCoordinator.RespawnOrRestart();
+                    for (int i = 0; i < _wasPoiseBroken.Length; i++) _wasPoiseBroken[i] = false;
+                    _state.ResetAll(1f, 1f);
+                    return;
+                }
                 player.TeleportTo(_spawn);
                 player.ResetForSandbox(1);
                 for (int i = 0; i < enemies.Length; i++)
