@@ -22,11 +22,13 @@ namespace PixelSoul.Editor.Setup
         public static void ConfigureCinder()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new System.InvalidOperationException();
-            var sweep = CinderStep("Sweep", "Attack_Light_01", 6, 3, 8, 24, 24, 1.8f);
-            var cleave = CinderStep("Cleave", "Attack_Heavy", 12, 3, 11, 36, 39, 2.3f);
-            var open = CinderStep("Stride", "Attack_Light_01", 8, 2, 3, 18, 17, 3.5f);
-            var cut = CinderStep("Return", "Attack_Light_02", 5, 2, 10, 24, 26, 1.6f);
-            var slam = CinderStep("Slam", "Cinder_Slam", 18, 3, 20, 45, 52, 0f);
+            ConfigureKnightClips();
+            var rush = CinderStep("Rush", "Cinder_Rush", 10, 4, 12, 32, 33, 1.5f);
+            var thrust = CinderStep("Thrust", "Cinder_Thrust", 14, 3, 14, 38, 40, 1f);
+            Set(thrust, ("hitboxOffset", new Vector2(.98f,1.234375f)), ("hitboxSize", new Vector2(1.86f,.44f)));
+            var open = CinderStep("Stride", "Cinder_Sweep", 8, 3, 3, 18, 17, 2f);
+            var cut = CinderStep("Return", "Cinder_Return", 5, 3, 4, 20, 22, 2f);
+            var slam = CinderStep("Slam", "Cinder_Slam", 12, 3, 18, 36, 47, 0f);
             Set(slam, ("canBeParried", false), ("hyperArmorStartFrame", 4),
                 ("hitboxOffset", new Vector2(1.07f,.68f)), ("hitboxSize", new Vector2(2.04f,1.36f)),
                 ("hitstopDuration", .12f), ("knockbackImpulse", 4f));
@@ -34,12 +36,42 @@ namespace PixelSoul.Editor.Setup
             if (!File.Exists(path) && !AssetDatabase.CopyAsset(Enemies+"Enemy_HollowGuard.asset", path))
                 throw new IOException(path);
             Set(Required<EnemyConfigSO>(path), ("id", "enemy.cinder_knight"), ("displayName", "灰烬骑士"),
-                ("attackPatterns", new Object[] { sweep, cleave, open, slam }), ("comboOpener", open),
-                ("comboFinisher", cut), ("maxHealth", 420f), ("maxPoise", 100f), ("moveSpeed", 2.6f),
+                ("attackPatterns", new Object[] { rush, thrust, open }), ("comboOpener", open),
+                ("rushAttack", rush), ("thrustAttack", thrust), ("comboMiddle", cut),
+                ("comboFinisher", slam), ("maxHealth", 420f), ("maxPoise", 100f), ("moveSpeed", 1.12f),
                 ("detectRange", 15f), ("crouchFrontDetectRange", 15f), ("crouchBackDetectRange", 15f),
-                ("attackRange", 1.98f), ("preferredSpacing", 1.55f), ("staggerDuration", 1.8f),
+                ("attackRange", 5.8f), ("preferredSpacing", 1.1f), ("staggerDuration", 1.8f),
                 ("parriedStaggerDuration", 1.8f), ("isBossFlatArenaOnly", true), ("antiCheeseMode", 0));
             AssetDatabase.SaveAssets();
+        }
+
+        private const string KnightArt = "Assets/_Project/Art/Models/Enemies/";
+        private const string KnightController = KnightArt + "AOC_CinderKnight.overrideController";
+
+        private static void ConfigureKnightClips()
+        {
+            var manifest = Default;
+            var hero = Required<AnimatorOverrideController>(manifest.overrideControllerPath);
+            var knight = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(KnightController);
+            if (!knight)
+            {
+                knight = new AnimatorOverrideController(hero.runtimeAnimatorController);
+                AssetDatabase.CreateAsset(knight, KnightController);
+            }
+            var pairs = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>>();
+            hero.GetOverrides(pairs);
+            knight.ApplyOverrides(pairs);
+            AnimationClip Source(string state) => LoadClip(manifest.clips.Single(c => c.state == state).overrideFbxPath);
+            knight["Idle"] = Source("Idle");
+            knight["Run"] = Source("Walk");
+            foreach (var (state, name) in new[] { ("Attack_Light_01","Combo"), ("Attack_Light_02","Rush"),
+                         ("Attack_Heavy","Thrust") })
+            {
+                string path = KnightArt+"Cinder"+name+".fbx";
+                ConfigureClipFbx(path, null, new Clip { state = state, ownAvatar = true });
+                knight[state] = LoadClip(path);
+            }
+            EditorUtility.SetDirty(knight);
         }
 
         private static AttackStepSO CinderStep(string label, string state, int windup, int active,
@@ -113,7 +145,7 @@ namespace PixelSoul.Editor.Setup
                 ("initialFacingSign", -1), ("recoverDuration", .25f), ("attackCooldown", .25f));
             Set(actor.GetComponent<Rig3DPixelPresenter>(), ("rigPrefab", Required<GameObject>(Prefabs+Knight+".prefab")),
                 ("initialWeaponPrefab", Required<GameObject>(Prefabs+"CinderBlade.prefab")),
-                ("initialOverride", Required<AnimatorOverrideController>(Default.overrideControllerPath)),
+                ("initialOverride", Required<AnimatorOverrideController>(KnightController)),
                 ("initialShieldPrefab", null));
             Set(hud, ("enemies", new Object[] { boss }));
             Set(camera.GetComponent<PixelCameraFollow2D>(), ("minX", 0f), ("maxX", 0f), ("followY", false),

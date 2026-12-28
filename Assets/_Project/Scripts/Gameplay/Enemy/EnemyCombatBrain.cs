@@ -44,7 +44,8 @@ namespace PixelSoul.Gameplay.Enemy
     {
         private readonly IHitboxScanner _scanner;
         private readonly List<DamageResult> _results = new(16);
-        private readonly AttackStepSpec _comboOpener, _comboFinisher;
+        private readonly AttackStepSpec _comboOpener, _comboMiddle, _comboFinisher, _rush, _thrust;
+        private AttackStepSpec _lastOpening;
         private readonly List<AttackStepSpec> _patterns = new();
         private readonly float _speed, _detect, _range, _spacing, _damage, _poiseDamage;
         private readonly float _stagger, _parried, _multiplier, _poiseBreakMultiplier, _recover, _cooldown;
@@ -142,9 +143,12 @@ namespace PixelSoul.Gameplay.Enemy
                     if (asset == null) continue;
                     var step = AttackStepSpec.FromAsset(asset);
                     _patterns.Add(step);
+                    if (asset == config.RushAttack) _rush = step;
+                    if (asset == config.ThrustAttack) _thrust = step;
                     if (!_chain && asset == config.ComboOpener)
                     {
                         _comboOpener = step;
+                        _comboMiddle = AttackStepSpec.FromAsset(config.ComboMiddle);
                         _comboFinisher = AttackStepSpec.FromAsset(config.ComboFinisher);
                     }
                 }
@@ -349,10 +353,27 @@ namespace PixelSoul.Gameplay.Enemy
             if (CurrentStateId == Idle) Enter(Chase, "Run");
             if (distance <= _range && AttackCooldownRemaining <= 0f)
             {
-                StartSwing(_chain ? 0 : _nextPattern, dx);
+                if (_rush != null && _thrust != null && _comboOpener != null)
+                    TrackKnight(dx, distance);
+                else StartSwing(_chain ? 0 : _nextPattern, dx);
                 return;
             }
             Motion.SetDesiredMoveVelocity(distance > _spacing ? _speed * FacingSign : 0f);
+        }
+
+        private void TrackKnight(float dx, float distance)
+        {
+            // Close the gap on foot after a missed rush. Never repeat it across the arena.
+            if (distance > 3.65f && _lastOpening == _rush)
+            {
+                Motion.SetDesiredMoveVelocity(_speed * FacingSign);
+                return;
+            }
+            var next = _thrust;
+            if (distance <= 2.2f && _lastOpening != _comboOpener) next = _comboOpener;
+            else if (distance > 3.65f || (distance > 2.2f && _lastOpening == _thrust)) next = _rush;
+            _lastOpening = next;
+            BeginSwing(next, dx);
         }
 
         private void StartSwing(int index, float dx)
@@ -388,11 +409,23 @@ namespace PixelSoul.Gameplay.Enemy
             }
             CurrentStateFrame = end;
             if (!step.IsActiveFrame(end)) Motion.ClearOverrideVelocity();
+            // Approach before the first damaging frame. The motor still resolves walls.
+            if (end < step.ActiveStartFrame && (step == _rush || step == _thrust))
+            {
+                bool rush = step == _rush;
+                int travel = rush ? 5 : 3;
+                if (end >= step.ActiveStartFrame - travel)
+                {
+                    float remaining = Math.Max(0f, dx * FacingSign - (rush ? 1.15f : 1.35f));
+                    float speed = Math.Min(rush ? 10.2f : 7.6f, remaining * PixelConstants.CombatTargetFps);
+                    Motion.SetOverrideVelocity(speed * FacingSign);
+                }
+            }
             if (end < step.TotalFrames) return;
             // Keep facing through the chain so rolling behind the attacker is safe.
-            if (step == _comboOpener && _comboFinisher != null && canContinue)
+            if ((step == _comboOpener || step == _comboMiddle) && _comboFinisher != null && canContinue)
             {
-                BeginSwing(_comboFinisher, dx);
+                BeginSwing(step == _comboOpener ? _comboMiddle ?? _comboFinisher : _comboFinisher, dx);
                 return;
             }
             if (_chain && _nextPattern != 0 && canContinue)
@@ -412,7 +445,8 @@ namespace PixelSoul.Gameplay.Enemy
                 _scanner?.BeginSwing();
                 if (step != _bash) OnSlashVfxTriggered?.Invoke(step.SlashVfxId, FacingSign);
             }
-            float lunge = _chain && dx * FacingSign <= _spacing ? 0f : step.ForwardLungeSpeed;
+            float lunge = step.ForwardLungeSpeed;
+            if ((_chain || _rush != null) && dx * FacingSign <= _spacing) lunge = 0f;
             Motion.SetOverrideVelocity(lunge * FacingSign);
             if (_scanner == null) return;
             var payload = new DamagePayload(_damage * step.DamageMultiplier, _poiseDamage * step.PoiseDamageMultiplier,
@@ -564,6 +598,7 @@ namespace PixelSoul.Gameplay.Enemy
             ThrowCooldownRemaining = AttackCooldownRemaining = 0f;
             _lastWasBash = false;
             _nextPattern = 0;
+            _lastOpening = null;
             Enter(Idle, "Idle");
             VulnerabilityChanged?.Invoke(true);
             if (previous != FacingSign) OnFacingChanged?.Invoke(FacingSign);

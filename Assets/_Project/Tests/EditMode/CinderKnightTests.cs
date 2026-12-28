@@ -34,29 +34,69 @@ namespace PixelSoul.Tests.EditMode
 
         private void ReachSlam()
         {
-            for (int i = 0; i < 4; i++) Next();
+            Next();
+            Next();
             Assert.AreEqual("Cinder_Slam", _boss.ActiveAttackStep.AnimationStateName);
         }
 
-        [Test] public void OnlyStrideLinksAndCannotTurnThroughPlayer()
+        [TestCase(5.7f, "Cinder_Rush", 10)]
+        [TestCase(3.2f, "Cinder_Thrust", 14)]
+        [TestCase(1.5f, "Cinder_Sweep", 8)]
+        public void RangeSelectsOpening(float distance, string name, int startup)
         {
-            Assert.AreEqual(6, _boss.ActiveAttackStep.ActiveStartFrame);
-            Next();
-            Assert.AreEqual(12, _boss.ActiveAttackStep.ActiveStartFrame);
-            Next();
-            Assert.AreEqual(8, _boss.ActiveAttackStep.ActiveStartFrame);
-            _boss.StepFixed(13 * Frame, 1f, true);
-            Assert.AreEqual("Attack_Light_02", _boss.ActiveAttackStep.AnimationStateName);
+            _boss.ResetForSandbox(-1);
+            _boss.StepFixed(Frame, distance, true);
+            Assert.AreEqual(name, _boss.ActiveAttackStep.AnimationStateName);
+            Assert.AreEqual(startup, _boss.ActiveAttackStep.ActiveStartFrame);
+        }
+
+        [TestCase(5f, 5, 10)]
+        [TestCase(3f, 11, 14)]
+        public void AdvancePrecedesImpactAndStopsAtCrossUp(float distance, int travel, int hit)
+        {
+            _boss.ResetForSandbox(-1);
+            int impacts = 0;
+            _boss.OnSlashVfxTriggered += (_, _) => impacts++;
+            _boss.StepFixed(Frame, distance, true);
+            _boss.StepFixed(travel * Frame, distance, true);
+            Assert.Positive(_boss.Motion.OverrideVelocityX);
+            Assert.Zero(impacts);
+            _boss.StepFixed((hit-travel)*Frame, -1, true);
+            Assert.AreEqual(1, impacts);
+            Assert.AreEqual(1, _boss.FacingSign);
+            Assert.Zero(_boss.Motion.OverrideVelocityX);
+        }
+
+        [Test] public void MissedRushClosesOnFootBeforeThrusting()
+        {
+            _boss.ResetForSandbox(-1);
+            _boss.StepFixed(Frame, -5f, true);
+            _boss.StepFixed(26 * Frame, -5f, true);
+            _boss.StepFixed(.6f, -5f, true);
+            _boss.StepFixed(Frame, -5f, true);
+            Assert.AreEqual(Chase, _boss.CurrentStateId);
+            Assert.Less(_boss.Motion.DesiredMoveVelocityX, 0f);
+            _boss.StepFixed(Frame, -3.6f, true);
+            Assert.AreEqual("Cinder_Thrust", _boss.ActiveAttackStep.AnimationStateName);
+        }
+
+        [Test] public void AllThreeCutsLockFacingThenChangeOpening()
+        {
+            int impacts = 0;
+            _boss.OnSlashVfxTriggered += (_, _) => impacts++;
+            _boss.StepFixed(14 * Frame, 1, true);
+            Assert.AreEqual("Cinder_Return", _boss.ActiveAttackStep.AnimationStateName);
+            _boss.StepFixed(12 * Frame, 1, true);
+            Assert.AreEqual("Cinder_Slam", _boss.ActiveAttackStep.AnimationStateName);
             Assert.AreEqual(-1, _boss.FacingSign);
-            _boss.StepFixed(17 * Frame, 1f, true);
-            Assert.AreEqual(Recover, _boss.CurrentStateId);
+            Next();
+            Assert.AreEqual(3, impacts);
+            Assert.AreEqual("Cinder_Thrust", _boss.ActiveAttackStep.AnimationStateName);
         }
 
         [Test] public void DeadTargetCancelsReturnCut()
         {
-            Next();
-            Next();
-            _boss.StepFixed(13 * Frame, -1f, false);
+            _boss.StepFixed(14 * Frame, -1f, false);
             Assert.AreEqual(Recover, _boss.CurrentStateId);
         }
 
@@ -66,7 +106,7 @@ namespace PixelSoul.Tests.EditMode
             int impacts = 0;
             _boss.OnSlashVfxTriggered += (_, _) => impacts++;
             Assert.IsFalse(_boss.ActiveAttackStep.CanBeParried);
-            _boss.StepFixed(Frame * 17, 1f, true);
+            _boss.StepFixed(Frame * 11, 1f, true);
             Assert.Zero(impacts);
             _boss.StepFixed(Frame * 4, 1f, true);
             Assert.AreEqual(1, impacts);
@@ -75,7 +115,7 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(Attack, _boss.CurrentStateId);
             Assert.IsFalse(_boss.ActiveAttackStep.IsActiveFrame(_boss.CurrentStateFrame));
             Assert.AreEqual(-1, _boss.FacingSign);
-            _boss.StepFixed(Frame * 5, 1f, true);
+            _boss.StepFixed(Frame * 3, 1f, true);
             Assert.AreEqual(Recover, _boss.CurrentStateId);
         }
 
@@ -92,8 +132,6 @@ namespace PixelSoul.Tests.EditMode
 
         [Test] public void ParryStopsStrideBeforeSecondAttack()
         {
-            Next();
-            Next();
             Assert.IsTrue(_boss.ActiveAttackStep.CanBeParried);
             _boss.OnParriedByDefender(0);
             Assert.IsTrue(_boss.IsExecutable);
@@ -104,7 +142,7 @@ namespace PixelSoul.Tests.EditMode
         [Test] public void DefeatAndResetClearActiveHitAndRestoreOpeningAttack()
         {
             ReachSlam();
-            _boss.StepFixed(18 * Frame, -1f, true);
+            _boss.StepFixed(12 * Frame, -1f, true);
             _boss.ApplyDamage(new DamagePayload(1000, 100, 0, 1, .08f, false));
             Assert.AreEqual(Dead, _boss.CurrentStateId);
             Assert.IsNull(_boss.ActiveAttackStep);
@@ -113,7 +151,7 @@ namespace PixelSoul.Tests.EditMode
             Assert.AreEqual(100f, _boss.Poise.CurrentPoise);
             Assert.IsFalse(_boss.Motion.HasOverrideVelocity);
             _boss.StepFixed(Frame, -1f, true);
-            Assert.AreEqual(6, _boss.ActiveAttackStep.ActiveStartFrame);
+            Assert.AreEqual(8, _boss.ActiveAttackStep.ActiveStartFrame);
         }
     }
 }

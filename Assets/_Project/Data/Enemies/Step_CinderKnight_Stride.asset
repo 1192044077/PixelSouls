@@ -12,19 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c215342d8d8b7274e9625a00832e7e15, type: 3}
   m_Name: Step_CinderKnight_Stride
   m_EditorClassIdentifier: 
-  animationStateName: Attack_Light_01
+  animationStateName: Cinder_Sweep
   windupFrames: 8
-  activeFrames: 2
+  activeFrames: 3
   recoveryFrames: 3
-  comboCancelFromFrame: 13
-  rollCancelFromFrame: 13
+  comboCancelFromFrame: 14
+  rollCancelFromFrame: 14
   damageMultiplier: 0.9
   staminaCost: 0
   hitstopDuration: 0.08
-  forwardLungeSpeed: 3.5
+  forwardLungeSpeed: 2
   poiseDamageMultiplier: 0.85
   hyperArmorStartFrame: 5
-  hyperArmorEndFrameExclusive: 10
+  hyperArmorEndFrameExclusive: 11
   knockbackImpulse: 2.5
   canBeParried: 1
   hitboxOffset: {x: 1.02, y: 0.89}

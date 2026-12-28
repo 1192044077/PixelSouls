@@ -66,12 +66,14 @@
 - Rebuild with `PixelSoul/Phase 1C/Configure Iron Warden combat`. The shield walk and bash are baked from the existing guard stance and walk cycle. The dungeon builder includes the actor and HUD reset list. No scene rebuild required for play.
 - 226/226 EditMode tests passed. Scripted Play Mode checks covered 10/19/32 damage, shield hits, rolling through bash, rear damage, execution and recovery. All 12 warden states passed 156 RT samples.
 
-### Phase 1C-6B3 Cinder Knight first phase (pending player review)
+### Phase 1C-6B3.1 Cinder Knight moveset revision (accepted)
 
 - Open `Assets/_Project/Scenes/Sandbox_CinderKnight.scene` and press Play. F1 resets both actors. The room has one floor, two walls, a fixed camera and no stairs or one-way platforms. The source dungeon remains separate.
-- 420 HP and 100 poise. Sweep, delayed cleave, stride with a locked-facing follow-up, then a non-parryable slam (18/3/20). The slam uses the combat frame to sample the existing greatsword motion. No second phase or travelling shockwave yet.
-- Use `PixelSoul/Phase 1C/Configure Cinder Knight combat` to regenerate attack data. `Build Cinder Knight arena` replaces the test scene from the dungeon template.
-- 232 EditMode tests passed. Scripted Play Mode confirmed damage 24, 36, 18+24 and 45, an uninterrupted flask after rolling the slam, 265 RT samples without clipping and reset after death.
+- Replaces the fixed rotation from 668b2bc. 420 HP, 100 poise. Walk in from beyond 5.8 units. Rush (10/4/12, 32 damage) starts moving at frame 5. Thrust (14/3/14, 38) starts moving at frame 11. Inside 2.2 units the first choice is sweep, reverse cut and delayed overhead (8/3/3, 5/3/4, 12/3/18 for 18+20+36). The chain locks facing. Only the overhead cannot be parried. After a rush the knight walks into thrust range (3.65 units) before attacking again. No second phase yet.
+- The dedicated AOC_CinderKnight uses GS_Idle and GS_Walk plus local Mixamo sources. CinderRush comes from Great Sword Pack/great sword slide attack, CinderCombo from great sword slash (2), and CinderThrust from Stabbing. Rig3DPixelPresenter.Slam.cs samples the three takes using the 12 fps FSM and solves the two-handed thrust and overhead contact in the rig. The motor owns displacement.
+- Use PixelSoul/Phase 1C/Configure Cinder Knight combat to refresh the clips, override controller and data in place. Build Cinder Knight arena replaces the test scene from the dungeon template. The old Sweep and Cleave assets are unreferenced by the new kit.
+- Final Tuanjie synchronous EditMode run passed 238/238 after a Play Mode switch interrupted the asynchronous runner. Scripted Play Mode verified all five damage windows, left wall collision and 116 attack frames without RT clipping.
+- Player review should cover rush readability, thrust reach, rolling behind the full chain, and the punish window after the overhead.
 
 ## 2. Playable Scenes & Controls (Scheme A)
 

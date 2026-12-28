@@ -13,18 +13,18 @@ MonoBehaviour:
   m_Name: Step_CinderKnight_Slam
   m_EditorClassIdentifier: 
   animationStateName: Cinder_Slam
-  windupFrames: 18
+  windupFrames: 12
   activeFrames: 3
-  recoveryFrames: 20
-  comboCancelFromFrame: 41
-  rollCancelFromFrame: 41
-  damageMultiplier: 2.25
+  recoveryFrames: 18
+  comboCancelFromFrame: 33
+  rollCancelFromFrame: 33
+  damageMultiplier: 1.8
   staminaCost: 0
   hitstopDuration: 0.12
   forwardLungeSpeed: 0
-  poiseDamageMultiplier: 2.6
+  poiseDamageMultiplier: 2.35
   hyperArmorStartFrame: 4
-  hyperArmorEndFrameExclusive: 21
+  hyperArmorEndFrameExclusive: 15
   knockbackImpulse: 4
   canBeParried: 0
   hitboxOffset: {x: 1.07, y: 0.68}

@@ -82,11 +82,22 @@ namespace PixelSoul.Presentation.PixelRig
                 player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds);
         }
 
+        private int _rushFrame = -1;
+        private void LateUpdate()
+        {
+            if (_action != "Cinder_Rush" || !enemy) { _rushFrame = -1; return; }
+            int frame = enemy.CurrentStateFrame;
+            if (frame == _rushFrame) return;
+            _rushFrame = frame;
+            if (frame is 5 or 8 or 10) slashVfxPresenter.RushDust(enemy.FacingSign);
+        }
+
         private void Slash(string id, int sign)
         {
             float duration = player ? player.CurrentActionDurationSeconds : enemy.CurrentActionDurationSeconds;
             int frame = player ? player.CurrentStateFrame : enemy.CurrentStateFrame;
             if (_sound) _sound.Swing(presenter.UsesGreatsword, id == "vfx.slash.plunge");
+            if (_action == "Cinder_Slam" && view) view.Impact(2, sign);
             presenter.AlignSwing(duration - (float)frame / PixelConstants.CombatTargetFps);
             slashVfxPresenter.PlaySlash(id, sign, _action, presenter.UsesGreatsword);
         }

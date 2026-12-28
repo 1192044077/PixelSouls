@@ -19,6 +19,12 @@ namespace PixelSoul.Data.Combat
         public float BashRange => bashRange;
         [SerializeField] private AttackStepSO comboOpener;
         [SerializeField] private AttackStepSO comboFinisher;
+        [SerializeField] private AttackStepSO comboMiddle;
+        [SerializeField] private AttackStepSO rushAttack;
+        [SerializeField] private AttackStepSO thrustAttack;
+        public AttackStepSO ComboMiddle => comboMiddle;
+        public AttackStepSO RushAttack => rushAttack;
+        public AttackStepSO ThrustAttack => thrustAttack;
         public AttackStepSO ComboOpener => comboOpener;
         public AttackStepSO ComboFinisher => comboFinisher;
         [SerializeField] private bool chainAttackPatterns;

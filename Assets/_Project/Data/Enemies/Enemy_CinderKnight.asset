@@ -18,21 +18,23 @@ MonoBehaviour:
   shieldReduction: 0.85
   bashRange: 1.15
   comboOpener: {fileID: 11400000, guid: 134eef611d490484db4a6bcdf3b0c0d3, type: 2}
-  comboFinisher: {fileID: 11400000, guid: fc7e087c24a1c1e4dbc6b087e3d1070f, type: 2}
+  comboFinisher: {fileID: 11400000, guid: 70ea52195457af641a33e1a9e8ef2b85, type: 2}
+  comboMiddle: {fileID: 11400000, guid: fc7e087c24a1c1e4dbc6b087e3d1070f, type: 2}
+  rushAttack: {fileID: 11400000, guid: 76d5c153c4d67b8499cd0ef988c4c4b1, type: 2}
+  thrustAttack: {fileID: 11400000, guid: c4bd3b091bb945b418c0c1b9315d1db4, type: 2}
   chainAttackPatterns: 0
   attackPatterns:
-  - {fileID: 11400000, guid: 477708d8300d3de49880b32e6f9c5c30, type: 2}
-  - {fileID: 11400000, guid: 089b38e46fff52a41976a8be9541b842, type: 2}
+  - {fileID: 11400000, guid: 76d5c153c4d67b8499cd0ef988c4c4b1, type: 2}
+  - {fileID: 11400000, guid: c4bd3b091bb945b418c0c1b9315d1db4, type: 2}
   - {fileID: 11400000, guid: 134eef611d490484db4a6bcdf3b0c0d3, type: 2}
-  - {fileID: 11400000, guid: 70ea52195457af641a33e1a9e8ef2b85, type: 2}
   maxHealth: 420
   maxPoise: 100
   poiseRegenDelay: 3.5
   poiseRegenPerSecond: 12
-  moveSpeed: 2.6
+  moveSpeed: 1.12
   detectRange: 15
-  attackRange: 1.98
-  preferredSpacing: 1.55
+  attackRange: 5.8
+  preferredSpacing: 1.1
   baseDamage: 20
   basePoiseDamage: 20
   staggerDuration: 1.8

@@ -81,7 +81,7 @@ namespace PixelSoul.Presentation.PixelRig
             var anim = _slot.Animator;
             if (!anim.runtimeAnimatorController) return;
             string req = stateName ?? "Idle";
-            _slam = req == "Cinder_Slam" ? GetComponent<PixelSoul.Gameplay.Enemy.EnemyCombatController>() : null;
+            _knight = req.StartsWith("Cinder_", System.StringComparison.Ordinal) ? GetComponent<PixelSoul.Gameplay.Enemy.EnemyCombatController>() : null;
             bool previousPlunge = _plunging;
             _plungeLanding = req == "PlungeLand";
             _plunging = req is "PlungeWindup" or "PlungeFall" or "PlungeLand";
@@ -108,7 +108,9 @@ namespace PixelSoul.Presentation.PixelRig
             string state = req switch
             {
                 "Enemy_Slash_Fast" or "Enemy_Throw" or "AirAttack" => "Attack_Light_01",
-                "Enemy_Cleave_Slow" or "Cinder_Slam" => "Attack_Heavy",
+                "Enemy_Cleave_Slow" or "Cinder_Thrust" => "Attack_Heavy",
+                "Cinder_Rush" => "Attack_Light_02",
+                "Cinder_Sweep" or "Cinder_Return" or "Cinder_Slam" => "Attack_Light_01",
                 "PlungeWindup" or "PlungeFall" or "PlungeLand" => _oneHanded ? "Plunge" : "Attack_Heavy",
                 "Fall" => "Jump",
                 "Stagger_Parried" => "Stagger",
@@ -231,7 +233,7 @@ namespace PixelSoul.Presentation.PixelRig
         // window opens first, then the rig renders this pose before hitstop begins.
         public void AlignSwing(float remainingSeconds)
         {
-            if (_slam)
+            if (_knight)
             {
                 _slot.Stepper.ForceRefresh();
                 return;
@@ -290,7 +292,7 @@ namespace PixelSoul.Presentation.PixelRig
         // Offset the isolated camera only, after retargeting and before rendering.
         private void AlignFeet()
         {
-            if (_slam) GroundSlamBlade();
+            if (_knight) PoseKnightBlade();
             else AlignBlade();
             if (_groundSneak && !_slot.Animator.IsInTransition(0))
             {
@@ -298,7 +300,7 @@ namespace PixelSoul.Presentation.PixelRig
                 _groundSneak = state.IsName("CrouchWalk") || state.IsName("CrouchIdle");
             }
             var position = _cameraRest;
-            if ((_groundSneak || _broken || _lastState == "Execute" || (_plungeLanding && _oneHanded)) && _leftToe && _rightToe && _leftFoot && _rightFoot)
+            if ((_knight || _groundSneak || _broken || _lastState == "Execute" || (_plungeLanding && _oneHanded)) && _leftToe && _rightToe && _leftFoot && _rightFoot)
             {
                 const float ppu = PixelConstants.PixelsPerUnit;
                 float toes = Mathf.Min(_leftToe.position.y, _rightToe.position.y) - 2f / ppu;
@@ -344,7 +346,7 @@ namespace PixelSoul.Presentation.PixelRig
 
         private void AdvancePose(float dt)
         {
-            if (_slam) SampleSlam();
+            if (_knight) SampleKnight();
             if (_broken && dt > 0f)
             {
                 _breakRemaining -= dt;

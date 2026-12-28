@@ -5,46 +5,113 @@ namespace PixelSoul.Presentation.PixelRig
 {
     public sealed partial class Rig3DPixelPresenter
     {
-        private EnemyCombatController _slam;
+        private EnemyCombatController _knight;
 
-        // Sample the raised sword, pause, then drive the downstroke from the combat clock.
-        private void SampleSlam()
+        // Source frame numbers are one-based. Share one continuous take across the
+        // three strikes, with a pause overhead before releasing the last cut.
+        private void SampleKnight()
         {
-            var step = _slam.ActiveAttackStep;
+            var step = _knight.ActiveAttackStep;
             if (step == null) return;
-            int frame = _slam.CurrentStateFrame;
-            int relative = frame - step.ActiveStartFrame;
-            float pose = relative < -3 ? Mathf.Lerp(.05f, .55f, Mathf.InverseLerp(0, step.ActiveStartFrame - 7, frame))
-                : relative < 0 ? Mathf.Lerp(.55f, .66f, (relative + 3) / 3f)
-                : Mathf.Lerp(.66f, .99f, Mathf.InverseLerp(step.ActiveEndFrameExclusive + 6, step.TotalFrames, frame));
+            int f = _knight.CurrentStateFrame;
+            float Span(int a, int b, float x, float y) => Mathf.Lerp(x, y, Mathf.InverseLerp(a, b, f));
+            float pose = step.AnimationStateName switch
+            {
+                "Cinder_Rush" => ((f < 6 ? Span(0,5,1,22) : f < 10 ? Span(5,10,22,38)
+                    : f < 14 ? Span(10,14,38,46) : Span(14,25,46,65)) - 1) / 64,
+                "Cinder_Thrust" => ((f < 11 ? Span(0,10,1,20) : f < 14 ? Span(11,14,20,31)
+                    : f < 19 ? Span(14,19,31,44) : Span(19,30,44,80)) - 1) / 79,
+                "Cinder_Sweep" => ((f < 8 ? Span(0,8,1,26) : Span(8,14,26,40)) - 1) / 106,
+                "Cinder_Return" => ((f < 5 ? Span(0,5,40,55) : Span(5,12,55,79)) - 1) / 106,
+                _ => ((f < 5 ? Span(0,5,79,91) : f < 10 ? Span(5,10,91,94) :
+                    f < 12 ? Span(10,12,94,101) : Span(20,32,101,107)) - 1) / 106
+            };
             _slot.Animator.speed = 0f;
-            _slot.Animator.Play("Attack_Heavy", 0, pose);
+            _slot.Animator.Play(_lastState, 0, pose);
         }
 
-        private void GroundSlamBlade()
+        private void PoseKnightBlade()
         {
-            var step = _slam.ActiveAttackStep;
+            var step = _knight.ActiveAttackStep;
             var weapon = _slot.Equiper.CurrentWeaponObject;
             if (step == null || !weapon) return;
-            int frame = _slam.CurrentStateFrame;
             var grip = weapon.transform;
             grip.localRotation = Quaternion.identity;
-            if (frame < step.ActiveStartFrame)
+            int f = _knight.CurrentStateFrame;
+            float T(int a, int b) => Mathf.InverseLerp(a, b, f);
+            float weight = 1f;
+            float angle;
+            switch (step.AnimationStateName)
             {
-                float raise = Mathf.InverseLerp(8, step.ActiveStartFrame - 7, frame);
-                float swing = Mathf.InverseLerp(step.ActiveStartFrame - 3, step.ActiveStartFrame, frame);
-                var raised = Quaternion.AngleAxis(Mathf.Lerp(125f, -47f, swing), Vector3.forward) * Vector3.right;
-                grip.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(grip.up, raised), raise)
-                    * grip.rotation;
-                return;
+                case "Cinder_Thrust":
+                    // Retain the authored lunge and solve both arms onto one horizontal hilt.
+                    float extension = T(11,14) - T(18,26);
+                    weight = T(0,4) * (1 - T(25,30));
+                    var root = _slot.SlotRoot.transform.position;
+                    var point = root + new Vector3(.08f + .58f * extension, 1.04f, 0);
+                    Reach(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
+                        point, weight, -1f);
+                    Reach(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand,
+                        point - Vector3.right * .16f, weight, 1f);
+                    angle = 0;
+                    break;
+                case "Cinder_Rush":
+                    // Swing through depth at the midpoint so the sliding cut stays low in profile.
+                    if (f == 9)
+                    {
+                        var across = new Vector3(0,-.24f,-1f).normalized;
+                        grip.rotation = Quaternion.FromToRotation(grip.up, across) * grip.rotation;
+                        return;
+                    }
+                    angle = f <= 8 ? 211f : 6f;
+                    weight = T(0,4) * (1 - T(11,15));
+                    break;
+                case "Cinder_Sweep":
+                case "Cinder_Return":
+                    bool back = step.AnimationStateName == "Cinder_Return";
+                    int hit = step.ActiveStartFrame;
+                    angle = Mathf.Lerp(35f,-25f,T(hit-1,hit+2)) * (back ? -1 : 1);
+                    weight = T(hit-3,hit) * (1 - T(hit+1,hit+4));
+                    break;
+                default:
+                    // Fold forward from the spine and drive the hands beyond the front knee.
+                    float drive = T(9,12) * (1 - T(20,30));
+                    var spine = _slot.Animator.GetBoneTransform(HumanBodyBones.Spine);
+                    spine.rotation = Quaternion.AngleAxis(-38f * drive, Vector3.forward) * spine.rotation;
+                    var impact = _slot.SlotRoot.transform.position + new Vector3(.64f,.91f,0);
+                    Reach(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
+                        impact, drive, -1f);
+                    Reach(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand,
+                        impact + new Vector3(-.12f,.11f,0), drive, 1f);
+                    float height = grip.position.y - _slot.SlotRoot.transform.position.y;
+                    float ground = -Mathf.Asin(Mathf.Clamp01(height / (1.19f * grip.lossyScale.y))) * Mathf.Rad2Deg;
+                    angle = Mathf.Lerp(124f, ground, T(9,12));
+                    weight = T(0,4) * (1 - T(21,32));
+                    break;
             }
-            float weight = 1f - Mathf.InverseLerp(step.ActiveEndFrameExclusive + 5, step.TotalFrames - 2, frame);
-            float height = grip.position.y - _slot.SlotRoot.transform.position.y;
-            float length = 1.19f * grip.lossyScale.y;
-            float angle = -Mathf.Asin(Mathf.Clamp01(height / length)) * Mathf.Rad2Deg;
             var target = Quaternion.AngleAxis(angle, Vector3.forward) * Vector3.right;
             grip.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(grip.up, target), weight)
                 * grip.rotation;
+        }
+
+        private void Reach(HumanBodyBones arm, HumanBodyBones forearm, HumanBodyBones hand,
+            Vector3 target, float weight, float side)
+        {
+            if (weight <= 0) return;
+            var upper = _slot.Animator.GetBoneTransform(arm);
+            var lower = _slot.Animator.GetBoneTransform(forearm);
+            var wrist = _slot.Animator.GetBoneTransform(hand);
+            var shoulder = upper.position;
+            float a = Vector3.Distance(shoulder, lower.position);
+            float b = Vector3.Distance(lower.position, wrist.position);
+            var delta = Vector3.Lerp(wrist.position, target, weight) - shoulder;
+            var axis = delta.normalized;
+            float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a-b) + .001f, a+b-.001f);
+            float x = (a*a + d*d - b*b)/(2*d);
+            var pole = Vector3.Lerp(lower.position - shoulder, new Vector3(-.3f,-.6f,side), weight);
+            var elbow = axis*x + Vector3.ProjectOnPlane(pole, axis).normalized * Mathf.Sqrt(Mathf.Max(0, a*a-x*x));
+            upper.rotation = Quaternion.FromToRotation(lower.position-shoulder, elbow) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(wrist.position-lower.position, axis*d-elbow) * lower.rotation;
         }
     }
 }

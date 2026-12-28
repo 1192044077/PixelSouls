@@ -2939,7 +2939,7 @@ MonoBehaviour:
   useTint: 0
   tintOverride: {r: 0.36862746, g: 0.49411765, b: 0.54509807, a: 1}
   initialWeaponPrefab: {fileID: 8461722386188422212, guid: 68e2fe85d44455f41bccf087bd6ef5ba, type: 3}
-  initialOverride: {fileID: 22100000, guid: cbcbcd755f0e2704ea0e10cc1625bc11, type: 2}
+  initialOverride: {fileID: 22100000, guid: 75481564f7c760241987303c960e4c59, type: 2}
   initialShieldPrefab: {fileID: 0}
 --- !u!114 &665750995
 MonoBehaviour:

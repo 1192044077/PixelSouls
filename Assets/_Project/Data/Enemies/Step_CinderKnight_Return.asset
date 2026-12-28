@@ -12,19 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c215342d8d8b7274e9625a00832e7e15, type: 3}
   m_Name: Step_CinderKnight_Return
   m_EditorClassIdentifier: 
-  animationStateName: Attack_Light_02
+  animationStateName: Cinder_Return
   windupFrames: 5
-  activeFrames: 2
-  recoveryFrames: 10
-  comboCancelFromFrame: 17
-  rollCancelFromFrame: 17
-  damageMultiplier: 1.2
+  activeFrames: 3
+  recoveryFrames: 4
+  comboCancelFromFrame: 12
+  rollCancelFromFrame: 12
+  damageMultiplier: 1
   staminaCost: 0
   hitstopDuration: 0.08
-  forwardLungeSpeed: 1.6
-  poiseDamageMultiplier: 1.3
+  forwardLungeSpeed: 2
+  poiseDamageMultiplier: 1.1
   hyperArmorStartFrame: 2
-  hyperArmorEndFrameExclusive: 7
+  hyperArmorEndFrameExclusive: 8
   knockbackImpulse: 2.5
   canBeParried: 1
   hitboxOffset: {x: 1.02, y: 0.89}
